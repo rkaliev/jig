@@ -1,0 +1,49 @@
+# Architecture
+
+## The idea
+
+The skills guide the work: size the request, design it, plan it, build it test-first, verify it, have it reviewed, and land it. The project's own tools judge the result: the commands in its AGENTS.md, its git hooks and one required CI gate. A skill is right when the projects that use it ship working, reviewed changes.
+
+Projects differ, so the skills propose the checks that fit the project's stack (`skills/ci-quality-gates/references/result-checks.md`), and the project keeps them.
+
+## The loop
+
+```mermaid
+flowchart TD
+  R[request] --> U[using-skills: size the work]
+  U -->|small change| D1[short design, user's yes]
+  U -->|feature, subsystem, interface| B[brainstorming → task file → writing-plans]
+  D1 --> T
+  B --> E[executing-plans]
+  E --> T[test-driven-development per task]
+  T --> V[verification-before-completion: the project's Commands]
+  V --> RV[requesting-code-review: reviewer agent, fresh context]
+  RV -->|findings| T
+  RV -->|Yes| G[git-workflow: commits on the work branch, PR]
+  G --> P[the project: git hooks, CI gate, AI review in CI]
+  P -->|red, review comments| RC[receiving-code-review, systematic-debugging]
+  RC --> T
+  P -->|green| H[a person approves and merges]
+```
+
+- **Who holds what.** The skills and the AGENTS.md block guide the agent at every step. The project's hooks and CI decide whether the result is good enough; a person approves and merges.
+- **Evidence before claims.** "Done" means the project's Commands ran in this session and passed; CI on the pull request confirms it.
+- **Review.** A reviewer agent with a fresh context reads the requirements and the diff (`requesting-code-review`); an agent without subagents reviews in a separate pass. Findings are fixed test-first and re-reviewed, at most two rounds; then the user decides. In the project, AI review runs in CI and a person approves.
+
+## Where the checks come from
+
+At stack choice (`choosing-a-stack`), onboarding (`onboarding-existing-codebase`) and CI work (`ci-quality-gates`), the agent compares the project with `result-checks.md` and proposes what is missing, one item at a time: the Commands, one required CI gate, lint and format, rules for agent-written code, test hygiene, commit messages, secret scanning, git hooks through the stack's tool, ratchets for project risks, and the task-file rule. In existing code each check starts as a ratchet so old code never blocks work.
+
+## Packaging
+
+| Part | Claude Code | Codex | Gemini CLI | Cursor | Others |
+|---|---|---|---|---|---|
+| Skills | plugin | plugin | extension | plugin | `.agents/skills/` |
+| Reviewer, implementer | plugin (`adapters/claude/agents`) | `.codex/agents` (copied) | extension (`agents/`) | plugin (`adapters/cursor/agents`) | OpenCode: `.opencode/agents` (copied) |
+| Process block at start | session-start bootstrap (`adapters/claude`) and the project's AGENTS.md | AGENTS.md | `GEMINI.md` | AGENTS.md | AGENTS.md |
+
+The session-start bootstrap reads `skills/using-skills/SKILL.md` and adds it to the context. It is the only script in the plugin besides the document builder in `publishing-documents`, and it only adds that text.
+
+## Changing jig
+
+Edit the skill, read it as the agent would (writing-skills), and try it on a real task in a real project: the result there is how a change to jig is judged.

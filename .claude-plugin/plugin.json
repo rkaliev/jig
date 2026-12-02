@@ -1,0 +1,23 @@
+{
+  "name": "jig",
+  "displayName": "jig",
+  "version": "0.1.0",
+  "description": "A disciplined engineering workflow for AI coding agents: design, plan, test first, review and ship, on web, mobile, desktop and backend.",
+  "author": {
+    "name": "jig contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "process",
+    "tdd",
+    "debugging",
+    "code-review",
+    "agents-md"
+  ],
+  "agents": [
+    "./adapters/claude/agents/reviewer.md",
+    "./adapters/claude/agents/implementer.md"
+  ],
+  "hooks": "./adapters/claude/hooks.json"
+}

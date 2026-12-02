@@ -1,0 +1,14 @@
+{
+  "name": "jig",
+  "description": "jig: a disciplined engineering workflow for any AI coding agent.",
+  "owner": {
+    "name": "jig contributors"
+  },
+  "plugins": [
+    {
+      "name": "jig",
+      "source": "./",
+      "description": "A disciplined engineering workflow for AI coding agents: design, plan, test first, review and ship, on web, mobile, desktop and backend."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "jig",
+  "plugins": [
+    {
+      "name": "jig",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "description": "A disciplined engineering workflow for AI coding agents: design, plan, test first, review and ship, on web, mobile, desktop and backend."
+    }
+  ]
+}

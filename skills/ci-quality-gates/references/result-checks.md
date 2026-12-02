@@ -1,0 +1,73 @@
+# Result checks to propose for a project
+
+jig carries no checks of its own. A project proves its results with its own tools, wired into its git hooks and its CI. When choosing a stack, onboarding a repository or touching CI, compare what the project has with this list and propose what is missing, one item at a time, with the user's agreement. In an existing project add a check as a ratchet (new code only, or a count that may only go down), so old code never blocks work.
+
+The shape is simple on purpose: lint rules, a pre-commit hook on the staged change, a few ratchets and one required CI check. It is written for any stack: pick the tool the stack already uses.
+
+## 1. The commands agents and people run
+
+The `## Commands` section of AGENTS.md lists the project's own checks (typecheck, lint, unit tests, build), fastest first. Every check below that runs locally is one of these commands or runs inside them, and CI runs the same commands.
+
+## 2. One required CI gate
+
+- A cheap **code gate** job (format, lint, typecheck, unit tests, build) that the expensive jobs wait for.
+- The expensive jobs after it: integration and end-to-end tests, AI review of the pull request.
+- One **aggregating `gate` job** (`if: always()`, fails when any job it needs failed, was cancelled or skipped) as the single required status in branch protection, plus resolved review threads and, in a team repository, one required human approval. Templates: `ci-templates.md`.
+- **AI review** as a CI job after the code gate: a reviewer agent run headless with `../../requesting-code-review/reviewer-prompt.md`, or the platform's review bot. Start it as advisory; make it required only when the team trusts its findings.
+
+## 3. Lint and format
+
+The stack's linter and formatter, with the project's rules, in pre-commit on staged files and in the code gate.
+
+| Stack | Typical tools |
+|---|---|
+| TypeScript / JavaScript | ESLint, Prettier or Biome; `lint-staged` for staged files |
+| Python | Ruff (lint and format) |
+| Go | `gofmt`, `go vet`, golangci-lint |
+| Kotlin / Java | ktlint or Spotless, detekt, Error Prone |
+| Swift | SwiftLint, swift-format |
+| C# / .NET | `dotnet format`, Roslyn analyzers with warnings as errors |
+| Rust | `cargo fmt`, `cargo clippy -- -D warnings` |
+
+## 4. Rules for agent-written code
+
+Lint rules that catch what agents tend to leave behind, on new code. Write them as the linter's own rules where it allows custom rules (ESLint, detekt, Roslyn analyzers, golangci-lint plugins); elsewhere a small CI script that reads only the added lines of the diff.
+
+- **No change history in comments** ("previously", "was changed to", "the old version"): comments say what the code does and why.
+- **No ticket ids in comments**, except where a rule asks for one (a TODO's issue, a skip's linked issue): the reason goes in the comment, the id in the commit or PR. Enable it only with the project's ticket prefixes, so `UTF-8` isn't a ticket.
+- **No commented-out code.**
+- **TODO format**: `TODO(<owner>)` or `TODO: <issue>`. A pattern rule does this (a custom rule or a regex-based plugin); ESLint's `no-warning-comments` flags every TODO and can't exempt the allowed form.
+- **No links to line numbers** (`file.ts:120`, `#L120`).
+
+## 5. Test hygiene
+
+Tests that silently stop testing, caught in lint on added lines where the stack has a rule for it:
+
+- focused tests (`.only`, `fit`, `@focus`): `no-focused-tests` in `eslint-plugin-jest` or `@vitest/eslint-plugin`, `no-focused-test` in `eslint-plugin-playwright`, golangci-lint's `ginkgolinter` with `forbid-focus-container` enabled;
+- skipped tests: `no-disabled-tests` / `no-skipped-test` in the same plugins;
+- fixed sleeps: `no-wait-for-timeout` in `eslint-plugin-playwright`; retries set to 0 in the runner config.
+
+Where the stack has no such rule (skips in pytest, JUnit or XCTest, sleeps in most stacks, deleted or weakened tests), review holds the line with the rules in `../../test-driven-development/references/test-standard.md`. Add a script for one of them only when the project keeps hitting it.
+
+## 6. Commit messages
+
+Conventional Commits checked in the `commit-msg` hook: commitlint (Node projects), `conventional-pre-commit` (pre-commit framework), or a lefthook command. In CI, check the pull request title when the project squash-merges.
+
+## 7. Secrets
+
+- Server side first: GitHub secret scanning with push protection, or GitLab secret push protection.
+- gitleaks in the `pre-commit` hook on the staged change (`gitleaks git --pre-commit --staged`) and the gitleaks action in CI. Review `.gitleaks.toml` and `.gitleaksignore` like code: they can switch scanning off.
+
+## 8. Git hooks through the stack's tool
+
+husky with `lint-staged` (Node), the pre-commit framework (Python and polyglot), lefthook (any stack). Hooks are early feedback; CI is the authority. A small script that checks the hooks are installed in each clone (the hooks path exists and points at the project's hooks) catches the silent case where a fresh clone runs none.
+
+## 9. Ratchets for project risks
+
+A count that may only go down, checked in the code gate, for a risk the compiler can't see: raw SQL outside the query layer, a bundle size budget, dead code (`knip`, `vulture`, `deadcode`), files that belong in Git LFS. Coverage is the exception: measure it on a schedule, never as a merge blocker (ci-quality-gates). Pick only the ones this project needs.
+
+To turn a new lint rule on in old code, use the tool's own baseline so only new code must pass: ESLint bulk suppressions, detekt and Android Lint baselines, SwiftLint's baseline, golangci-lint's `new-from-merge-base`, Ruff's `--add-noqa`. Check the option at the tool's docs for the pinned version.
+
+## 10. The process's own rule
+
+Task files (`docs/tasks/*.md`) live only on their work branch: a CI step on pull requests into the base fails when the head still has one.

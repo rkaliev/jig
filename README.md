@@ -1,0 +1,44 @@
+# jig
+
+**A disciplined engineering workflow for any AI coding agent.**
+
+A woodworker's jig guides the tool so every cut is made the same way. jig does the same for coding agents: a set of skills that makes Claude Code, Codex, Gemini CLI, Cursor, OpenCode or any agent that reads [Agent Skills](https://agentskills.io) work like a careful senior engineer, on new projects and on legacy code.
+
+What your agent gets:
+
+- **A way of working.** It clarifies the request and designs before coding, plans larger work, writes the test first, traces bugs to their root cause, and doesn't call anything done until the project's build and tests pass. A second agent with a fresh context reviews the change before it goes out as a pull request (an agent without subagents reviews it in a separate pass).
+- **Know-how for the job.** Web, mobile and desktop apps, backend services, databases and migrations, payments, point of sale, security, observability, dependency updates and documentation.
+- **A project set up right.** It helps choose a stack or learn an existing codebase, writes the project's AGENTS.md, and sets up the linters, git hooks and CI that fit your stack.
+
+jig comes as a plugin for Claude Code, Codex and Cursor, an extension for Gemini CLI, and plain files for any other agent that reads `.agents/skills/`.
+
+How it works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). First steps: [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md). На русском: [ARCHITECTURE.ru](docs/ARCHITECTURE.ru.md), [GETTING-STARTED.ru](docs/GETTING-STARTED.ru.md).
+
+## Install
+
+The Claude Code session-start bootstrap needs `node` on PATH. For the rows that copy files, clone the repository first (`git clone https://github.com/rkaliev/jig`).
+
+| Agent | Install | Skills | Agents | Instructions |
+|---|---|---|---|---|
+| Claude Code | `/plugin marketplace add rkaliev/jig`, then `/plugin install jig@jig` | from the plugin; entry points run as `/jig:implement`, `/jig:finish`, `/jig:new-task`, `/jig:docs` | `jig:reviewer`, `jig:implementer` from the plugin | the plugin loads `using-skills` at session start; the project's `CLAUDE.md` imports `@AGENTS.md` |
+| Codex CLI | `codex plugin marketplace add rkaliev/jig`, then `codex plugin add jig@jig` | from the plugin | copy `adapters/codex/agents/*.toml` into `.codex/agents/` (a Codex plugin can't carry agents) | reads `AGENTS.md` |
+| Gemini CLI | `gemini extensions install https://github.com/rkaliev/jig` | from the extension | from the extension (`agents/`) | the extension's `GEMINI.md`; add `AGENTS.md` to `context.fileName` in settings for the project's file |
+| Cursor | add the repository as a team marketplace (Dashboard → Plugins → New marketplace), or copy it to `~/.cursor/plugins/local/jig` and reload the window | from the plugin | from the plugin (`adapters/cursor/agents/`, the reviewer is read-only) | reads `AGENTS.md` |
+| OpenCode, any other | copy `skills/*` into `.agents/skills/` of the project | `.agents/skills/` | OpenCode: copy `adapters/opencode/agents/*.md` into `.opencode/agents/` | reads `AGENTS.md` |
+
+Then ask the agent to onboard the repository (`onboarding-existing-codebase`) or, for a new project, to choose a stack (`choosing-a-stack`). It writes `AGENTS.md` from `skills/onboarding-existing-codebase/references/agents-md-template.md` and proposes the result checks the project is missing.
+
+The reviewer's limits: in Cursor it runs with `readonly: true`; in Claude Code it has no edit tools, and its shell runs under the session's permission rules; in Codex, Gemini CLI and OpenCode it stays read-only by its instructions only, so keep the agent's own permission settings strict.
+
+## What is inside
+
+| Path | What |
+|---|---|
+| `skills/` | 33 skills: the process (`using-skills`, `brainstorming`, `writing-plans`, `executing-plans`, `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `requesting-code-review`, `receiving-code-review`, `git-workflow`, …), entry points (`implement`, `new-task`, `finish`, `docs`), project setup (`choosing-a-stack`, `onboarding-existing-codebase`, `ci-quality-gates`), platforms and domains |
+| `adapters/<agent>/agents/` | The reviewer and implementer roles in each agent's format; `agents/` holds the Gemini CLI copies |
+| `adapters/claude/` | The session-start bootstrap (it only loads `using-skills`) |
+| `.claude-plugin/`, `.codex-plugin/`, `.agents/plugins/`, `.cursor-plugin/`, `gemini-extension.json`, `GEMINI.md` | Plugin and extension manifests |
+
+## License
+
+MIT, see [LICENSE](LICENSE). Third-party notices: [NOTICE.md](NOTICE.md).

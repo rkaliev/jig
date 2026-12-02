@@ -1,0 +1,18 @@
+# Getting started
+
+1. **Install jig** for your agent (README, Install).
+2. **Set the project up.**
+   - Existing repository: ask "onboard this repository". The agent maps the code, proves the build and test commands, writes `AGENTS.md` (with the process block and `## Commands`) and lists the result checks the project lacks: lint rules, commit-message check, secret scanning, git hooks, the CI gate.
+   - New project: ask "help me choose a stack for <what you build>". The agent compares options, scaffolds with the official tool, writes `AGENTS.md` and proposes the checks for that stack.
+   Say yes to the checks you want; the agent adds them one by one.
+3. **Work.** Ask for what you need in plain words. The agent picks the path:
+   - a small change: a short design for your yes, then test-first code, the Commands, a review;
+   - a feature: a design and a task file (`docs/tasks/…`) for your yes, a plan for your yes, then execution task by task, a review and a pull request.
+   Claude Code also has `/jig:implement <task>`, `/jig:new-task <request>`, `/jig:finish` and `/jig:docs`; in other agents, ask for them by name.
+4. **Land.** The agent opens the pull request and offers to follow CI and review comments. You approve and merge.
+
+## When something goes wrong
+
+- The agent says "done" without running anything: ask for the Commands' output; `verification-before-completion` requires it.
+- A check you need is missing: ask "what result checks does this project lack?" (`ci-quality-gates`).
+- The agent ignores the process: check that the skills are installed where your agent reads them (README, Install) and that `AGENTS.md` has the process block.

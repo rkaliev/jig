@@ -1,0 +1,12 @@
+{
+  "name": "jig",
+  "owner": {
+    "name": "jig contributors"
+  },
+  "plugins": [
+    {
+      "name": "jig",
+      "source": "./"
+    }
+  ]
+}

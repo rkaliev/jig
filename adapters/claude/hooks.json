@@ -1,0 +1,17 @@
+{
+  "description": "jig: load the using-skills bootstrap at the start of a session.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/adapters/claude/bootstrap.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
