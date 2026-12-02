@@ -12,3 +12,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The reviewer and implementer agents for Claude Code, Codex, Gemini CLI, Cursor and OpenCode.
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
+
+[0.1.0]: https://github.com/rkaliev/jig/releases/tag/v0.1.0
