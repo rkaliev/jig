@@ -151,7 +151,8 @@ function articleCandidates(base: string): string[] {
  * Resolves a link from an article to the project-relative path of the article (or file) it reaches, or null.
  * `x.md` targets are relative to the file; extensionless targets (`../x/`) are relative to the page's URL, as the
  * site serves them; `/en/x/` is a site path, looked up under public/ and then internal/. From an internal article a
- * relative target is also looked up at the same place under public/, since the internal site serves both.
+ * page target is also looked up at the same place under public/, since the internal site serves both; a file
+ * target stays exact, because the repo host follows it as written.
  */
 export function resolveArticleLink(root: string, fromFile: string, target: string): string | null {
   let bases: string[];
@@ -163,7 +164,8 @@ export function resolveArticleLink(root: string, fromFile: string, target: strin
     const pageDir = stem(fromFile) === "index" ? posix.dirname(fromFile) : posix.join(posix.dirname(fromFile), stem(fromFile));
     bases = [posix.join(pageDir, target)];
   }
-  if (fromFile.startsWith("guide/internal/") && !target.startsWith("/")) {
+  const pageTarget = !target.startsWith("/") && !/\.[A-Za-z0-9]+\/?$/.test(target);
+  if (fromFile.startsWith("guide/internal/") && pageTarget) {
     bases.push(...bases.map((b) => posix.normalize(b).replace(/^guide\/internal\//, "guide/public/")));
   }
   for (const base of bases) {
@@ -207,7 +209,7 @@ export function check(root: string): string[] {
         articles.push({ rel, audience, locale, text: readFileSync(join(root, rel), "utf8") });
         // Index pages are keyed by their place in the locale: one per folder, and never in both audiences.
         const name = stem(f);
-        const key = name === "index" ? f : name;
+        const key = name === "index" ? f.replace(/\.mdx?$/, "") : name;
         const first = names.get(key);
         if (first) findings.push(`${rel}: article name ${name} is also used by ${first}`);
         else names.set(key, rel);

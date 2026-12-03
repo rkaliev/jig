@@ -21,7 +21,7 @@ The user's request names nothing, an article, `media`, or `publish`.
 - **Nothing named, `guide/` exists:** compare the docs with the product and list what is missing or stale; fix what the user approves.
 - **An article name:** write or refresh that article in every locale, from the code and the running product.
 - **`media`:** refresh the screenshots, only the ones whose screens changed.
-- **`publish`:** with the user's yes, run the publish job by hand on the release tag (`references/site.md`, CI); it builds both sites from that commit and deploys them where the user agreed. Never publish from a laptop.
+- **`publish`:** with the user's yes, run the publish job by hand on the release tag, or on the release commit where the project releases on merge (`references/site.md`, CI); it builds both sites from that commit and deploys them where the user agreed. Never publish from a laptop.
 
 ## Once `guide/` exists
 

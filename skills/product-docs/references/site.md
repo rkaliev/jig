@@ -148,18 +148,19 @@ GitHub Actions:
           args: --offline --no-progress --root-dir ${{ github.workspace }}/guide/site/dist/internal guide/site/dist/internal
 ```
 
-Publication follows the project's releases, so the public docs match the version users have: on a release tag where the project releases by tags, else on a push to the base branch. It can also be run by hand on a release tag (`workflow_dispatch`, a manual GitLab job), which is how the agent publishes on request after the user's yes. A separate workflow, with the deploy credentials in a protected environment:
+Publication follows the project's releases, so the public docs match the version users have: on a release tag where the project releases by tags, else on a push to the base branch. It can also be run by hand on the release (GitHub: `workflow_dispatch` on the tag; GitLab: run a pipeline for the tag), which is how the agent publishes on request after the user's yes. A separate workflow, with the deploy credentials in a protected environment:
 
 ```yaml
 name: Guide publish
 on:
   push:
     tags: ['v*']                             # or branches: [main] when the project releases on merge
-  workflow_dispatch:                         # run on a release tag: gh workflow run guide-publish.yml --ref v1.2.0
+  workflow_dispatch:                         # by hand, on a release tag only: gh workflow run guide-publish.yml --ref v1.2.0
 permissions:
   contents: read
 jobs:
   publish:
+    if: github.event_name != 'workflow_dispatch' || github.ref_type == 'tag'   # drop the tag check when releases are merges
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: guide
@@ -169,7 +170,7 @@ jobs:
         with: { node-version-file: guide/site/.nvmrc }
       - run: npm ci && npm run build:public && npm run build:internal
         working-directory: guide/site
-        env: { SITE_BASE: <the path the sites are served under, or empty> }
+        env: { SITE_BASE: "<the path the sites are served under, or empty>" }
       - run: <deploy guide/site/dist/public to the public host>
       - run: <deploy guide/site/dist/internal behind the company sign-in>
 ```
@@ -199,8 +200,6 @@ guide-publish:
   image: node:22@sha256:<digest>
   rules:
     - if: $CI_COMMIT_TAG                     # or: if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_PIPELINE_SOURCE == "web"       # run by hand on a release tag
-      when: manual
   environment: guide
   variables: { SITE_BASE: "<the path the sites are served under, or empty>" }
   script:
