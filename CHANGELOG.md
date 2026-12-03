@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
 ### Added
 
 - README: install, update, pin or globally install the skills with skills.sh for agents without a plugin, and update a hand-copied install.
@@ -19,5 +21,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/rkaliev/jig/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/rkaliev/jig/releases/tag/v0.1.0
