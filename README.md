@@ -24,11 +24,24 @@ The Claude Code session-start bootstrap needs `node` on PATH. For the rows that 
 | Codex CLI | `codex plugin marketplace add rkaliev/jig`, then `codex plugin add jig@jig` | from the plugin | copy `adapters/codex/agents/*.toml` into `.codex/agents/` (a Codex plugin can't carry agents) | reads `AGENTS.md` |
 | Gemini CLI | `gemini extensions install https://github.com/rkaliev/jig` | from the extension | from the extension (`agents/`) | the extension's `GEMINI.md`; add `AGENTS.md` to `context.fileName` in settings for the project's file |
 | Cursor | add the repository as a team marketplace (Dashboard → Plugins → New marketplace), or copy it to `~/.cursor/plugins/local/jig` and reload the window | from the plugin | from the plugin (`adapters/cursor/agents/`, the reviewer is read-only) | reads `AGENTS.md` |
-| OpenCode, any other | in the project, `npx skills add rkaliev/jig -s '*'` ([skills.sh](https://skills.sh); `-s '*'` selects all the skills, which refer to each other; it pins the commit in `skills-lock.json`, links the skills into the agents you pick, `npx skills update -p --discover` refreshes them from jig's `main` and installs the jig skills the lock doesn't list: new ones, and any you removed), or copy `skills/*` into `.agents/skills/` | `.agents/skills/` | OpenCode: copy `adapters/opencode/agents/*.md` into `.opencode/agents/` | reads `AGENTS.md` |
+| OpenCode, any other | in the project, `npx skills add rkaliev/jig -s '*'` (see [Skills without a plugin](#skills-without-a-plugin)), or copy `skills/*` into `.agents/skills/` | `.agents/skills/` | OpenCode: copy `adapters/opencode/agents/*.md` into `.opencode/agents/` | reads `AGENTS.md` |
 
 Then ask the agent to onboard the repository (`onboarding-existing-codebase`) or, for a new project, to choose a stack (`choosing-a-stack`). It writes `AGENTS.md` from `skills/onboarding-existing-codebase/references/agents-md-template.md` and proposes the result checks the project is missing.
 
 The reviewer's limits: in Cursor it runs with `readonly: true`; in Claude Code it has no edit tools, and its shell runs under the session's permission rules; in Codex, Gemini CLI and OpenCode it stays read-only by its instructions only, so keep the agent's own permission settings strict.
+
+### Skills without a plugin
+
+[skills.sh](https://skills.sh) installs the skills into `.agents/skills/`, links them into the agents you pick (for Claude Code, symlinks in `.claude/skills/`) and pins the commit in the project's `skills-lock.json` (with `-g`, in `~/.agents/.skill-lock.json`).
+
+| To | Run |
+|---|---|
+| install all the skills in the project | `npx skills add rkaliev/jig -s '*'` (`-s '*'` selects all of them; they refer to each other) |
+| update them | `npx skills update -p --discover`: refreshes them from jig's `main` and installs the jig skills the lock doesn't list, new ones and any you removed |
+| pin a release | `npx skills add rkaliev/jig@v0.1.0 -s '*'`; `update` keeps the pin, and running `add` again with another tag moves it |
+| install for every project on this machine | `npx skills add rkaliev/jig -g -s '*'`, then `npx skills update -g --discover` |
+
+Copied the skills by hand instead? To update, pull the repository, delete jig's skill folders from `.agents/skills/` and copy `skills/*` again, so skills removed from jig don't linger.
 
 ## What is inside
 
