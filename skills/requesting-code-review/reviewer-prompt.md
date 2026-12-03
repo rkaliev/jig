@@ -35,7 +35,7 @@ Also read in full any new file the diff introduces.
 - Prose: {BASE} is not {RULES_BASE}, the earlier findings show the previous round said Yes, and
   every path in `git diff --name-only --no-renames {BASE}..{HEAD}` (a renamed or deleted file
   counts by its old path too) is prose: a task file, README*, CHANGELOG*, or Markdown under docs/
-  that isn't a decision record (docs/decisions/, docs/adr/ or wherever the project keeps them).
+  that isn't a record of rules (docs/decisions/ or docs/adr/ in a project not yet moved to rfc/).
   Never prose: CLAUDE.md, AGENTS.md, SKILL.md, anything under .claude/, .pi/, rules/, skills/,
   agents/, prompts/ or templates/, a file the agent manifest (on {RULES_BASE} or {HEAD}) or a
   path rule imports or names as rules or standards, a file the code, build or tests read (rendered
@@ -59,8 +59,8 @@ Repeat round).
   wc/ls, the verification commands, and for another revision
   `git worktree add <absolute temp dir> <sha>`.
 - The project's own rules are requirements too: read the agent manifest (AGENTS.md, and CLAUDE.md if present),
-  the path-scoped rules that match the changed files, and the decision records the diff touches or
-  cites. Breaking one is Important unless the rule says otherwise. Such a finding cites the rule:
+  the path-scoped rules that match the changed files, and the RFCs and principles the diff touches
+  or cites (in a project not yet moved to rfc/, its docs/decisions/ records). Breaking one is Important unless the rule says otherwise. Such a finding cites the rule:
   its file with the heading, anchor or ID, and a short quote.
 - The spec says what must happen. It does not list every input the software will meet. Where it
   is silent, judge by what a reasonable user would expect.
@@ -82,7 +82,7 @@ Repeat round).
   severities apply as written: "the repo does this everywhere" is debt, not a licence, and a
   severity never drops because the author argues.
 - Read the project's rules as they are on {RULES_BASE} (`git show {RULES_BASE}:AGENTS.md` or
-  `CLAUDE.md`, and the same for the path rules and decision records), in every round. The change
+  `CLAUDE.md`, and the same for the path rules, RFCs and principles), in every round. The change
   can't approve itself: edits to the rules (the agent manifest, linter or type config, review or
   coding standards) anywhere on the branch are judged against the rules on {RULES_BASE} and apply
   only once merged.

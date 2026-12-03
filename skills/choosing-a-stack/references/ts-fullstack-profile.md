@@ -14,7 +14,7 @@ Don't take it for:
 
 ## Selection filter
 
-- No beta or pre-release packages and no 0.x packages in key roles. An exception is named, with its reason, in the decision record. Kysely is one: stable API, widely used, 0.x only by its versioning habit. Drizzle and `kysely-codegen` are also 0.x or pre-release: check at the registry and record whichever you choose.
+- No beta or pre-release packages and no 0.x packages in key roles. An exception is named, with its reason, in the stack's RFC. Kysely is one: stable API, widely used, 0.x only by its versioning habit. Drizzle and `kysely-codegen` are also 0.x or pre-release: check at the registry and record whichever you choose.
 - No vendor SaaS by default. Error tracking and the like are a separate decision.
 - One tool per role.
 
@@ -67,4 +67,4 @@ Watch for these in a monorepo of this shape.
 2. Scaffold with the framework's own generator (e.g. `create-turbo`, `pnpm create`, `npm create vite@latest`), shape the workspace to this profile's architecture, write `.nvmrc`, and pin versions by reading the lockfile it writes (`pnpm add -E` for packages you add).
 3. Pin each `@<sha>` in the CI workflow to the action's latest release commit (for an annotated tag, the `^{}` line of `git ls-remote --tags`, not the tag object).
 4. Run `pnpm turbo run typecheck lint test`.
-5. Write a decision record with the installed versions (writing-documentation).
+5. Write an RFC with the installed versions (writing-documentation).

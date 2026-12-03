@@ -144,7 +144,10 @@ For a workspace of packages, keep one `gate` and make the checks affected-only:
 /.claude/             @org/maintainers
 /.github/             @org/platform
 /.gitlab-ci.yml       @org/platform
-/docs/decisions/      @org/architects
+/rfc/                 @org/architects
+/principles/          @org/architects
+/CODE_REVIEW.md       @org/architects
+/code-review/         @org/architects
 /eslint.config.*      @org/maintainers
 /tsconfig*.json       @org/maintainers
 ```

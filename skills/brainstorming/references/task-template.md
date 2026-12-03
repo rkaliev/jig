@@ -3,7 +3,7 @@
 Status: draft
 <!-- draft → design approved (YYYY-MM-DD) → plan approved (YYYY-MM-DD) → in progress. Lives only on its work branch at docs/tasks/YYYY-MM-DD-<slug>.md: when the work is finished, what lasts moves to docs/ and this file is deleted. -->
 Base: <commit SHA the plan was written against (`git rev-parse HEAD`)>
-Links: <issue · decision records · legacy map · or None>
+Links: <issue · RFCs · legacy map · or None>
 
 <!-- One file per piece of work, standing in for a tracker issue: the sections before Plan are its description. Each section answers one question and never repeats another. Keep every heading; write "None" instead of deleting a section. -->
 

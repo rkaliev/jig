@@ -31,7 +31,7 @@ node "<this skill's directory>/scripts/publish.mts" docs/01-overview.md docs/02-
 
 ## Before handing it over
 
-1. **Audience.** Read every source for what this reader must not see: internal decisions and their reasons, prices, costs and margins, internal hosts and dashboards, on-call details, secrets, other customers. Leave that chapter out (decision records stay out unless asked for) or move the text.
+1. **Audience.** Read every source for what this reader must not see: internal decisions and their reasons, prices, costs and margins, internal hosts and dashboards, on-call details, secrets, other customers. Leave that chapter out (RFCs and principles stay out unless asked for) or move the text.
 2. **Gaps.** Placeholder hosts, `<token>`, TODOs, and what this reader needs but the docs don't say: list them for the user; never fill them with guesses.
 3. **Look at every page** of the PDF, and the HTML: cover, contents, diagrams, tables and code not cut off.
 4. **Report** the files, the sources used, what was left out and why, and what is still open.

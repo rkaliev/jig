@@ -50,7 +50,7 @@ Start with the relational database the service already has (Postgres shown; MySQ
 - a cache table or materialized view, and rate-limit counters;
 - advisory locks for scheduled jobs and mutual exclusion (transaction-scoped `pg_advisory_xact_lock` behind a pooler in transaction mode).
 
-Add a separate broker or cache only after a measurement or a hard need (a throughput limit, a feature the database lacks). Record it in a decision record (writing-documentation), with the measurement.
+Add a separate broker or cache only after a measurement or a hard need (a throughput limit, a feature the database lacks). Record it in an RFC (writing-documentation), with the measurement.
 
 ## Parity
 

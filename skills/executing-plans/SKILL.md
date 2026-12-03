@@ -50,7 +50,7 @@ Run implementers **sequentially**, one at a time on the same tree. For independe
 
 The final review is the last step before landing, because a verdict covers exactly the commit it reviewed.
 1. **Docs:** do the plan's Post-implementation block, plus anything else the diff made stale (writing-documentation), in this branch. With `guide/guide.json`, that includes the product docs articles, their scenarios and the refreshed shots of the screens changed on purpose (product-docs).
-2. **Task file:** an unticked `- [ ]` in its Plan is a step not done: tell the user which and why, and add it to Follow-ups. Move what lasts into the topic chapter and `docs/decisions/` (writing-documentation), show the user the Follow-ups, then delete the file in one commit (`docs: remove the task file for <feature>`). Never open a PR or merge while it exists.
+2. **Task file:** an unticked `- [ ]` in its Plan is a step not done: tell the user which and why, and add it to Follow-ups. Move what lasts into the topic chapter and, for rules and lasting decisions, an RFC (writing-documentation), show the user the Follow-ups, then delete the file in one commit (`docs: remove the task file for <feature>`). Never open a PR or merge while it exists.
 3. If the branch must be rebased onto a newer base, do it now.
 4. Apply verification-before-completion.
 5. Review the whole branch on this HEAD with requesting-code-review, with the plan's Review focus and the rulings from the task file's last commit. Fix Critical and Important findings with RED→GREEN and re-review, at most two rounds (requesting-code-review). Report Minor findings.

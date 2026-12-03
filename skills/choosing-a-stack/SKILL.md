@@ -29,7 +29,7 @@ In an existing codebase the stack is already chosen. Use what is there (changing
    - operational cost;
    - lock-in.
 3. **Verify facts at the source.** Check the current LTS or stable versions, support windows and SDK requirements in the official docs or release pages. Never state them from memory.
-4. **Recommend one**, with its trade-offs and what would change the decision. Record the decision (a decision record, see writing-documentation) with the date and pinned versions.
+4. **Recommend one**, with its trade-offs and what would change the decision. Record the decision in an RFC (writing-documentation) with the date and pinned versions.
 5. **Scaffold with the official tool** for the chosen stack, and set up CI from the start (ci-quality-gates). For web and API products, offer BDD as the acceptance layer; the user decides. To scaffold the TypeScript full-stack candidate, follow the profile's scaffold steps. Pin exact versions, commit the lockfile, and add formatter, linter, typecheck and test commands from the start. Write AGENTS.md from `../onboarding-existing-codebase/references/agents-md-template.md`, with them in its `## Commands` section.
 6. **Propose the result checks for this stack** from `../ci-quality-gates/references/result-checks.md`: the linter's rules for agent-written code and test hygiene, the commit-message check, secret scanning, git hooks through the stack's tool and the one required CI gate. The skills carry no checks of their own: the project's tools check every result, so set them up now, each with the user's yes.
 

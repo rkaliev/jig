@@ -38,8 +38,8 @@ Run exactly these; they mirror CI.
 |---|---|
 | <Change the checkout flow> | <`docs/03-checkout.md`, `src/checkout/`> |
 
-- Which source wins: code, tests and CI say what exists; decision records (`docs/decisions/`) say which rules hold and why; topic docs describe. A contradiction is a bug: report it, don't pick one silently.
-- Task files (`docs/tasks/`: one per piece of work, with its description, plan and progress) stay on work branches and are deleted when the work is done; what lasts moves to `docs/`.
+- Which source wins: code, tests and CI say what exists; Accepted RFCs (`rfc/`) say which rules bind and why, and `principles/` hold the values they appeal to; topic docs describe; `CODE_REVIEW.md` is generated from the RFCs and principles, never edited by hand. A contradiction is a bug: report it, don't pick one silently.
+- Task files (`docs/tasks/`: one per piece of work, with its description, plan and progress) stay on work branches and are deleted when the work is done; what lasts moves to `docs/` and `rfc/`.
 
 ## Rules
 <!-- Only what differs from sensible defaults or from the skills. Delete lines that don't apply. -->

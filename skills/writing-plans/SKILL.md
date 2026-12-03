@@ -26,11 +26,11 @@ Up to five inputs or failure modes the description implies but no test yet cover
 (empty input, concurrency, retries, offline, locale, large data…). Each gets a test in the task that owns it.
 
 ### Post-implementation
-Docs this change makes stale (README, docs/, decision record, CHANGELOG, agent manifest, API reference),
+Docs this change makes stale (README, docs/, RFC, CHANGELOG, agent manifest, API reference),
 each with what to update, or "none: <why>". Name the topic chapter that describes this feature;
 a new feature gets a new `docs/NN-<feature>.md`. With `guide/guide.json`: the product docs articles
 and shots this change adds or makes stale (product-docs). Done in the same branch, before finishing.
-What outlives this task file: behavior → that chapter; decisions and lasting rulings → `docs/decisions/`.
+What outlives this task file: behavior → that chapter; rules and lasting decisions → an RFC (a Draft, or a new version of the one that owns the area).
 ```
 
 ## Map files first

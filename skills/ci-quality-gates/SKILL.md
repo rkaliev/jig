@@ -47,7 +47,7 @@ Requiring `gate`, requiring an up-to-date branch and blocking direct pushes to t
 For a team repository, offer two more, also only on the user's yes:
 
 - **One required human approval.** An AI review (a reviewer agent, a review bot) supplements it and never replaces it.
-- **Code owners** (`CODEOWNERS` on GitHub and GitLab) for the files that steer every other change: the agent manifest and the agent's config folder, path rules, `.github/` or the CI config, `docs/decisions/`, and the lint and type configs. With "require review from code owners" on, a change to the rules needs its owner's approval. Template in `references/ci-templates.md`.
+- **Code owners** (`CODEOWNERS` on GitHub and GitLab) for the files that steer every other change: the agent manifest and the agent's config folder, path rules, `.github/` or the CI config, `rfc/`, `principles/` and the generated `CODE_REVIEW.md` and `code-review/`, and the lint and type configs. With "require review from code owners" on, a change to the rules needs its owner's approval. Template in `references/ci-templates.md`.
 
 ## Keeping it in sync
 
