@@ -12,13 +12,22 @@ Adding the generator and its CI jobs needs the user's agreement, like any depend
 
 ## Starlight setup
 
-Checked with Astro 7.4 and Starlight 0.43. The site lives in `guide/site/`; git ignores its `dist/`, `.astro/` and `node_modules/`. It needs `astro`, `@astrojs/starlight` and `@astrojs/markdown-remark` (Astro 7 runs rehype plugins only with it), Node 22.23 or newer, and a `public/favicon.svg` (the default layout links it).
+Checked with Astro 7.4 and Starlight 0.43. The site lives in `guide/site/`; git ignores its `dist/`, `.astro/` and `node_modules/`. It needs `astro`, `@astrojs/starlight` and `@astrojs/markdown-remark` (Astro 7 runs rehype plugins only with it), Node 22.23 or newer named in `guide/site/.nvmrc` (the project may have no Node of its own), and a `public/favicon.svg` (the default layout links it).
 
-`guide/site/package.json` scripts:
+`guide/site/build.mjs`, run by the scripts `"build:public": "node build.mjs public"` and `"build:internal": "node build.mjs internal"`:
 
-```json
-"build:public": "AUDIENCE=public astro build --outDir dist/public",
-"build:internal": "AUDIENCE=internal astro build --outDir dist/internal"
+```js
+// Builds one audience's site into dist/<audience>: `node build.mjs public` or `node build.mjs internal`.
+// A script instead of `AUDIENCE=… astro build`, so the build runs the same in every shell, Windows included.
+import { build } from 'astro';
+
+const audience = process.argv[2];
+if (audience !== 'public' && audience !== 'internal') {
+  console.error('usage: node build.mjs public|internal');
+  process.exit(2);
+}
+process.env.AUDIENCE = audience;
+await build({ outDir: `dist/${audience}` });
 ```
 
 `guide/site/astro.config.mjs`:
@@ -36,6 +45,8 @@ const guideDir = fileURLToPath(new URL('../', import.meta.url));
 const guide = JSON.parse(readFileSync(resolve(guideDir, 'guide.json'), 'utf8'));
 const audience = process.env.AUDIENCE === 'internal' ? 'internal' : 'public';
 const audiences = audience === 'internal' ? ['public', 'internal'] : ['public'];
+// SITE_BASE is the path the site is served under (`/help` on a project's Pages site); empty at the root.
+const base = (process.env.SITE_BASE ?? '').replace(/\/+$/, '');
 
 // Articles link to each other by file (`../how-to/open-a-shift.md`), which reads right on the repo host;
 // this turns such links into the site's page URLs (`/en/how-to/open-a-shift/`).
@@ -46,7 +57,7 @@ function guideLinks() {
       if (m && file.path) {
         const rel = relative(guideDir, resolve(dirname(file.path), m[1])).replace(/\\/g, '/');
         const page = rel.replace(/^(public|internal)\//, '').replace(/\.mdx?$/, '').replace(/(^|\/)index$/, '');
-        node.properties.href = `/${page}${page ? '/' : ''}${m[2] ?? ''}`;
+        node.properties.href = `${base}/${page}${page ? '/' : ''}${m[2] ?? ''}`;
       }
     }
     for (const child of node.children ?? []) walk(child, file);
@@ -60,6 +71,7 @@ const label = (l) => new Intl.DisplayNames([l], { type: 'language' }).of(l);
 
 export default defineConfig({
   site: process.env.SITE_URL,
+  base: base || undefined,
   markdown: { rehypePlugins: [guideLinks] },
   integrations: [
     starlight({
@@ -96,11 +108,12 @@ export const collections = {
 
 - **Links** are written by file in articles; the config turns them into page URLs, and an internal article's link to `../../../public/<locale>/…` lands on the same page in the internal site.
 - **Sidebar group labels** are the type folders; translate them through the group's `translations` when the locales need it.
-- **Article names** are unique per locale across both audiences, since the internal site serves them side by side (`guide-check` reports a clash).
+- **Article names** are unique per locale across both audiences, since the internal site serves them side by side; so are index pages: `internal/` has no `index.md` where `public/` has one, and the internal site starts on the public start page (`guide-check` reports a clash).
+- **Images** sit next to the articles and are linked relative to the article: the build bundles them from `guide/`, so an image in `internal/` linked from a public article would be published (`guide-check` reports it).
 
 ## Builds are checks
 
-The Starlight build does not fail on a dead link, so each build is followed by an offline link check of its output: `lychee --offline --root-dir <absolute path to the build> <build>`, which exits 2 on a dead link or a missing image. `guide-check` covers the sources: links between articles, images, locales and audiences. Both run on every PR.
+A missing image fails the Starlight build; a dead link doesn't, so each build is followed by an offline link check of its output: `lychee --offline --root-dir <absolute path to the build> <build>`, which exits 2 on a dead link. Check a build made without `SITE_BASE`, so its links match the output folder. `guide-check` covers the sources: links between articles, images, locales and audiences. Both run on every PR.
 
 ## Who may read it
 
@@ -121,7 +134,7 @@ GitHub Actions:
     steps:
       - uses: actions/checkout@<sha>
       - uses: actions/setup-node@<sha>
-        with: { node-version-file: .nvmrc }
+        with: { node-version-file: guide/site/.nvmrc }
       - run: node .ci/guide-check.mts
       - run: npm ci && npm run build:public && npm run build:internal
         working-directory: guide/site
@@ -135,13 +148,14 @@ GitHub Actions:
           args: --offline --no-progress --root-dir ${{ github.workspace }}/guide/site/dist/internal guide/site/dist/internal
 ```
 
-Publication follows the project's releases, so the public docs match the version users have: on a release tag where the project releases by tags, else on a push to the base branch. A separate workflow, with the deploy credentials in a protected environment:
+Publication follows the project's releases, so the public docs match the version users have: on a release tag where the project releases by tags, else on a push to the base branch. It can also be run by hand on a release tag (`workflow_dispatch`, a manual GitLab job), which is how the agent publishes on request after the user's yes. A separate workflow, with the deploy credentials in a protected environment:
 
 ```yaml
 name: Guide publish
 on:
   push:
     tags: ['v*']                             # or branches: [main] when the project releases on merge
+  workflow_dispatch:                         # run on a release tag: gh workflow run guide-publish.yml --ref v1.2.0
 permissions:
   contents: read
 jobs:
@@ -152,9 +166,10 @@ jobs:
     steps:
       - uses: actions/checkout@<sha>
       - uses: actions/setup-node@<sha>
-        with: { node-version-file: .nvmrc }
+        with: { node-version-file: guide/site/.nvmrc }
       - run: npm ci && npm run build:public && npm run build:internal
         working-directory: guide/site
+        env: { SITE_BASE: <the path the sites are served under, or empty> }
       - run: <deploy guide/site/dist/public to the public host>
       - run: <deploy guide/site/dist/internal behind the company sign-in>
 ```
@@ -184,7 +199,10 @@ guide-publish:
   image: node:22@sha256:<digest>
   rules:
     - if: $CI_COMMIT_TAG                     # or: if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"       # run by hand on a release tag
+      when: manual
   environment: guide
+  variables: { SITE_BASE: "<the path the sites are served under, or empty>" }
   script:
     - cd guide/site && npm ci && npm run build:public && npm run build:internal
     - <deploy dist/public to the public host>

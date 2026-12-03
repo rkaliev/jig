@@ -10,8 +10,7 @@ guide/
 ├── public/<locale>/                 # what users read
 │   ├── index.md                     # the start page: who this is for, where to begin
 │   ├── tutorials/  how-to/  concepts/  reference/  troubleshooting/
-│   ├── images/<article>/<shot>.png  # taken by scenarios (media.md), never placed by hand
-│   └── captions.json                # video captions (media.md)
+│   └── images/<article>/<shot>.png  # taken by scenarios, never placed by hand
 └── internal/<locale>/               # what support and operations read on top of public
 ```
 
@@ -21,7 +20,7 @@ guide/
 ```
 
 - **The folder says the audience and the type.** Don't repeat them in frontmatter. An article is public or internal as a whole: internal detail never goes into a public article, it gets an internal article that links to the public one. Internal may link to public; public never links to internal.
-- **Frontmatter:** `title`, `summary` (one sentence a search result, a support agent or a bot can show alone), and `video: true` where the article has a video (media.md). Nothing else.
+- **Frontmatter:** `title` and `summary` (one sentence a search result, a support agent or a bot can show alone). Nothing else.
 - **One article, one task or one concept.** Its name is the task in the reader's words (`open-a-shift`, not `shift-module`). Names are unique within a locale across both audiences: images are filed under the article name, and the internal site serves both audiences side by side.
 - **The same word for the same thing everywhere.** Keep a short glossary as a reference article and use its terms in every article, menu and caption. Support staff and bots answer from these words; two names for one thing become two answers.
 
@@ -102,6 +101,11 @@ summary: What a shift is, its states, and what you can and can't do in each.
 A table per subject, sorted the way readers look things up. Messages are quoted exactly as the product shows them, with what to do next:
 
 ```markdown
+---
+title: Messages at the till
+summary: Every message the till shows, what it means and what to do.
+---
+
 | Message | What it means | What to do |
 |---|---|---|
 | "The drawer amount doesn't match" | The counted cash differs from the expected amount | Recount; if it still differs, see [Cash difference](../troubleshooting/cash-difference.md) |
@@ -135,6 +139,6 @@ An internal troubleshooting article adds what only support may do or see: where 
 
 ## Locales
 
-- Every locale has the same articles, the same shots and the same caption keys; `guide-check` reports what one locale has and another lacks. Translate the meaning, not word by word, and keep UI labels as the product shows them in that language.
+- Every locale has the same articles and the same shots; `guide-check` reports what one locale has and another lacks. Translate the meaning, not word by word, and keep UI labels as the product shows them in that language.
 - Locales listed in `rtl` are right to left: the site sets the direction, and their shots are captured from the UI in that locale, never mirrored.
 - Write the default locale first, then translate: a new article lands in every locale in the same branch, since `guide-check` fails on a locale that lacks it.

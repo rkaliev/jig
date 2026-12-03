@@ -8,9 +8,9 @@
  * "<path>: <message>" line per finding, paths relative to the root with "/". Exits 1 when there is any finding.
  * Node built-ins only; Node >= 22.18 (TypeScript run directly).
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 const AUDIENCES = ["public", "internal"] as const;
 type Audience = (typeof AUDIENCES)[number];
@@ -65,17 +65,23 @@ function readGuide(root: string, findings: string[]): Guide | null {
     findings.push(`${rel}: invalid JSON (${(e as Error).message})`);
     return null;
   }
-  const locales = (data as { locales?: unknown }).locales;
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    findings.push(`${rel}: must be a JSON object`);
+    return null;
+  }
+  const { locales, defaultLocale, rtl } = data as { locales?: unknown; defaultLocale?: unknown; rtl?: unknown };
   if (!Array.isArray(locales) || locales.length === 0 || !locales.every((l) => typeof l === "string" && l)) {
     findings.push(`${rel}: locales must be a non-empty list`);
     return null;
   }
+  if (typeof defaultLocale !== "string" || !locales.includes(defaultLocale)) findings.push(`${rel}: defaultLocale must be one of locales`);
+  for (const l of Array.isArray(rtl) ? rtl : []) if (!locales.includes(l)) findings.push(`${rel}: rtl locale ${l} is not in locales`);
   return { locales };
 }
 
 /** Removes code, so brackets in examples aren't read as links. */
 function stripCode(text: string): string {
-  return text.replace(/^(```|~~~)[\s\S]*?^\1/gm, "").replace(/`[^`\n]*`/g, "");
+  return text.replace(/^[ \t]*(```|~~~)[\s\S]*?^[ \t]*\1/gm, "").replace(/`[^`\n]*`/g, "");
 }
 
 function frontmatter(text: string): Record<string, string> | null {
@@ -101,6 +107,7 @@ function cleanTarget(raw: string): string | null {
 interface Refs {
   images: { alt: string; target: string }[];
   links: string[];
+  undefinedLabels: string[];
 }
 
 function references(text: string): Refs {
@@ -109,6 +116,12 @@ function references(text: string): Refs {
   for (const m of body.matchAll(/^ {0,3}\[([^\]]+)\]:\s*(\S+)/gm)) defs.set(m[1].toLowerCase(), m[2]);
   const images: Refs["images"] = [];
   const links: string[] = [];
+  const undefinedLabels: string[] = [];
+  const ref = (text: string, label: string) => {
+    const key = (label || text).toLowerCase();
+    if (!defs.has(key)) undefinedLabels.push(label || text);
+    return defs.get(key);
+  };
   const push = (list: string[] | Refs["images"], raw: string | undefined, alt?: string) => {
     const target = raw === undefined ? null : cleanTarget(raw);
     if (target === null) return;
@@ -116,15 +129,15 @@ function references(text: string): Refs {
     else (list as Refs["images"]).push({ alt, target });
   };
   for (const m of body.matchAll(/!\[([^\]]*)\]\(([^)]*)\)/g)) push(images, m[2], m[1].trim());
-  for (const m of body.matchAll(/!\[([^\]]*)\]\[([^\]]*)\]/g)) push(images, defs.get((m[2] || m[1]).toLowerCase()), m[1].trim());
+  for (const m of body.matchAll(/!\[([^\]]*)\]\[([^\]]*)\]/g)) push(images, ref(m[1], m[2]), m[1].trim());
   for (const m of body.matchAll(/<img\b[^>]*>/gi)) {
     const src = /\bsrc\s*=\s*["']([^"']*)["']/i.exec(m[0])?.[1];
     const alt = /\balt\s*=\s*["']([^"']*)["']/i.exec(m[0])?.[1] ?? "";
     push(images, src, alt.trim());
   }
   for (const m of body.matchAll(/(?<!!)\[([^\]]*)\]\(([^)]*)\)/g)) push(links, m[2]);
-  for (const m of body.matchAll(/(?<![!\]])\[([^\]]+)\]\[([^\]]*)\]/g)) push(links, defs.get((m[2] || m[1]).toLowerCase()));
-  return { images, links };
+  for (const m of body.matchAll(/(?<![!\]])\[([^\]]+)\]\[([^\]]*)\]/g)) push(links, ref(m[1], m[2]));
+  return { images, links, undefinedLabels };
 }
 
 function articleCandidates(base: string): string[] {
@@ -137,7 +150,8 @@ function articleCandidates(base: string): string[] {
 /**
  * Resolves a link from an article to the project-relative path of the article (or file) it reaches, or null.
  * `x.md` targets are relative to the file; extensionless targets (`../x/`) are relative to the page's URL, as the
- * site serves them; `/en/x/` is a site path, looked up under public/ and then internal/.
+ * site serves them; `/en/x/` is a site path, looked up under public/ and then internal/. From an internal article a
+ * relative target is also looked up at the same place under public/, since the internal site serves both.
  */
 export function resolveArticleLink(root: string, fromFile: string, target: string): string | null {
   let bases: string[];
@@ -148,6 +162,9 @@ export function resolveArticleLink(root: string, fromFile: string, target: strin
   } else {
     const pageDir = stem(fromFile) === "index" ? posix.dirname(fromFile) : posix.join(posix.dirname(fromFile), stem(fromFile));
     bases = [posix.join(pageDir, target)];
+  }
+  if (fromFile.startsWith("guide/internal/") && !target.startsWith("/")) {
+    bases.push(...bases.map((b) => posix.normalize(b).replace(/^guide\/internal\//, "guide/public/")));
   }
   for (const base of bases) {
     for (const c of articleCandidates(posix.normalize(base))) if (!c.startsWith("..") && isFile(join(root, c))) return c;
@@ -188,11 +205,12 @@ export function check(root: string): string[] {
         }
         if (!isArticle(f)) continue;
         articles.push({ rel, audience, locale, text: readFileSync(join(root, rel), "utf8") });
+        // Index pages are keyed by their place in the locale: one per folder, and never in both audiences.
         const name = stem(f);
-        if (name === "index") continue;
-        const first = names.get(name);
+        const key = name === "index" ? f : name;
+        const first = names.get(key);
         if (first) findings.push(`${rel}: article name ${name} is also used by ${first}`);
-        else names.set(name, rel);
+        else names.set(key, rel);
       }
     }
     const all = new Set([...perLocale.values()].flatMap((s) => [...s]));
@@ -211,13 +229,17 @@ export function check(root: string): string[] {
       if (!fields.summary) findings.push(`${a.rel}: no summary in frontmatter`);
     }
     const refs = references(a.text);
+    for (const label of refs.undefinedLabels) findings.push(`${a.rel}: reference [${label}] is not defined`);
     for (const img of refs.images) {
-      const path = img.target.startsWith("/")
-        ? AUDIENCES.map((aud) => posix.join("guide", aud, img.target)).find((p) => isFile(join(root, p))) ?? null
-        : posix.normalize(posix.join(posix.dirname(a.rel), img.target));
-      if (!path || !isFile(join(root, path))) findings.push(`${a.rel}: image ${img.target} does not exist`);
-      else used.add(path);
       if (!img.alt) findings.push(`${a.rel}: image ${img.target} has no alt text`);
+      if (img.target.startsWith("/")) {
+        findings.push(`${a.rel}: image ${img.target} uses a site path; link it relative to the article`);
+        continue;
+      }
+      const path = posix.normalize(posix.join(posix.dirname(a.rel), img.target));
+      if (!isFile(join(root, path))) findings.push(`${a.rel}: image ${img.target} does not exist`);
+      else used.add(path);
+      if (a.audience === "public" && path.startsWith("guide/internal/")) findings.push(`${a.rel}: image ${img.target} is in internal/`);
     }
     for (const target of refs.links) {
       const to = resolveArticleLink(root, a.rel, target);
@@ -230,7 +252,8 @@ export function check(root: string): string[] {
   return [...new Set(findings.map(toPosix))].sort();
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+// Node runs the main module by its real path, so compare real paths: the script is often reached through a symlink.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const findings = check(resolve(process.argv[2] ?? "."));
   for (const f of findings) console.log(f);
   process.exitCode = findings.length > 0 ? 1 : 0;
