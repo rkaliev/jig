@@ -4,6 +4,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- receiving-code-review: a rule proposed from a review finding names when it applies, why, and when to remove it.
+- result-checks: a CI step that keeps AGENTS.md within its size budget and its `@`-imports resolving.
+
+### Fixed
+
+- product-docs: GitLab's three publish jobs share one release rule, so a project that releases on merge changes it in one place.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

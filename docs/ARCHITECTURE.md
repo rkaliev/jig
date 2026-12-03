@@ -32,7 +32,7 @@ flowchart TD
 
 ## Where the checks come from
 
-At stack choice (`choosing-a-stack`), onboarding (`onboarding-existing-codebase`) and CI work (`ci-quality-gates`), the agent compares the project with `result-checks.md` and proposes what is missing, one item at a time: the Commands, one required CI gate, lint and format, rules for agent-written code, test hygiene, commit messages, secret scanning, git hooks through the stack's tool, ratchets for project risks, and the task-file rule. In existing code each check starts as a ratchet so old code never blocks work.
+At stack choice (`choosing-a-stack`), onboarding (`onboarding-existing-codebase`) and CI work (`ci-quality-gates`), the agent compares the project with `result-checks.md` and proposes what is missing, one item at a time: the Commands, one required CI gate, lint and format, rules for agent-written code, test hygiene, commit messages, secret scanning, git hooks through the stack's tool, ratchets for project risks, the task-file rule, and the agent manifest's size budget. In existing code each check starts as a ratchet so old code never blocks work.
 
 ## Product docs
 

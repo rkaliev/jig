@@ -316,11 +316,12 @@ guide-links:
   script:
     - lychee --offline --no-progress --exclude videos/ --root-dir "$CI_PROJECT_DIR/guide/site/dist/public" guide/site/dist/public
     - lychee --offline --no-progress --exclude videos/ --root-dir "$CI_PROJECT_DIR/guide/site/dist/internal" guide/site/dist/internal
+.guide-release: &guide-release              # one release rule for the three publish jobs
+  - if: $CI_COMMIT_TAG                       # or: if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH when the project releases on merge
 guide-build:
   stage: deploy
   image: mcr.microsoft.com/playwright:v<version>-noble   # its browsers record the videos; it has Node too
-  rules:
-    - if: $CI_COMMIT_TAG                     # or: if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  rules: *guide-release
   script:
     - (cd web && npm ci && npx bddgen && DOCS_MODE=1 npx playwright test --grep '@doc:')   # a mobile app's videos come from a job with an emulator (KVM runner), passed on as artifacts into guide/site/videos/
     - cd guide/site && npm ci && npm run build:public && npm run build:internal
@@ -331,8 +332,7 @@ guide-publish-links:                         # with the videos built, nothing is
   image:
     name: lycheeverse/lychee@sha256:<digest>
     entrypoint: [""]
-  rules:
-    - if: $CI_COMMIT_TAG
+  rules: *guide-release
   needs: [guide-build]
   script:
     - lychee --offline --no-progress --root-dir "$CI_PROJECT_DIR/guide/site/dist/public" guide/site/dist/public
@@ -340,8 +340,7 @@ guide-publish-links:                         # with the videos built, nothing is
 guide-publish:
   stage: deploy
   image: mcr.microsoft.com/playwright:v<version>-noble
-  rules:
-    - if: $CI_COMMIT_TAG
+  rules: *guide-release
   needs: [guide-build, guide-publish-links]
   environment: guide
   variables: { SITE_BASE: "<the path the sites are served under, or empty>" }

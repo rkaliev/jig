@@ -44,7 +44,17 @@ When a finding or a correction from the user shows a gap that will recur (not a 
 2. a rule in the project's agent manifest (AGENTS.md) or a path-scoped rule;
 3. a gap in the skills themselves: a follow-up to change the skill with writing-skills (RED, then GREEN).
 
-Propose it with the evidence; the user decides. Don't add a rule for what a check already enforces. Add each open proposal to the task file's Follow-ups when you make it; once the task file is gone, list it in the final report to the user.
+A rule (level 2) has four parts, so it can be followed and later removed:
+
+```markdown
+## Worktrees go inside the repository
+- Applies when: creating a git worktree in this repository.
+- Rule: create it under `.worktrees/<branch>/`.
+- Why: review of PR #42 — a worktree in a global folder was never cleaned up.
+- Remove when: the repository's tooling creates worktrees itself.
+```
+
+Propose it with the evidence; the user decides. Don't add a rule for what a check already enforces; when a check is added later, remove the rule it replaces. Add each open proposal to the task file's Follow-ups when you make it; once the task file is gone, list it in the final report to the user.
 
 ## Tone
 

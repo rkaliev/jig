@@ -68,6 +68,16 @@ A count that may only go down, checked in the code gate, for a risk the compiler
 
 To turn a new lint rule on in old code, use the tool's own baseline so only new code must pass: ESLint bulk suppressions, detekt and Android Lint baselines, SwiftLint's baseline, golangci-lint's `new-from-merge-base`, Ruff's `--add-noqa`. Check the option at the tool's docs for the pinned version.
 
-## 10. The process's own rule
+## 10. The process's own rules
 
 Task files (`docs/tasks/*.md`) live only on their work branch: a CI step on pull requests into the base fails when the head still has one.
+
+The agent manifest loads in every session, so it stays small and its imports resolve: a CI step fails when `AGENTS.md` grows past its budget (about 150 lines, onboarding-existing-codebase) or names an `@`-import that doesn't exist:
+
+```sh
+lines=$(wc -l < AGENTS.md | tr -d ' ')
+test "$lines" -le 150 || { echo "AGENTS.md has $lines lines (budget 150): move detail into docs/ and link it"; exit 1; }
+for f in $(sed -n 's/^@\([^ ]*\).*/\1/p' CLAUDE.md AGENTS.md 2>/dev/null); do
+  test -f "$f" || { echo "imported file $f does not exist"; exit 1; }
+done
+```
