@@ -34,6 +34,10 @@ flowchart TD
 
 At stack choice (`choosing-a-stack`), onboarding (`onboarding-existing-codebase`) and CI work (`ci-quality-gates`), the agent compares the project with `result-checks.md` and proposes what is missing, one item at a time: the Commands, one required CI gate, lint and format, rules for agent-written code, test hygiene, commit messages, secret scanning, git hooks through the stack's tool, ratchets for project risks, and the task-file rule. In existing code each check starts as a ratchet so old code never blocks work.
 
+## Product docs
+
+Besides the engineering docs in `docs/`, a project can keep docs for the people who use and support the product in `guide/` (`product-docs`): a public part for users and an internal part that support reads on top of it, five article types, several locales, and two sites built from them. The skill sets them up on request. From then on they are part of normal work: a feature names its articles in its design, the branch that changes a screen updates its article, and the project's CI (`guide-check`, the site builds) fails when the docs and the product disagree.
+
 ## Packaging
 
 | Part | Claude Code | Codex | Gemini CLI | Cursor | Others |
@@ -42,7 +46,7 @@ At stack choice (`choosing-a-stack`), onboarding (`onboarding-existing-codebase`
 | Reviewer, implementer | plugin (`adapters/claude/agents`) | `.codex/agents` (copied) | extension (`agents/`) | plugin (`adapters/cursor/agents`) | OpenCode: `.opencode/agents` (copied) |
 | Process block at start | session-start bootstrap (`adapters/claude`) and the project's AGENTS.md | AGENTS.md | `GEMINI.md` | AGENTS.md | AGENTS.md |
 
-The session-start bootstrap reads `skills/using-skills/SKILL.md` and adds it to the context. It is the only script in the plugin besides the document builder in `publishing-documents`, and it only adds that text.
+The session-start bootstrap reads `skills/using-skills/SKILL.md` and adds it to the context. It only adds that text. The plugin's other scripts run in projects, not in the session: the document builder in `publishing-documents`, and `guide-check` in `product-docs`, which a project copies into its CI as its own check.
 
 ## Changing jig
 

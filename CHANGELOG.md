@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `product-docs`: docs for the people who use and support the product, in `guide/`: public and internal parts, five article types, locales with right-to-left, two sites, and `guide-check`, a consistency check projects copy into CI. Once a project has them, features and changes keep them current.
+
 ## [0.1.1] - 2026-12-03
 
 ### Added

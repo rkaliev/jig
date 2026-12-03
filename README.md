@@ -47,7 +47,7 @@ Copied the skills by hand instead? To update, first delete from `.agents/skills/
 
 | Path | What |
 |---|---|
-| `skills/` | 33 skills: the process (`using-skills`, `brainstorming`, `writing-plans`, `executing-plans`, `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `requesting-code-review`, `receiving-code-review`, `git-workflow`, …), entry points (`implement`, `new-task`, `finish`, `docs`), project setup (`choosing-a-stack`, `onboarding-existing-codebase`, `ci-quality-gates`), platforms and domains |
+| `skills/` | 34 skills: the process (`using-skills`, `brainstorming`, `writing-plans`, `executing-plans`, `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `requesting-code-review`, `receiving-code-review`, `git-workflow`, …), entry points (`implement`, `new-task`, `finish`, `docs`), project setup (`choosing-a-stack`, `onboarding-existing-codebase`, `ci-quality-gates`), product docs for users and support (`product-docs`), platforms and domains |
 | `adapters/<agent>/agents/` | The reviewer and implementer roles in each agent's format; `agents/` holds the Gemini CLI copies |
 | `adapters/claude/` | The session-start bootstrap (it only loads `using-skills`) |
 | `.claude-plugin/`, `.codex-plugin/`, `.agents/plugins/`, `.cursor-plugin/`, `gemini-extension.json`, `GEMINI.md` | Plugin and extension manifests |

@@ -8,6 +8,7 @@
 3. **Work.** Ask for what you need in plain words. The agent picks the path:
    - a small change: a short design for your yes, then test-first code, the Commands, a review;
    - a feature: a design and a task file (`docs/tasks/…`) for your yes, a plan for your yes, then execution task by task, a review and a pull request.
+   - docs for users and support: ask once ("set up product docs"); from then on each task keeps them current (`product-docs`).
    Claude Code also has `/jig:implement <task>`, `/jig:new-task <request>`, `/jig:finish` and `/jig:docs`; in other agents, ask for them by name.
 4. **Land.** The agent opens the pull request and offers to follow CI and review comments. You approve and merge.
 
