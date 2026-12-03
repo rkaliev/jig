@@ -48,6 +48,7 @@ Templates: `references/templates.md`. A site from `docs/`: `references/docs-site
 Before calling the change done, check what it made stale:
 - setup, commands or environment variables → README and the agent manifest;
 - behavior of a documented flow → its topic doc;
+- what users see, in a project with `guide/guide.json` → its product docs article and shots (product-docs);
 - a choice between real alternatives with lasting consequences → the decision record for that topic, new or updated in place;
 - anything a user or integrator notices → a changelog entry;
 - an interface → regenerate the API reference.

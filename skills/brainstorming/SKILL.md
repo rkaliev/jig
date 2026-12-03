@@ -42,6 +42,8 @@ For the domain, also ask about the things that are expensive to change later. Fo
   6. Ask the user to review the file. Only the user approves: on their explicit yes, set `Status: design approved (YYYY-MM-DD)` and commit the task file. The next step is **writing-plans**. Invoke nothing else.
   7. When a new task file replaces an old one, delete the old one in the same commit; git keeps it.
 
+Where the project has `guide/guide.json`, the design also names the product docs articles (type, audience) the change adds or changes (product-docs).
+
 For a task someone else will do, the new-task skill writes the same file with only the description.
 
 ## Red flags

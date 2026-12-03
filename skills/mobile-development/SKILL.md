@@ -14,6 +14,7 @@ Platform details:
 ## Always
 
 - **Follow the project's architecture**, for example MVVM/MVI with unidirectional state, the DI framework, and the navigation library. New screens copy an existing screen's structure.
+- **Docs for users and support**, with screenshots and videos taken by scenarios: **product-docs**.
 - **Lifecycle:** assume the process can die at any moment.
   - Persist in-progress user input.
   - Restore state after process death and configuration change.

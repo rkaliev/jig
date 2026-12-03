@@ -10,6 +10,7 @@ Skills come from the jig plugin or extension, or from `.agents/skills/`. Before 
 - Ask at real forks and before destructive or outward-facing actions (publish, deploy, migrations, payments, merging, pushing the base). Never bypass git hooks (`--no-verify`).
 - Secrets stay out of context: don't read `.env`, keys or credentials.
 - The project's own tools check every result: these Commands, its git hooks and its CI gate. When a check is missing, propose it (ci-quality-gates).
+- <Only with `guide/guide.json`:> Product docs live in `guide/` (product-docs): a change to what users see updates its article and shots in the same branch.
 
 ## Stack
 - <Language / framework / runtime>. Versions come from <.nvmrc | global.json | libs.versions.toml | …>; don't restate them here.
