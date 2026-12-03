@@ -8,6 +8,7 @@
  * relative to the root and "/" separators. Exits 1 when there is any error. A project with neither a rulebook nor an
  * RFC has nothing to check. Node built-ins only; Node >= 22.18 (TypeScript run directly).
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 
@@ -358,6 +359,48 @@ function checkRfcs(root: string): Finding[] {
   return findings;
 }
 
+function gitOutput(root: string, args: string[]): string | undefined {
+  try {
+    return execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Same-pr: a change to the RFCs or principles must regenerate the rulebook in the same range, or say why not in a
+ * `Rulebook-Unchanged:` trailer. Scheduled: the bot catches up later, so it is a warning. A rulebook edit with no
+ * source change is always a warning: a newer generator may legitimately rewrite it.
+ */
+function checkFreshness(root: string, base: string, mode: Options["mode"]): Finding[] {
+  if (gitOutput(root, ["rev-parse", "--verify", "--quiet", `${base}^{commit}`]) === undefined) {
+    const slash = base.indexOf("/");
+    const hint = slash > 0 ? ` (git fetch ${base.slice(0, slash)} ${base.slice(slash + 1)})` : "";
+    return [{ path: CORE, message: `cannot resolve base ${base}: fetch it first${hint}` }];
+  }
+  const diff = gitOutput(root, ["diff", "--name-status", "-M", `${base}...HEAD`]) ?? "";
+  const paths = diff.split("\n").filter(Boolean).flatMap((line) => line.split("\t").slice(1));
+  const sources = [...new Set(paths.filter(isSourcePath))].sort();
+  const rulebookChanged = paths.some(isRulebookPath);
+  if (sources.length > 0 && !rulebookChanged) {
+    const trailers = gitOutput(root, ["log", "--format=%(trailers:key=Rulebook-Unchanged,valueonly)", `${base}..HEAD`]) ?? "";
+    if (trailers.trim() !== "") return [];
+    return [{
+      path: CORE,
+      warning: mode === "scheduled",
+      message: `sources changed (${sources.join(", ")}) but the rulebook did not: run review-rulebook regenerate, or add a "Rulebook-Unchanged: <reason>" trailer`,
+    }];
+  }
+  if (sources.length === 0 && rulebookChanged) {
+    return [{
+      path: CORE,
+      warning: true,
+      message: "the rulebook changed without a source change: regenerate it rather than editing by hand",
+    }];
+  }
+  return [];
+}
+
 function check(options: Options): Finding[] {
   const { root } = options;
   if (!existsSync(join(root, CORE))) {
@@ -377,6 +420,7 @@ function check(options: Options): Finding[] {
     ...checkSourceLinks(root, docs, sources),
     ...checkRuleSources(root, docs, rules, sources),
     ...checkRfcs(root),
+    ...(options.base === undefined ? [] : checkFreshness(root, options.base, options.mode)),
   ];
 }
 
