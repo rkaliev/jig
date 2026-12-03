@@ -235,7 +235,7 @@ permissions:
   contents: read
 jobs:
   mobile-videos:                             # only for a mobile app; drop it and publish's needs otherwise
-    if: github.event_name != 'workflow_dispatch' || github.ref_type == 'tag'
+    if: github.event_name != 'workflow_dispatch' || github.ref_type == 'tag'   # same rule as publish: drop the tag check in both when releases are merges
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
 ### Added
 
 - receiving-code-review: a rule proposed from a review finding names when it applies, why, and when to remove it.
@@ -11,7 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- product-docs: GitLab's three publish jobs share one release rule, so a project that releases on merge changes it in one place.
+- product-docs: GitLab's three publish jobs share one release rule, so a project that releases on merge changes it in one place; on GitHub, `mobile-videos` and `publish` say to change their rule together.
 
 ## [0.2.0] - 2026-12-03
 
@@ -37,7 +39,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/rkaliev/jig/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/rkaliev/jig/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/rkaliev/jig/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/rkaliev/jig/releases/tag/v0.1.0
