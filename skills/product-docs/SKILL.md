@@ -33,7 +33,7 @@ Product docs are part of normal work, with no separate reminder:
 
 ## Media
 
-Screenshots and videos come from the project's scenarios (BDD or end-to-end), never from hand-made captures, so a changed screen changes its shot in the same branch. An article without a scenario has no screenshot.
+Screenshots and videos come from the project's scenarios (BDD or end-to-end), never from hand-made captures, so a changed screen changes its shot in the same branch. An article without a scenario has no screenshot. The contract, for any stack: `references/media.md`; the recipes: `references/web-media.md`, `references/mobile-media.md`.
 
 ## Before calling the docs done
 

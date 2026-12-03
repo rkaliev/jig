@@ -25,5 +25,6 @@ Every user-visible criterion in the task file's success criteria table maps to e
 - **Waiting:** for a state or an event, under the project-wide ceiling (for example 1 s by default and 2 s at most against a local server). A step that needs longer is a performance defect to fix or report, not a ceiling to raise.
 - Tags carry the criterion and the priority. A serial-only scenario needs a written reason.
 - Visual checks go through one shared snapshot step.
+- A scenario that feeds the product docs (product-docs) carries `@doc:<article>` and names its shots on that step (`Then the guide shows "shift-opened"`); `../../product-docs/references/media.md`.
 
 Isolation, retries, flakes, skips and visual baselines follow `test-standard.md`, the same as every other test.
