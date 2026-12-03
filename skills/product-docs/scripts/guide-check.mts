@@ -4,7 +4,8 @@
  *
  *   node guide-check.mts [<project-root>]
  *
- * Reads guide/guide.json (locales, scenario directories), walks guide/<public|internal>/<locale>/ and prints one
+ * Reads guide/guide.json (locales, scenario directories), walks guide/<public|internal>/<locale>/ and the scenario
+ * directories (a shot is taken by a scenario tagged `@doc:<article>` or `doc:<article>` that names it), and prints one
  * "<path>: <message>" line per finding, paths relative to the root with "/". Exits 1 when there is any finding.
  * Node built-ins only; Node >= 22.18 (TypeScript run directly).
  */
@@ -17,6 +18,7 @@ type Audience = (typeof AUDIENCES)[number];
 
 interface Guide {
   locales: string[];
+  scenarios: string[];
 }
 
 interface Article {
@@ -50,6 +52,25 @@ function walk(root: string, rel: string): string[] {
 }
 
 const isArticle = (p: string) => /\.mdx?$/.test(p);
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** `@doc:<article>` (BDD tags) or `doc:<article>` (Maestro tags), not a longer name that starts with it. */
+const docTag = (article: string) => new RegExp(`(?<![\\w-])@?doc:${escape(article)}(?![\\w-])`);
+const token = (word: string) => new RegExp(`(?<![\\w-])${escape(word)}(?![\\w-])`);
+
+function readScenarios(root: string, dirs: string[], findings: string[]): string[] {
+  const texts: string[] = [];
+  for (const dir of dirs.map(toPosix)) {
+    if (!existsSync(join(root, dir))) {
+      findings.push(`${dir}: scenario directory from guide.json does not exist`);
+      continue;
+    }
+    for (const f of walk(root, dir)) {
+      if (/(^|\/)(node_modules|\.git)\//.test(f)) continue;
+      texts.push(readFileSync(join(root, f), "utf8"));
+    }
+  }
+  return texts;
+}
 const stem = (p: string) => posix.basename(p).replace(/\.mdx?$/, "");
 
 function readGuide(root: string, findings: string[]): Guide | null {
@@ -69,14 +90,18 @@ function readGuide(root: string, findings: string[]): Guide | null {
     findings.push(`${rel}: must be a JSON object`);
     return null;
   }
-  const { locales, defaultLocale, rtl } = data as { locales?: unknown; defaultLocale?: unknown; rtl?: unknown };
+  const { locales, defaultLocale, rtl, scenarios } = data as { locales?: unknown; defaultLocale?: unknown; rtl?: unknown; scenarios?: unknown };
   if (!Array.isArray(locales) || locales.length === 0 || !locales.every((l) => typeof l === "string" && l)) {
     findings.push(`${rel}: locales must be a non-empty list`);
     return null;
   }
   if (typeof defaultLocale !== "string" || !locales.includes(defaultLocale)) findings.push(`${rel}: defaultLocale must be one of locales`);
   for (const l of Array.isArray(rtl) ? rtl : []) if (!locales.includes(l)) findings.push(`${rel}: rtl locale ${l} is not in locales`);
-  return { locales };
+  if (!Array.isArray(scenarios) || !scenarios.every((s) => typeof s === "string" && s)) {
+    findings.push(`${rel}: scenarios must be a list of directories`);
+    return { locales, scenarios: [] };
+  }
+  return { locales, scenarios };
 }
 
 /** Removes code, so brackets in examples aren't read as links. */
@@ -181,6 +206,9 @@ export function check(root: string): string[] {
 
   const articles: Article[] = [];
   const images = new Set<string>();
+  const captionFiles: { audience: Audience; locale: string; rel: string }[] = [];
+  const scenarios = readScenarios(root, guide.scenarios, findings);
+  const tagged = (article: string) => scenarios.filter((s) => docTag(article).test(s));
   // Article names are unique per locale across both audiences: the internal site serves them side by side.
   const namesByLocale = new Map<string, Map<string, string>>(guide.locales.map((l) => [l, new Map()]));
   for (const audience of AUDIENCES) {
@@ -197,7 +225,8 @@ export function check(root: string): string[] {
         continue;
       }
       const files = walk(root, dir).map((f) => posix.relative(dir, f));
-      perLocale.set(locale, new Set(files.filter((f) => f.startsWith("images/") || isArticle(f))));
+      perLocale.set(locale, new Set(files.filter((f) => f.startsWith("images/") || isArticle(f) || f === "captions.json")));
+      if (files.includes("captions.json")) captionFiles.push({ audience, locale, rel: `${dir}/captions.json` });
       const names = namesByLocale.get(locale)!;
       for (const f of files.sort()) {
         const rel = `${dir}/${f}`;
@@ -229,6 +258,9 @@ export function check(root: string): string[] {
     else {
       if (!fields.title) findings.push(`${a.rel}: no title in frontmatter`);
       if (!fields.summary) findings.push(`${a.rel}: no summary in frontmatter`);
+      if (fields.video === "true" && tagged(stem(a.rel)).length === 0) {
+        findings.push(`${a.rel}: video: true, but no scenario is tagged @doc:${stem(a.rel)}`);
+      }
     }
     const refs = references(a.text);
     for (const label of refs.undefinedLabels) findings.push(`${a.rel}: reference [${label}] is not defined`);
@@ -250,6 +282,43 @@ export function check(root: string): string[] {
     }
   }
   for (const img of images) if (!used.has(img)) findings.push(`${img}: used by no article`);
+
+  // A shot images/<article>/<shot>[.ios].png is taken by a scenario of that article that names <shot>.
+  for (const img of images) {
+    const m = /\/images\/(?:(.+)\/)?([^/]+?)(?:\.ios)?\.[A-Za-z0-9]+$/.exec(img);
+    const article = m?.[1] ?? "";
+    const shot = m?.[2] ?? "";
+    if (!article || !tagged(article).some((s) => token(shot).test(s))) {
+      findings.push(`${img}: taken by no scenario tagged @doc:${article || "<article>"}`);
+    }
+  }
+
+  // Video captions: step text → caption, the same keys in every locale of an audience.
+  const captionKeys = new Map<string, Map<string, Set<string>>>();
+  for (const c of captionFiles) {
+    let data: unknown;
+    try {
+      data = JSON.parse(readFileSync(join(root, c.rel), "utf8"));
+    } catch {
+      data = null;
+    }
+    if (data === null || typeof data !== "object" || Array.isArray(data) || !Object.values(data).every((v) => typeof v === "string")) {
+      findings.push(`${c.rel}: must map step text to caption text`);
+      continue;
+    }
+    const byLocale = captionKeys.get(c.audience) ?? new Map<string, Set<string>>();
+    byLocale.set(c.locale, new Set(Object.keys(data)));
+    captionKeys.set(c.audience, byLocale);
+  }
+  for (const [audience, byLocale] of captionKeys) {
+    const all = new Set([...byLocale.values()].flatMap((s) => [...s]));
+    for (const key of all) {
+      const has = [...byLocale].filter(([, s]) => s.has(key)).map(([l]) => l);
+      for (const [locale, s] of byLocale) {
+        if (!s.has(key)) findings.push(`guide/${audience}/${locale}/captions.json: caption for "${key}" missing; it exists in ${has.join(", ")}`);
+      }
+    }
+  }
 
   return [...new Set(findings.map(toPosix))].sort();
 }
