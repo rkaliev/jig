@@ -19,6 +19,7 @@ Checked with Astro 7.4 and Starlight 0.43. The site lives in `guide/site/`; git 
 ```js
 // Builds one audience's site into dist/<audience>: `node build.mjs public` or `node build.mjs internal`.
 // A script instead of `AUDIENCE=… astro build`, so the build runs the same in every shell, Windows included.
+import { rmSync } from 'node:fs';
 import { build } from 'astro';
 
 const audience = process.argv[2];
@@ -27,6 +28,8 @@ if (audience !== 'public' && audience !== 'internal') {
   process.exit(2);
 }
 process.env.AUDIENCE = audience;
+// Astro caches rendered Markdown in .astro/; a build for another audience or SITE_BASE must not reuse it.
+rmSync(new URL('.astro/', import.meta.url), { recursive: true, force: true });
 await build({ outDir: `dist/${audience}` });
 ```
 
@@ -59,6 +62,10 @@ function guideLinks() {
         const page = rel.replace(/^(public|internal)\//, '').replace(/\.mdx?$/, '').replace(/(^|\/)index$/, '');
         node.properties.href = `${base}/${page}${page ? '/' : ''}${m[2] ?? ''}`;
       }
+    }
+    // Videos and caption tracks (raw HTML in the article) are served from the site's /videos/: keep them under the base.
+    if (node.type === 'raw' && base) {
+      node.value = node.value.replace(/(<(?:video|track|source)\b[^>]*\bsrc=")\//g, `$1${base}/`);
     }
     for (const child of node.children ?? []) walk(child, file);
   };
@@ -109,6 +116,15 @@ export const collections = {
 - **Links** are written by file in articles; the config turns them into page URLs, and an internal article's link to `../../../public/<locale>/…` lands on the same page in the internal site.
 - **Sidebar group labels** are the type folders; translate them through the group's `translations` when the locales need it.
 - **Article names** are unique per locale across both audiences, since the internal site serves them side by side; so are index pages: `internal/` has no `index.md` where `public/` has one, and the internal site starts on the public start page (`guide-check` reports a clash).
+- **Videos** (`media.md`) are built into `guide/site/public/videos/<locale>/<article>.webm` with a `.vtt` caption track beside it; git ignores that folder. The article embeds them, with a fallback link for readers whose browser can't play them:
+
+  ```html
+  <video controls preload="metadata" src="/videos/en/open-a-shift.webm">
+    <track kind="captions" srclang="en" label="English" src="/videos/en/open-a-shift.vtt" default>
+    <a href="/videos/en/open-a-shift.webm">Watch the video</a>
+  </video>
+  ```
+
 - **Images** sit next to the articles and are linked relative to the article: the build bundles them from `guide/`, so an image in `internal/` linked from a public article would be published (`guide-check` reports it).
 
 ## Builds are checks
@@ -123,7 +139,7 @@ A missing image fails the Starlight build; a dead link doesn't, so each build is
 
 ## CI
 
-Add the `guide` job to the project's CI (ci-quality-gates, `../../ci-quality-gates/references/ci-templates.md`) and to the `gate` job's `needs`. `guide-check.mts` is the copy in the project (here `.ci/`).
+Add the `guide` and `guide-shots` jobs to the project's CI (ci-quality-gates, `../../ci-quality-gates/references/ci-templates.md`) and to the `gate` job's `needs`. `guide-check.mts` is the copy in the project (here `.ci/`); `guide-shots` runs the `@doc` scenarios in check mode in the pinned Playwright container (`web-media.md`; mobile: `mobile-media.md`).
 
 GitHub Actions:
 
@@ -146,6 +162,17 @@ GitHub Actions:
         with:
           fail: true
           args: --offline --no-progress --root-dir ${{ github.workspace }}/guide/site/dist/internal guide/site/dist/internal
+  guide-shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v<version>-noble   # the version the project's @playwright/test pins
+    steps:
+      - uses: actions/checkout@<sha>
+      - run: npm ci && npx bddgen && npx playwright test
+        working-directory: web
+      - uses: actions/upload-artifact@<sha>
+        if: failure()
+        with: { name: guide-shot-diffs, path: web/test-results/ }
 ```
 
 Publication follows the project's releases, so the public docs match the version users have: on a release tag where the project releases by tags, else on a push to the base branch. It can also be run by hand on the release (GitHub: `workflow_dispatch` on the tag; GitLab: run a pipeline for the tag), which is how the agent publishes on request after the user's yes. A separate workflow, with the deploy credentials in a protected environment:
@@ -168,6 +195,9 @@ jobs:
       - uses: actions/checkout@<sha>
       - uses: actions/setup-node@<sha>
         with: { node-version-file: guide/site/.nvmrc }
+      - run: >-
+          docker run --rm --ipc=host -e DOCS_MODE=1 -v "$PWD":/work -w /work/web mcr.microsoft.com/playwright:v<version>-noble
+          sh -c "npm ci && npx bddgen && npx playwright test"
       - run: npm ci && npm run build:public && npm run build:internal
         working-directory: guide/site
         env: { SITE_BASE: "<the path the sites are served under, or empty>" }
@@ -186,6 +216,14 @@ guide:
     - cd guide/site && npm ci && npm run build:public && npm run build:internal
   artifacts:
     paths: [guide/site/dist/]
+guide-shots:
+  stage: verify
+  image: mcr.microsoft.com/playwright:v<version>-noble
+  script:
+    - cd web && npm ci && npx bddgen && npx playwright test
+  artifacts:
+    when: on_failure
+    paths: [web/test-results/]
 guide-links:
   stage: verify
   image:
@@ -197,15 +235,16 @@ guide-links:
     - lychee --offline --no-progress --root-dir "$CI_PROJECT_DIR/guide/site/dist/internal" guide/site/dist/internal
 guide-publish:
   stage: deploy
-  image: node:22@sha256:<digest>
+  image: mcr.microsoft.com/playwright:v<version>-noble   # its browsers record the videos; it has Node too
   rules:
     - if: $CI_COMMIT_TAG                     # or: if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   environment: guide
   variables: { SITE_BASE: "<the path the sites are served under, or empty>" }
   script:
+    - (cd web && npm ci && npx bddgen && DOCS_MODE=1 npx playwright test)
     - cd guide/site && npm ci && npm run build:public && npm run build:internal
     - <deploy dist/public to the public host>
     - <deploy dist/internal behind the company sign-in>
 ```
 
-Add `guide` and `guide-links` to the `gate` job's `needs`, and a `deploy` stage to `stages`. CI never commits or pushes anything to the repository.
+Add `guide`, `guide-shots` and `guide-links` to the `gate` job's `needs`, and a `deploy` stage to `stages`. CI never commits or pushes anything to the repository.
