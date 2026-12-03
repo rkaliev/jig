@@ -27,6 +27,7 @@ Run exactly these; they mirror CI.
 - `<test command>`: tests
 - `<typecheck/lint command>`: static checks
 - `<build command>`: build
+- <Only with `CODE_REVIEW.md`:> `node .ci/rulebook-check.mts --base origin/<base-branch>`: the review rulebook matches its RFCs and principles
 - `<dev command>`: dev server. <Run it | Don't run it; it's already open in another terminal>
 
 ## Docs

@@ -36,6 +36,8 @@ Keep it under about 150 lines: it loads in every session. Link to docs instead o
 
 Fill the `## Commands` section of AGENTS.md from the template with the fast, reliable checks, and propose the result checks the project lacks (see `../ci-quality-gates/references/result-checks.md`). Recommend that the project configure its agent's own permission settings to deny reading secrets, force pushes and hook bypasses.
 
+Then offer review-rulebook's `setup`: it moves the project's rules (decision records, ADRs, the manifest's and path rules' review rules) into Draft RFCs and generates the review rulebook, in one PR, with the user's yes at each step.
+
 If something is unclear (ownership, "is this dead code?", what not to touch), **ask the user**. Don't encode guesses as rules.
 
 ## 4. Hand off
