@@ -41,11 +41,13 @@ function isFile(abs: string): boolean {
   }
 }
 
-function walk(root: string, rel: string): string[] {
+function walk(root: string, rel: string, skip: string[] = []): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(join(root, rel), { withFileTypes: true })) {
     const child = posix.join(rel, entry.name);
-    if (entry.isDirectory()) out.push(...walk(root, child));
+    if (entry.isDirectory()) {
+      if (!skip.includes(entry.name)) out.push(...walk(root, child, skip));
+    }
     else if (entry.isFile()) out.push(child);
   }
   return out;
@@ -55,7 +57,8 @@ const isArticle = (p: string) => /\.mdx?$/.test(p);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** `@doc:<article>` (BDD tags) or `doc:<article>` (Maestro tags), not a longer name that starts with it. */
 const docTag = (article: string) => new RegExp(`(?<![\\w-])@?doc:${escape(article)}(?![\\w-])`);
-const token = (word: string) => new RegExp(`(?<![\\w-])${escape(word)}(?![\\w-])`);
+/** A shot is named in quotes (`"shift-opened"`), at the end of a path (`…/shift-opened`) or as a value (`: shift-opened`). */
+const shotName = (shot: string) => new RegExp(`(?:["'/]|:[ \\t]+)${escape(shot)}(?=["'\\s]|$)`, "m");
 
 function readScenarios(root: string, dirs: string[], findings: string[]): string[] {
   const texts: string[] = [];
@@ -64,10 +67,11 @@ function readScenarios(root: string, dirs: string[], findings: string[]): string
       findings.push(`${dir}: scenario directory from guide.json does not exist`);
       continue;
     }
-    for (const f of walk(root, dir)) {
-      if (/(^|\/)(node_modules|\.git)\//.test(f)) continue;
-      texts.push(readFileSync(join(root, f), "utf8"));
+    if (!statSync(join(root, dir)).isDirectory()) {
+      findings.push(`${dir}: scenario directory from guide.json is not a directory`);
+      continue;
     }
+    for (const f of walk(root, dir, ["node_modules", ".git"])) texts.push(readFileSync(join(root, f), "utf8"));
   }
   return texts;
 }
@@ -288,7 +292,7 @@ export function check(root: string): string[] {
     const m = /\/images\/(?:(.+)\/)?([^/]+?)(?:\.ios)?\.[A-Za-z0-9]+$/.exec(img);
     const article = m?.[1] ?? "";
     const shot = m?.[2] ?? "";
-    if (!article || !tagged(article).some((s) => token(shot).test(s))) {
+    if (!article || !tagged(article).some((s) => shotName(shot).test(s))) {
       findings.push(`${img}: taken by no scenario tagged @doc:${article || "<article>"}`);
     }
   }
