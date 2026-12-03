@@ -30,7 +30,7 @@ Before adding one, check that it is maintained (recent releases, no end-of-life 
 ## Publishing
 
 Publishing is an outward action. Before setting up a deploy or PR previews, agree with the user:
-- **who may read it.** A public site publishes all of `docs/`, decision records included; PR previews are usually public too, and a Pages site of a private repo can be public. Exclude what isn't for that audience, or choose access-controlled hosting.
+- **who may read it.** A public site publishes everything it is built from: all of `docs/`, and the RFCs and principles when it includes `rfc/` and `principles/`; PR previews are usually public too, and a Pages site of a private repo can be public. Exclude what isn't for that audience, or choose access-controlled hosting.
 - **when it updates:** on merge to the base branch, from CI; never from a laptop.
 
 ## Example: VitePress on an existing docs/

@@ -1,6 +1,6 @@
 ---
 name: writing-documentation
-description: Use when writing or updating a README, project docs, an architecture decision record, a changelog, API docs or code comments, publishing docs as a site, or when a change alters behavior, setup or commands that docs describe
+description: Use when writing or updating a README, project docs, an RFC (a standard) or a principle, a changelog, API docs or code comments, publishing docs as a site, or when a change alters behavior, setup or commands that docs describe
 ---
 
 # Writing documentation
@@ -9,7 +9,7 @@ Docs are part of the change. They ship in the same commit or PR as the code they
 
 ## Follow the project first
 
-Read what the repo has: README, `docs/`, decision records or RFCs, CONTRIBUTING, the changelog style. Extend that structure, in the language using-skills sets, even where older docs use another; use the layout below only where nothing exists, and say so.
+Read what the repo has: README, `docs/`, RFCs, principles or other records of standards, CONTRIBUTING, the changelog style. Extend that structure, in the language using-skills sets, even where older docs use another; use the layout below only where nothing exists, and say so.
 
 ## Where each thing goes
 
@@ -17,13 +17,16 @@ Read what the repo has: README, `docs/`, decision records or RFCs, CONTRIBUTING,
 |---|---|---|
 | README | What is this, how do I run it, where is the rest | repo root (and one per package in a monorepo) |
 | Topic docs | How does X work today | `docs/NN-topic.md`, one topic per file, indexed in `docs/README.md` |
-| Decision record | Which rule holds, and why | `docs/decisions/NNNN-slug.md`, one topic each, cited by number; rewritten in place or deleted, never superseded |
+| RFC | Which rule binds, and why | `rfc/NNNN-slug.md`, one standard each, cited as RFC-NNNN, indexed in `rfc/README.md`. Draft until the team accepts it; an Accepted RFC changes only with a `version` bump and a Changelog line; one replaced wholesale becomes Superseded and names its successor |
+| Principles | The team's values that reviews appeal to | `principles/NN-slug.md`, indexed in `principles/README.md`; suggestions only, changed through a ratifying RFC |
 | CHANGELOG | What changed for users in each version | `CHANGELOG.md`, Keep a Changelog sections, grouped from Conventional Commits |
 | Agent manifest | Commands, rules and boundaries for AI agents | AGENTS.md (Claude Code reads CLAUDE.md, which can import `@AGENTS.md`): short, links to docs instead of copying them |
 | API reference | Exact contract of an interface | generated from the source of truth (OpenAPI from schemas or code, typedoc, KDoc, DocC); never hand-maintained in parallel |
 | Code comments | Why this code is the way it is | next to the code |
 
-**Working** documents (task files in `docs/tasks/`) live on the work branch and are deleted when the work is done; only the **system** documents above reach the base branch. First move what lasts: behavior into the topic chapter, decisions into decision records. Personal notes go in agent memory, not the repo.
+**Working** documents (task files in `docs/tasks/`) live on the work branch and are deleted when the work is done; only the **system** documents above reach the base branch. First move what lasts: behavior into the topic chapter, rules and lasting decisions into an RFC (a Draft, or a new version of the RFC that owns the area). Personal notes go in agent memory, not the repo.
+
+`CODE_REVIEW.md` and `code-review/` are generated from the RFCs and principles (review-rulebook): never edit them by hand; change the source and regenerate.
 
 Templates: `references/templates.md`. A site from `docs/`: `references/docs-site.md`.
 
@@ -49,7 +52,7 @@ Before calling the change done, check what it made stale:
 - setup, commands or environment variables → README and the agent manifest;
 - behavior of a documented flow → its topic doc;
 - what users see, in a project with `guide/guide.json` → its product docs article and shots (product-docs);
-- a choice between real alternatives with lasting consequences → the decision record for that topic, new or updated in place;
+- a choice between real alternatives with lasting consequences, or a new rule → the RFC that owns the area: a Draft, or a new version of an Accepted one;
 - anything a user or integrator notices → a changelog entry;
 - an interface → regenerate the API reference.
 
