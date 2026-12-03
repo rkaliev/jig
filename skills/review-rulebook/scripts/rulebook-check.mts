@@ -378,6 +378,12 @@ function checkFreshness(root: string, base: string, mode: Options["mode"]): Find
     const hint = slash > 0 ? ` (git fetch ${base.slice(0, slash)} ${base.slice(slash + 1)})` : "";
     return [{ path: CORE, message: `cannot resolve base ${base}: fetch it first${hint}` }];
   }
+  if (gitOutput(root, ["merge-base", base, "HEAD"]) === undefined) {
+    return [{
+      path: CORE,
+      message: `cannot diff ${base}...HEAD: no merge base in this clone; fetch the full history (fetch-depth: 0 on GitHub, GIT_DEPTH: 0 on GitLab)`,
+    }];
+  }
   const diff = gitOutput(root, ["diff", "--name-status", "-M", `${base}...HEAD`]) ?? "";
   const paths = diff.split("\n").filter(Boolean).flatMap((line) => line.split("\t").slice(1));
   const sources = [...new Set(paths.filter(isSourcePath))].sort();
