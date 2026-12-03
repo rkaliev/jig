@@ -147,7 +147,7 @@ function isRulebookPath(path: string): boolean {
 
 function checkFile(doc: Doc): Finding[] {
   const findings: Finding[] = [];
-  const firstBlock = doc.text.replace(/^﻿/, "").trimStart();
+  const firstBlock = doc.text.replace(/^\uFEFF/, "").trimStart();
   if (!firstBlock.startsWith("<!--") || !firstBlock.slice(0, firstBlock.indexOf("-->") + 1).includes(NOTICE_MARK)) {
     findings.push({ path: doc.path, message: "missing the generated-file notice" });
   }
@@ -207,6 +207,157 @@ function checkScopeIndex(core: Doc, scopes: string[]): Finding[] {
     .map((scope) => ({ path: scope, message: `not in the scope index of ${CORE}` }));
 }
 
+const STATUSES = ["Draft", "Accepted", "Rejected", "Superseded"] as const;
+type Status = (typeof STATUSES)[number];
+
+interface Source {
+  path: string;
+  /** An RFC's status; "principle" for a principle; undefined when the file has no valid status. */
+  status: Status | "principle" | undefined;
+  text: string;
+}
+
+function isSourcePath(path: string): boolean {
+  return /^rfc\/.+\.md$/.test(path) && path !== "rfc/README.md" && path !== "rfc/0000-template.md"
+    || /^principles\/.+\.md$/.test(path) && path !== "principles/README.md";
+}
+
+function frontmatter(text: string): Map<string, string> {
+  const normalized = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const m = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(normalized);
+  const fields = new Map<string, string>();
+  if (!m) return fields;
+  for (const line of m[1]!.split("\n")) {
+    const kv = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line);
+    if (kv) fields.set(kv[1]!, kv[2]!.trim().replace(/^["'](.*)["']$/, "$1"));
+  }
+  return fields;
+}
+
+function readSource(root: string, path: string): Source | undefined {
+  const abs = join(root, path);
+  if (!existsSync(abs)) return undefined;
+  const text = readFileSync(abs, "utf8").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  if (path.startsWith("principles/")) return { path, status: "principle", text };
+  const status = frontmatter(text).get("status");
+  return { path, status: STATUSES.find((s) => s === status), text };
+}
+
+/** Heading text as rendered: inline links reduced to their text, emphasis and code markers dropped. */
+function headingText(raw: string): string {
+  return raw
+    .replace(/\s+#+\s*$/, "")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[*`~]/g, "")
+    .trim();
+}
+
+/**
+ * Anchors a Markdown file's headings get on GitHub and on GitLab, plus explicit <a id> anchors. Both platforms
+ * lowercase and drop punctuation; GitHub keeps repeated hyphens, GitLab collapses them; repeats get -1, -2.
+ */
+function headingAnchors(text: string): Set<string> {
+  const anchors = anchorIds(text);
+  const seen = { github: new Map<string, number>(), gitlab: new Map<string, number>() };
+  for (const line of stripCode(text).split("\n")) {
+    const m = /^#{1,6}\s+(.*)$/.exec(line);
+    if (!m) continue;
+    const base = headingText(m[1]!).toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, "").replace(/ /g, "-");
+    const variants = { github: base, gitlab: base.replace(/-+/g, "-") };
+    for (const platform of ["github", "gitlab"] as const) {
+      const slug = variants[platform];
+      const count = seen[platform].get(slug) ?? 0;
+      anchors.add(count === 0 ? slug : `${slug}-${count}`);
+      seen[platform].set(slug, count + 1);
+    }
+  }
+  return anchors;
+}
+
+/** Targets a rule cites: its inline links and the reference definitions its [label]s name. */
+function citedTargets(rule: Rule, doc: Doc): string[] {
+  const definitions = new Map<string, string>();
+  for (const m of doc.prose.matchAll(/^\s*\[([^\]]+)\]:\s*<?(\S+?)>?(?:\s+"[^"]*")?\s*$/gm)) {
+    definitions.set(m[1]!.toLowerCase(), m[2]!);
+  }
+  const targets = [...rule.text.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)].map((m) => m[1]!);
+  for (const m of rule.text.matchAll(/\[([^\]]+)\](?![(:])/g)) {
+    const target = definitions.get(m[1]!.toLowerCase());
+    if (target) targets.push(target);
+  }
+  return targets;
+}
+
+function checkSourceLinks(root: string, docs: Map<string, Doc>, sources: Map<string, Source | undefined>): Finding[] {
+  const findings: Finding[] = [];
+  for (const doc of docs.values()) {
+    for (const target of linksOf(doc.prose)) {
+      if (isExternal(target)) continue;
+      const { path, anchor } = resolveLink(doc.path, target);
+      if (!isSourcePath(path)) continue;
+      if (!sources.has(path)) sources.set(path, readSource(root, path));
+      const source = sources.get(path);
+      if (!source) findings.push({ path: doc.path, message: `source ${target} does not resolve` });
+      else if (anchor !== "" && !headingAnchors(source.text).has(anchor)) {
+        findings.push({ path: doc.path, message: `source ${target}: no heading for #${anchor}` });
+      }
+    }
+  }
+  return findings;
+}
+
+function checkRuleSources(root: string, docs: Map<string, Doc>, rules: Rule[], sources: Map<string, Source | undefined>): Finding[] {
+  const findings: Finding[] = [];
+  for (const rule of rules) {
+    const cited = citedTargets(rule, docs.get(rule.file)!)
+      .filter((t) => !isExternal(t))
+      .map((t) => resolveLink(rule.file, t).path)
+      .filter(isSourcePath)
+      .map((path) => {
+        if (!sources.has(path)) sources.set(path, readSource(root, path));
+        return sources.get(path);
+      })
+      .filter((s): s is Source => s !== undefined);
+    if (cited.length === 0) {
+      findings.push({ path: rule.file, message: `${rule.id} cites no source` });
+      continue;
+    }
+    if (cited.every((s) => s.status === "Rejected" || s.status === "Superseded")) {
+      findings.push({ path: rule.file, message: `${rule.id} cites only Rejected or Superseded sources` });
+    } else if (rule.severity === "blocker" && !cited.some((s) => s.status === "Accepted")) {
+      findings.push({ path: rule.file, message: `${rule.id} is a blocker but cites no Accepted RFC` });
+    }
+  }
+  return findings;
+}
+
+function checkRfcs(root: string): Finding[] {
+  const findings: Finding[] = [];
+  const indexPath = join(root, "rfc", "README.md");
+  const index = existsSync(indexPath) ? readFileSync(indexPath, "utf8").split(/\r?\n/) : [];
+  for (const path of rfcFiles(root)) {
+    const name = path.slice("rfc/".length);
+    const fields = frontmatter(readFileSync(join(root, path), "utf8"));
+    const status = fields.get("status") ?? "";
+    if (!/^\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(name)) findings.push({ path, message: "name must be NNNN-slug.md" });
+    if (!STATUSES.some((s) => s === status)) {
+      findings.push({ path, message: `status "${status}" is not one of ${STATUSES.join(", ")}` });
+    }
+    if (!/^[1-9]\d*$/.test(fields.get("version") ?? "")) findings.push({ path, message: "version must be a positive integer" });
+    const id = `RFC-${name.slice(0, 4)}`;
+    const row = index.find((line) => line.includes(`(./${name})`) || line.includes(`(${name})`));
+    if (!row) {
+      findings.push({ path, message: `${id} is missing from rfc/README.md` });
+      continue;
+    }
+    const listed = STATUSES.filter((s) => new RegExp(`\\b${s}\\b`).test(row.slice(row.indexOf(name) + name.length)));
+    if (STATUSES.some((s) => s === status) && listed.length > 0 && !listed.includes(status as Status)) {
+      findings.push({ path, message: `rfc/README.md says ${listed.join(", ")}, the RFC says ${status}` });
+    }
+  }
+  return findings;
+}
+
 function check(options: Options): Finding[] {
   const { root } = options;
   if (!existsSync(join(root, CORE))) {
@@ -217,11 +368,15 @@ function check(options: Options): Finding[] {
   const scopes = scopeFiles(root);
   const docs = new Map<string, Doc>([CORE, ...scopes].map((p) => [p, readDoc(root, p)]));
   const rules = [...docs.values()].flatMap(rulesOf);
+  const sources = new Map<string, Source | undefined>();
   return [
     ...[...docs.values()].flatMap(checkFile),
     ...checkDuplicates(rules),
     ...checkRulebookLinks(root, docs),
     ...checkScopeIndex(docs.get(CORE)!, scopes),
+    ...checkSourceLinks(root, docs, sources),
+    ...checkRuleSources(root, docs, rules, sources),
+    ...checkRfcs(root),
   ];
 }
 
