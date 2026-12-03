@@ -22,7 +22,7 @@ guide/
 
 - **The folder says the audience and the type.** Don't repeat them in frontmatter. An article is public or internal as a whole: internal detail never goes into a public article, it gets an internal article that links to the public one. Internal may link to public; public never links to internal.
 - **Frontmatter:** `title`, `summary` (one sentence a search result, a support agent or a bot can show alone), and `video: true` where the article has a video (media.md). Nothing else.
-- **One article, one task or one concept.** Its name is the task in the reader's words (`open-a-shift`, not `shift-module`). Names are unique within an audience and locale, because images are filed under the article name.
+- **One article, one task or one concept.** Its name is the task in the reader's words (`open-a-shift`, not `shift-module`). Names are unique within a locale across both audiences: images are filed under the article name, and the internal site serves both audiences side by side.
 - **The same word for the same thing everywhere.** Keep a short glossary as a reference article and use its terms in every article, menu and caption. Support staff and bots answer from these words; two names for one thing become two answers.
 
 ## The five types

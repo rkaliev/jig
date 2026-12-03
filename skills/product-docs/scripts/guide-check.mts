@@ -162,6 +162,8 @@ export function check(root: string): string[] {
 
   const articles: Article[] = [];
   const images = new Set<string>();
+  // Article names are unique per locale across both audiences: the internal site serves them side by side.
+  const namesByLocale = new Map<string, Map<string, string>>(guide.locales.map((l) => [l, new Map()]));
   for (const audience of AUDIENCES) {
     const audDir = `guide/${audience}`;
     if (!existsSync(join(root, audDir))) {
@@ -177,7 +179,7 @@ export function check(root: string): string[] {
       }
       const files = walk(root, dir).map((f) => posix.relative(dir, f));
       perLocale.set(locale, new Set(files.filter((f) => f.startsWith("images/") || isArticle(f))));
-      const names = new Map<string, string>();
+      const names = namesByLocale.get(locale)!;
       for (const f of files.sort()) {
         const rel = `${dir}/${f}`;
         if (f.startsWith("images/")) {
