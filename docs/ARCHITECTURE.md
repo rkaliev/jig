@@ -36,7 +36,7 @@ At stack choice (`choosing-a-stack`), onboarding (`onboarding-existing-codebase`
 
 ## Product docs
 
-Besides the engineering docs in `docs/`, a project can keep docs for the people who use and support the product in `guide/` (`product-docs`): a public part for users and an internal part that support reads on top of it, five article types, several locales, and two sites built from them. The skill sets them up on request. From then on they are part of normal work: a feature names its articles in its design, the branch that changes a screen updates its article, and the project's CI (`guide-check`, the site builds) fails on a dead link, a missing image or a missing translation.
+Besides the engineering docs in `docs/`, a project can keep docs for the people who use and support the product in `guide/` (`product-docs`): a public part for users and an internal part that support reads on top of it, five article types, several locales, and two sites built from them. The skill sets them up on request. From then on they are part of normal work: a feature names its articles in its design, the branch that changes a screen updates its article and its shots, and the project's CI (`guide-check`, the site builds, the scenarios) fails on a dead link, a missing image, a missing translation, or a screen that no longer matches its shot. Screenshots and videos come from the project's BDD or end-to-end scenarios tagged `@doc:<article>`: shots are committed and checked on every PR, videos with caption tracks are built with the site from the released commit.
 
 ## Packaging
 

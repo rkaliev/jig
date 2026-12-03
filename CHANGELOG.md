@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - `product-docs`: docs for the people who use and support the product, in `guide/`: public and internal parts, five article types, locales with right-to-left, two sites, and `guide-check`, a consistency check projects copy into CI. Once a project has them, features and changes keep them current.
+- Screenshots and videos for product docs from the project's BDD or end-to-end scenarios (`@doc:<article>`): committed shots checked on every PR, videos with WebVTT captions built with the site; recipes for the web (Playwright, playwright-bdd) and mobile (Maestro; Cucumber-JS with WebdriverIO and Appium).
 
 ## [0.1.1] - 2026-12-03
 
