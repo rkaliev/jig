@@ -95,7 +95,7 @@ export function articleFile(article: string, locale: string): { audience: string
   throw new Error(`no article ${article} in guide/*/${locale}/`);
 }
 export const audienceOf = (article: string, locale: string) => articleFile(article, locale).audience;
-const hasVideo = (path: string) => /^---[\s\S]*?^video:\s*true\s*$[\s\S]*?^---/m.test(readFileSync(path, 'utf8'));
+const hasVideo = (path: string) => /^---[\s\S]*?^video:\s*["']?true["']?\s*$[\s\S]*?^---/m.test(readFileSync(path, 'utf8'));
 
 type Cue = { start: number; text: string };
 

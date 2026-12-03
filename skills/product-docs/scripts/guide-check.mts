@@ -57,8 +57,12 @@ const isArticle = (p: string) => /\.mdx?$/.test(p);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** `@doc:<article>` (BDD tags) or `doc:<article>` (Maestro tags), not a longer name that starts with it. */
 const docTag = (article: string) => new RegExp(`(?<![\\w-])@?doc:${escape(article)}(?![\\w-])`);
-/** A shot is named in quotes (`"shift-opened"`), at the end of a path (`…/shift-opened`) or as a value (`: shift-opened`). */
-const shotName = (shot: string) => new RegExp(`(?:["'/]|:[ \\t]+)${escape(shot)}(?=["'\\s]|$)`, "m");
+/**
+ * A shot is named in quotes (`"shift-opened"`), as a value (`: shift-opened`), or at the end of its image path
+ * (`…/images/<article>/shift-opened`); other paths, such as a recording's, don't name it.
+ */
+const shotName = (article: string, shot: string) =>
+  new RegExp(`(?:["']|:[ \\t]+|images/${escape(article)}/)${escape(shot)}(?=["'\\s]|$)`, "m");
 
 function readScenarios(root: string, dirs: string[], findings: string[]): string[] {
   const texts: string[] = [];
@@ -292,7 +296,7 @@ export function check(root: string): string[] {
     const m = /\/images\/(?:(.+)\/)?([^/]+?)(?:\.ios)?\.[A-Za-z0-9]+$/.exec(img);
     const article = m?.[1] ?? "";
     const shot = m?.[2] ?? "";
-    if (!article || !tagged(article).some((s) => shotName(shot).test(s))) {
+    if (!article || !tagged(article).some((s) => shotName(article, shot).test(s))) {
       findings.push(`${img}: taken by no scenario tagged @doc:${article || "<article>"}`);
     }
   }
