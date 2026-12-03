@@ -72,12 +72,21 @@ To turn a new lint rule on in old code, use the tool's own baseline so only new 
 
 Task files (`docs/tasks/*.md`) live only on their work branch: a CI step on pull requests into the base fails when the head still has one.
 
-The agent manifest loads in every session, so it stays small and its imports resolve: a CI step fails when `AGENTS.md` grows past its budget (about 150 lines, onboarding-existing-codebase) or names an `@`-import that doesn't exist:
+The agent manifest loads in every session, so it stays small and its imports resolve: a CI step fails when `AGENTS.md` grows past its budget (about 150 lines, onboarding-existing-codebase) or imports a Markdown file that doesn't exist (`@path.md` outside code; personal `@~/` imports are skipped). In an existing project over the budget, start from its current size and lower it as detail moves to `docs/` (§9):
 
-```sh
+````sh
 lines=$(wc -l < AGENTS.md | tr -d ' ')
 test "$lines" -le 150 || { echo "AGENTS.md has $lines lines (budget 150): move detail into docs/ and link it"; exit 1; }
-for f in $(sed -n 's/^@\([^ ]*\).*/\1/p' CLAUDE.md AGENTS.md 2>/dev/null); do
+# Imports of Markdown files (@path.md) outside code; personal imports (@~/…) are skipped.
+for f in $(cat CLAUDE.md AGENTS.md 2>/dev/null | tr -d '\r' | awk '
+  /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
+  !fence {
+    gsub(/`[^`]*`/, "")
+    while (match($0, /(^|[[:space:]])@[^[:space:]~][^[:space:]]*\.md/)) {
+      s = substr($0, RSTART, RLENGTH); sub(/^[[:space:]]*@/, "", s); print s
+      $0 = substr($0, RSTART + RLENGTH)
+    }
+  }'); do
   test -f "$f" || { echo "imported file $f does not exist"; exit 1; }
 done
-```
+````

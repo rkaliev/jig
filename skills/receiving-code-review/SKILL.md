@@ -44,14 +44,14 @@ When a finding or a correction from the user shows a gap that will recur (not a 
 2. a rule in the project's agent manifest (AGENTS.md) or a path-scoped rule;
 3. a gap in the skills themselves: a follow-up to change the skill with writing-skills (RED, then GREEN).
 
-A rule (level 2) has four parts, so it can be followed and later removed:
+A rule (level 2) records what only this project knows, not what a skill already says. It goes under `## Rules` in AGENTS.md (or into a path-scoped rule file) and has four parts, so it can be followed and later removed:
 
 ```markdown
-## Worktrees go inside the repository
-- Applies when: creating a git worktree in this repository.
-- Rule: create it under `.worktrees/<branch>/`.
-- Why: review of PR #42 — a worktree in a global folder was never cleaned up.
-- Remove when: the repository's tooling creates worktrees itself.
+### Prices come formatted from the backend
+- Applies when: showing a price in the till app.
+- Rule: display the API's `formatted` field; never format amounts in the client.
+- Why: review of PR #42 — client formatting showed yen with two decimals.
+- Remove when: the client has a shared, tested money formatter.
 ```
 
 Propose it with the evidence; the user decides. Don't add a rule for what a check already enforces; when a check is added later, remove the rule it replaces. Add each open proposal to the task file's Follow-ups when you make it; once the task file is gone, list it in the final report to the user.
