@@ -1,0 +1,36 @@
+---
+name: review-rulebook
+description: Use when a project's RFCs (`rfc/`) or principles (`principles/`) change, when setting up review rules or RFCs in a project, or when asked to regenerate or check CODE_REVIEW.md
+---
+
+# Review rulebook
+
+A project's binding standards live in versioned RFCs (`rfc/`) and its values in `principles/` (writing-documentation). Reviews don't read that whole corpus: they read `CODE_REVIEW.md`, a compact core every review loads, and the scope files in `code-review/` that a change activates. Both are **generated** from the RFCs and principles and never edited by hand. Every reviewer (the reviewer agent, the author's own check, a review bot in CI) applies the same rules, from the base revision.
+
+The user's request names `setup`, `regenerate`, `check`, or nothing.
+
+- **`setup`, or nothing when the project has no `CODE_REVIEW.md`:** follow `references/setup.md`. It brings the project's existing rules into Draft RFCs, generates the first rulebook and wires the check, in one PR or MR.
+- **`regenerate`, or nothing when it exists:** follow `references/generator.md`, then run the check. Do it in the same branch whenever that branch changes `rfc/` or `principles/`, unless the project regenerates on a schedule.
+- **`check`:** run the check and report its lines.
+
+## The check
+
+`scripts/rulebook-check.mts` checks integrity (IDs, anchors, links, the scope index, sizes, the generated notice), sources (each rule's source exists, a blocker cites an Accepted RFC, RFC frontmatter and the `rfc/README.md` index) and, with `--base`, freshness (sources changed in the branch, the rulebook didn't). Setup copies it to `.ci/rulebook-check.mts`; run it as the project does:
+
+```sh
+node .ci/rulebook-check.mts --base origin/<base-branch>
+```
+
+Every line it prints is a finding; it exits 1 on an error. A source change that leaves the rulebook as it was is accepted with a commit trailer `Rulebook-Unchanged: <reason>`.
+
+## Same branch or scheduled
+
+When the project's CI runs the check with `--mode scheduled`, a CI job regenerates the rulebook on a schedule in one PR or MR on `maintenance/review-rulebook` (ci-quality-gates), and a branch that changes the sources may leave the rulebook to it. Otherwise (`same-pr`, the default) the branch that changes a source regenerates the rulebook too.
+
+## Rules that hold
+
+- Never edit `CODE_REVIEW.md` or `code-review/` by hand: change the RFC or principle, then regenerate.
+- A rule comes from an RFC or a principle, never from a review comment, AGENTS.md or a topic doc. A finding that should become a rule becomes a Draft RFC or a new version of the owning RFC first (receiving-code-review).
+- An Accepted RFC's rules block; a Draft's and a principle's are suggestions. Promote one RFC per PR, with the code fixes that make it true.
+- A PR that regenerates the rulebook carries the Rulebook report in its description (`references/generator.md`).
+- Merging, storing tokens in CI and turning on a schedule stay the user's.
