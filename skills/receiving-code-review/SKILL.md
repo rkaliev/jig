@@ -41,10 +41,10 @@ If a conflict is architectural, involve the user. If you can't verify a claim, s
 
 When a finding or a correction from the user shows a gap that will recur (not a one-off slip), propose closing it once, at the strongest level that fits:
 1. a mechanical check: a lint rule, a type, a test, a git hook or a CI job;
-2. a rule in the project's agent manifest (AGENTS.md) or a path-scoped rule;
+2. a project rule: in a project with `rfc/`, a Draft RFC or a new version of the RFC that owns the area; otherwise the agent manifest (AGENTS.md) or a path-scoped rule;
 3. a gap in the skills themselves: a follow-up to change the skill with writing-skills (RED, then GREEN).
 
-A rule (level 2) records what only this project knows, not what a skill already says. It goes under `## Rules` in AGENTS.md (or into a path-scoped rule file) and has four parts, so it can be followed and later removed:
+A rule (level 2) records what only this project knows, not what a skill already says. In a project with `rfc/` it goes into that RFC's Specification, and the rulebook is regenerated from it (review-rulebook; never edit `CODE_REVIEW.md`); otherwise under `## Rules` in AGENTS.md (or into a path-scoped rule file). A rule only for how the agent works (commands, process) stays in AGENTS.md either way. It has four parts, so it can be followed and later removed:
 
 ```markdown
 ### Prices come formatted from the backend

@@ -32,6 +32,10 @@ Long-running processes you need (dev server, watcher, emulator) run in the backg
 
 **When some required checks run only in CI**, CI is the authority for them. Work is done when CI is green on the PR's head, not when the local checks pass: report which checks ran locally and which CI ran, by name.
 
+## The project's review rules
+
+In a project with a `CODE_REVIEW.md`, before you request a review or call the work ready, read it whole and the scope files in `code-review/` whose "Load when" your diff meets, as they are on the base branch. Fix every violation inside your diff. Reviewers check the same rules: one skipped here returns as a finding.
+
 ## Report honestly
 
 The final message lists:
@@ -39,6 +43,7 @@ The final message lists:
 - **Checks run:** command → result, only those actually run in this session.
 - **Criteria:** each requirement or criterion → how it was verified: the test name, or the agreed manual step from the task file and that it ran.
 - **Docs:** the docs updated in this change, or "none affected" and why.
+- **Review rules:** the rulebook files you checked the diff against, when the project has `CODE_REVIEW.md`.
 - **Not verified:** anything skipped or impossible here, and why. Examples: no emulator, no credentials, a production-only integration.
 - **State:** local only / committed / pushed / CI green / deployed. Never merge these together.
 
