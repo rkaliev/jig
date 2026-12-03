@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- README: install the skills with `npx skills add rkaliev/jig -s '*'` (skills.sh) for agents without a plugin.
+- README: install the skills with `npx skills add rkaliev/jig -s '*'` (skills.sh) for agents without a plugin, and `npx skills update -p --discover` to refresh them.
 
 ## [0.1.0] - 2026-12-03
 
