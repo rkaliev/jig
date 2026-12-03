@@ -1,0 +1,194 @@
+# The product docs sites
+
+`guide/` builds two sites from one source: the **public** site from `guide/public/`, and the **internal** site from `guide/public/` and `guide/internal/`, so support sees exactly what users see plus its own articles. Every word lives in `guide/`; the site folder holds only configuration.
+
+## Choosing the generator
+
+1. The project's own docs generator, if it can do what the list below needs.
+2. Otherwise **Starlight** (Astro), in any stack: the site is built in CI only, so a Node tool in a Java or Python project costs one CI step. It has per-locale right-to-left support, Pagefind search, a menu generated from the folders, and reads content from outside its own folder.
+3. Another generator only when the project already runs it or the user asks: check that it is maintained and that it has locales with right-to-left, search, a menu from the files and file links (`x.md`) turned into page links; tell the user what you found, as `../../writing-documentation/references/docs-site.md` does.
+
+Adding the generator and its CI jobs needs the user's agreement, like any dependency.
+
+## Starlight setup
+
+Checked with Astro 7.4 and Starlight 0.43. The site lives in `guide/site/`; git ignores its `dist/`, `.astro/` and `node_modules/`. It needs `astro`, `@astrojs/starlight` and `@astrojs/markdown-remark` (Astro 7 runs rehype plugins only with it), Node 22.23 or newer, and a `public/favicon.svg` (the default layout links it).
+
+`guide/site/package.json` scripts:
+
+```json
+"build:public": "AUDIENCE=public astro build --outDir dist/public",
+"build:internal": "AUDIENCE=internal astro build --outDir dist/internal"
+```
+
+`guide/site/astro.config.mjs`:
+
+```js
+// Product docs site: one Starlight project, two builds. AUDIENCE=public reads guide/public; AUDIENCE=internal
+// reads guide/public and guide/internal. Locales, default locale and right-to-left locales come from guide.json.
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const guideDir = fileURLToPath(new URL('../', import.meta.url));
+const guide = JSON.parse(readFileSync(resolve(guideDir, 'guide.json'), 'utf8'));
+const audience = process.env.AUDIENCE === 'internal' ? 'internal' : 'public';
+const audiences = audience === 'internal' ? ['public', 'internal'] : ['public'];
+
+// Articles link to each other by file (`../how-to/open-a-shift.md`), which reads right on the repo host;
+// this turns such links into the site's page URLs (`/en/how-to/open-a-shift/`).
+function guideLinks() {
+  const walk = (node, file) => {
+    if (node.type === 'element' && node.tagName === 'a' && typeof node.properties?.href === 'string') {
+      const m = /^([^#?:]+\.mdx?)([#?].*)?$/.exec(node.properties.href);
+      if (m && file.path) {
+        const rel = relative(guideDir, resolve(dirname(file.path), m[1])).replace(/\\/g, '/');
+        const page = rel.replace(/^(public|internal)\//, '').replace(/\.mdx?$/, '').replace(/(^|\/)index$/, '');
+        node.properties.href = `/${page}${page ? '/' : ''}${m[2] ?? ''}`;
+      }
+    }
+    for (const child of node.children ?? []) walk(child, file);
+  };
+  return (tree, file) => walk(tree, file);
+}
+
+const types = ['tutorials', 'how-to', 'concepts', 'reference', 'troubleshooting'];
+const present = (type) => audiences.some((a) => existsSync(resolve(guideDir, a, guide.defaultLocale, type)));
+const label = (l) => new Intl.DisplayNames([l], { type: 'language' }).of(l);
+
+export default defineConfig({
+  site: process.env.SITE_URL,
+  markdown: { rehypePlugins: [guideLinks] },
+  integrations: [
+    starlight({
+      title: audience === 'internal' ? '<Product> help (internal)' : '<Product> help',
+      defaultLocale: guide.defaultLocale,
+      locales: Object.fromEntries(guide.locales.map((l) => [l, { label: label(l), lang: l, dir: guide.rtl?.includes(l) ? 'rtl' : 'ltr' }])),
+      sidebar: types.filter(present).map((type) => ({ label: type, items: [{ autogenerate: { directory: type } }] })),
+    }),
+  ],
+});
+```
+
+`guide/site/src/content.config.ts`:
+
+```ts
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { docsSchema } from '@astrojs/starlight/schema';
+
+const audiences = process.env.AUDIENCE === 'internal' ? ['public', 'internal'] : ['public'];
+
+export const collections = {
+  docs: defineCollection({
+    // Starlight ids are the page paths: `en/how-to/open-a-shift`, `en` for a locale's index.
+    loader: glob({
+      base: '..',
+      pattern: audiences.map((a) => `${a}/**/*.{md,mdx}`),
+      generateId: ({ entry }) => entry.replace(/^(public|internal)\//, '').replace(/\.mdx?$/, '').replace(/(^|\/)index$/, ''),
+    }),
+    schema: docsSchema(),
+  }),
+};
+```
+
+- **Links** are written by file in articles; the config turns them into page URLs, and an internal article's link to `../../../public/<locale>/…` lands on the same page in the internal site.
+- **Sidebar group labels** are the type folders; translate them through the group's `translations` when the locales need it.
+- **Article names** are unique per locale across both audiences, since the internal site serves them side by side (`guide-check` reports a clash).
+
+## Builds are checks
+
+The Starlight build does not fail on a dead link, so each build is followed by an offline link check of its output: `lychee --offline --root-dir <absolute path to the build> <build>`, which exits 2 on a dead link or a missing image. `guide-check` covers the sources: links between articles, images, locales and audiences. Both run on every PR.
+
+## Who may read it
+
+- The **public** site is for anyone. Before the first publication, read every public article as a stranger would (articles.md, "Writing for people").
+- The **internal** site is never at a public URL: it goes behind the company's sign-in (an identity-aware proxy, a hosting provider's access control, or the internal network). A repository being private doesn't make its Pages site private; check the hosting's access settings and tell the user what they are.
+- Where and how each site is hosted is the user's decision, agreed once per project before the first publication.
+
+## CI
+
+Add the `guide` job to the project's CI (ci-quality-gates, `../../ci-quality-gates/references/ci-templates.md`) and to the `gate` job's `needs`. `guide-check.mts` is the copy in the project (here `.ci/`).
+
+GitHub Actions:
+
+```yaml
+  guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@<sha>
+      - uses: actions/setup-node@<sha>
+        with: { node-version-file: .nvmrc }
+      - run: node .ci/guide-check.mts
+      - run: npm ci && npm run build:public && npm run build:internal
+        working-directory: guide/site
+      - uses: lycheeverse/lychee-action@<sha>
+        with:
+          fail: true
+          args: --offline --no-progress --root-dir ${{ github.workspace }}/guide/site/dist/public guide/site/dist/public
+      - uses: lycheeverse/lychee-action@<sha>
+        with:
+          fail: true
+          args: --offline --no-progress --root-dir ${{ github.workspace }}/guide/site/dist/internal guide/site/dist/internal
+```
+
+Publication follows the project's releases, so the public docs match the version users have: on a release tag where the project releases by tags, else on a push to the base branch. A separate workflow, with the deploy credentials in a protected environment:
+
+```yaml
+name: Guide publish
+on:
+  push:
+    tags: ['v*']                             # or branches: [main] when the project releases on merge
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: guide
+    steps:
+      - uses: actions/checkout@<sha>
+      - uses: actions/setup-node@<sha>
+        with: { node-version-file: .nvmrc }
+      - run: npm ci && npm run build:public && npm run build:internal
+        working-directory: guide/site
+      - run: <deploy guide/site/dist/public to the public host>
+      - run: <deploy guide/site/dist/internal behind the company sign-in>
+```
+
+GitLab CI:
+
+```yaml
+guide:
+  stage: verify
+  image: node:22@sha256:<digest>
+  script:
+    - node .ci/guide-check.mts
+    - cd guide/site && npm ci && npm run build:public && npm run build:internal
+  artifacts:
+    paths: [guide/site/dist/]
+guide-links:
+  stage: verify
+  image:
+    name: lycheeverse/lychee@sha256:<digest>
+    entrypoint: [""]
+  needs: [guide]
+  script:
+    - lychee --offline --no-progress --root-dir "$CI_PROJECT_DIR/guide/site/dist/public" guide/site/dist/public
+    - lychee --offline --no-progress --root-dir "$CI_PROJECT_DIR/guide/site/dist/internal" guide/site/dist/internal
+guide-publish:
+  stage: deploy
+  image: node:22@sha256:<digest>
+  rules:
+    - if: $CI_COMMIT_TAG                     # or: if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  environment: guide
+  script:
+    - cd guide/site && npm ci && npm run build:public && npm run build:internal
+    - <deploy dist/public to the public host>
+    - <deploy dist/internal behind the company sign-in>
+```
+
+Add `guide` and `guide-links` to the `gate` job's `needs`, and a `deploy` stage to `stages`. CI never commits or pushes anything to the repository.
