@@ -22,10 +22,10 @@ Every screenshot and video in `guide/` is produced by a scenario the project alr
 - Only for articles with `video: true`, usually a how-to or a tutorial. One video per locale.
 - **Built, not committed:** the docs build runs the article's scenario in *docs mode* and publishes the video with the site, so it always shows the released product.
 - **Docs mode** slows the scenario down for a person: a pause after each step, a visible cursor and a mark on each click, no test-only shortcuts on screen.
-- **Captions are a separate track**, not burned in: a WebVTT file with one cue per step, from the step's start time, with the text from `guide/<audience>/<locale>/captions.json`, which maps the step's text to what the viewer reads:
+- **Captions are a separate track**, not burned in: a WebVTT file with one cue per step, from the step's start time, with the text from `guide/<audience>/<locale>/captions.json`, which maps the step's text (without its keyword) to what the viewer reads; a step without a caption gets no cue:
 
 ```json
-{ "When the cashier opens a shift": "Tap Open shift, count the drawer and confirm." }
+{ "the cashier opens a shift with 150 in the drawer": "Enter the cash in the drawer, then tap Confirm." }
 ```
 
   Every locale has the same keys; `guide-check` reports a missing one.

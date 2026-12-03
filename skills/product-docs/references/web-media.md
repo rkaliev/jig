@@ -1,0 +1,173 @@
+# Web: screenshots and videos with Playwright
+
+The contract is in `media.md`. This recipe ran with Playwright 1.65 and playwright-bdd 9.2, in the official Playwright container of the same version (`mcr.microsoft.com/playwright:v<version>-noble`). It relies on `toHaveScreenshot` with `--update-snapshots=changed`, `snapshotPathTemplate`, the `clock` API and video recording in Playwright, and on `BeforeStep`/`AfterStep`, `$step` and `$tags` in playwright-bdd; with older versions, check each of these first. Projects on Cucumber-JS with Playwright follow the same steps with Cucumber's `BeforeStep`/`AfterStep` hooks, but compare images with their own visual-check tool: `toHaveScreenshot` belongs to the Playwright test runner. That variant was not run here.
+
+## The scenario
+
+```gherkin
+@doc:open-a-shift
+Feature: Open a shift
+
+  Scenario: The cashier opens a shift before the first sale
+    Given the cashier is at the till with no shift open
+    Then the guide shows "till-closed"
+    When the cashier opens a shift with 150 in the drawer
+    Then the shift is open
+    And the guide shows "shift-opened"
+```
+
+Steps find elements by test ID or role, never by visible text: the same steps run in every locale.
+
+## Config
+
+`playwright.config.ts`: shots go straight into `guide/`, one project per locale, a fixed viewport and time zone; docs mode (`DOCS_MODE=1`) records video and slows the browser down.
+
+```ts
+import { resolve } from 'node:path';
+import { defineConfig } from '@playwright/test';
+import { defineBddConfig } from 'playwright-bdd';
+
+const testDir = defineBddConfig({ features: 'features/*.feature', steps: 'features/steps/*.ts' });
+const docsMode = !!process.env.DOCS_MODE;
+const guide = (process.env.GUIDE_LOCALES ?? 'en,ar').split(',');
+
+export default defineConfig({
+  testDir,
+  retries: 0,
+  // Shots go straight into the guide: guide/<audience>/<locale>/images/<article>/<shot>.png
+  snapshotPathTemplate: `${resolve(import.meta.dirname, '../guide')}/{arg}{ext}`,
+  webServer: { command: 'node app/serve.mjs', url: 'http://127.0.0.1:4173', reuseExistingServer: false },
+  use: {
+    baseURL: 'http://127.0.0.1:4173',
+    viewport: { width: 800, height: 520 },
+    timezoneId: 'UTC',
+    video: docsMode ? { mode: 'on', size: { width: 800, height: 520 } } : 'off',
+    launchOptions: docsMode ? { slowMo: 250 } : {},
+  },
+  projects: guide.map((locale) => ({ name: locale, use: { locale } })),
+});
+```
+
+## The snapshot step
+
+```ts
+// The shared snapshot step: a named shot of the article tagged @doc:<article>, in the guide's images folder.
+Then('the guide shows {string}', async ({ page, $tags, $testInfo }, shot: string) => {
+  if (docsMode) return;
+  const article = $tags.find((t) => t.startsWith('@doc:'))?.slice(5);
+  if (!article) throw new Error('a guide shot needs a @doc:<article> tag');
+  const locale = $testInfo.project.name;
+  // Crop to the part of the screen the article is about.
+  await expect(page.locator('main')).toHaveScreenshot([audienceOf(article, locale), locale, 'images', article, `${shot}.png`], {
+    mask: [page.getByTestId('started')],
+  });
+});
+```
+
+## Fixtures: frozen clock, docs mode, captions
+
+`features/steps/fixtures.ts`. In docs mode it adds a visible cursor, notes when each step starts, pauses after each step, and at the end saves the video and a WebVTT track built from `captions.json` into `guide/site/public/videos/<locale>/` (ignored by git; the site serves it).
+
+```ts
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { test as base, createBdd } from 'playwright-bdd';
+
+export const guideDir = resolve(import.meta.dirname, '../../../guide');
+export const docsMode = !!process.env.DOCS_MODE;
+
+/** The audience folder that holds the article: public or internal. */
+export function audienceOf(article: string, locale: string): string {
+  for (const audience of ['public', 'internal']) {
+    for (const type of ['tutorials', 'how-to', 'concepts', 'reference', 'troubleshooting']) {
+      if (existsSync(join(guideDir, audience, locale, type, `${article}.md`))) return audience;
+    }
+  }
+  throw new Error(`no article ${article} in guide/*/${locale}/`);
+}
+
+type Cue = { start: number; text: string };
+
+export const test = base.extend<{ docs: { cues: Cue[]; videoStart: number } }>({
+  // Same pixels on every run: a frozen clock.
+  page: async ({ page }, use) => {
+    await page.clock.install({ time: new Date('2026-01-05T09:00:00Z') });
+    await use(page);
+  },
+  docs: [
+    async ({ page, $tags, $testInfo }, use) => {
+      const state = { cues: [] as Cue[], videoStart: Date.now() };
+      if (docsMode) await page.addInitScript({ path: resolve(import.meta.dirname, 'cursor.js') });
+      await use(state);
+      if (!docsMode) return;
+      const article = $tags.find((t) => t.startsWith('@doc:'))?.slice(5);
+      const video = page.video();
+      if (!article || !video) return;
+      const locale = $testInfo.project.name;
+      const audience = audienceOf(article, locale);
+      const captionsFile = join(guideDir, audience, locale, 'captions.json');
+      const captions: Record<string, string> = existsSync(captionsFile) ? JSON.parse(readFileSync(captionsFile, 'utf8')) : {};
+      const end = (Date.now() - state.videoStart) / 1000;
+      const stamp = (s: number) => new Date(s * 1000).toISOString().slice(11, 23);
+      const cues = state.cues.filter((c) => captions[c.text]);
+      const vtt = ['WEBVTT', '', ...cues.flatMap((c, i) => [`${stamp(c.start)} --> ${stamp(cues[i + 1]?.start ?? end)}`, captions[c.text], ''])].join('\n');
+      const out = join(guideDir, 'site', 'public', 'videos', locale);
+      mkdirSync(out, { recursive: true });
+      writeFileSync(join(out, `${article}.vtt`), vtt);
+      await page.close();
+      await video.saveAs(join(out, `${article}.webm`));
+    },
+    { auto: true },
+  ],
+});
+
+const { BeforeStep, AfterStep } = createBdd(test);
+
+// Docs mode: note when each step starts (for the captions) and pause after it, so a person can follow.
+BeforeStep(async ({ docs, $step }) => {
+  if (docsMode) docs.cues.push({ start: (Date.now() - docs.videoStart) / 1000, text: $step.title });
+});
+AfterStep(async ({ page }) => {
+  if (docsMode) await page.waitForTimeout(800);
+});
+```
+
+`features/steps/cursor.js`, loaded only in docs mode:
+
+```js
+// Docs mode only: a visible cursor and a ring on each click, so a viewer sees where the step acts.
+addEventListener('DOMContentLoaded', () => {
+  const dot = Object.assign(document.createElement('div'), { id: '__docs-cursor' });
+  dot.style.cssText = 'position:fixed;z-index:2147483647;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#e53e3ecc;pointer-events:none;transition:transform .15s;left:-50px;top:-50px';
+  document.body.append(dot);
+  addEventListener('mousemove', (e) => { dot.style.left = `${e.clientX}px`; dot.style.top = `${e.clientY}px`; }, true);
+  addEventListener('mousedown', () => { dot.style.transform = 'scale(2)'; setTimeout(() => (dot.style.transform = ''), 250); }, true);
+});
+```
+
+Caption keys are the step text without its keyword (`"the cashier opens a shift with 150 in the drawer"`); steps without a caption get no cue.
+
+## Commands
+
+Run every command in the container, so shots match on every machine (`--ipc=host` keeps Chromium stable):
+
+```bash
+docker run --rm --ipc=host -v "$PWD":/work -w /work/web mcr.microsoft.com/playwright:v<version>-noble \
+  sh -c "npx bddgen && npx playwright test <options>"
+```
+
+| Run | Options | Result |
+|---|---|---|
+| Check (CI, every PR) | none | fails on a screen that no longer matches its shot, naming the shot and writing a diff image under `test-results/` |
+| Refresh the changed shots | `--update-snapshots=changed` | rewrites only the shots that differ; look at each before committing |
+| Take shots for a new article | `--update-snapshots` | writes the missing shots |
+| Videos (docs build) | `-e DOCS_MODE=1` on `docker run` | a `.webm` and a `.vtt` per locale and article with `video: true` |
+
+To look at a video, take a frame with the ffmpeg that the container ships:
+
+```bash
+docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v<version>-noble sh -c \
+  '$(ls -d /ms-playwright/ffmpeg-*/ffmpeg-linux | head -1) -ss 3 -i guide/site/public/videos/en/open-a-shift.webm -frames:v 1 -y frame.png'
+```
+
+Git ignores `web/test-results/`, `web/.features-gen/` and `guide/site/public/videos/`.
