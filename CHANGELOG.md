@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - receiving-code-review: a rule proposed from a review finding names when it applies, why, and when to remove it.
-- result-checks: a CI step that keeps AGENTS.md within its size budget and its `@`-imports resolving.
+- result-checks: a CI step that keeps AGENTS.md within its size budget and its Markdown `@`-imports resolving.
 
 ### Fixed
 
