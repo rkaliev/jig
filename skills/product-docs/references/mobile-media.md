@@ -75,14 +75,15 @@ appId: com.android.settings
           thresholdPercentage: 99
 ```
 
-Maestro writes screenshots and recordings only inside its output folder, as `<run>/<flow>/takeScreenshot/<path>.png` and `<run>/<flow>/startRecording/<path>.mp4`. A small script runs the flows for one locale and copies the results to their places: shots into `guide/`, videos and their captions into the site.
+Maestro writes screenshots and recordings only inside its output folder, as `<run>/<flow>/takeScreenshot/<path>.png` and `<run>/<flow>/startRecording/<path>.mp4`. A small script runs the flows for one locale and copies the results to their places: shots into `guide/`, videos and their captions into `guide/site/videos/<audience>/<locale>/`, by the audience of the article (`site.md` keeps internal videos off the public site).
 
 `shots.sh`:
 
 ```sh
 #!/bin/sh
 # Takes the guide's shots on the running Android device, one locale at a time: ./shots.sh refresh|check|docs <locale>
-# docs records the videos (flows with startRecording) into guide/site/public/videos/<locale>/ with their captions.
+# docs records the videos (flows with startRecording) into guide/site/videos/<audience>/<locale>/ with their captions,
+# the audience being the folder that holds the article.
 # The app's language is set per app (Android 13+), after clearing its data: `pm clear` also resets the app's
 # language, so the flows launch the app without clearState.
 # Maestro writes screenshots only under its output folder (<run>/<flow>/takeScreenshot/<path>); refresh copies
@@ -109,9 +110,11 @@ if [ "$mode" = docs ]; then
   find "$out" -path '*/startRecording/*' -name '*.mp4' | while read -r f; do
     flow_dir=${f%%/startRecording/*}
     article=$(basename "$f" .mp4)
-    dest=guide/site/public/videos/$locale
+    file=$(ls guide/*/"$locale"/*/"$article".md* | head -1)
+    audience=$(echo "$file" | cut -d/ -f2)
+    dest=guide/site/videos/$audience/$locale
     mkdir -p "$dest" && cp "$f" "$dest/$article.mp4"
-    node captions.mjs "$flow_dir/commands.json" "guide/public/$locale/captions.json" "$dest/$article.vtt"
+    node captions.mjs "$flow_dir/commands.json" "guide/$audience/$locale/captions.json" "$dest/$article.vtt"
     echo "video: $dest/$article.mp4"
   done
 fi
@@ -145,7 +148,7 @@ writeFileSync(out, lines.join('\n'));
 |---|---|---|
 | Check (CI, every PR touching the app or `guide/`, and nightly) | `./shots.sh check <locale>` | fails on a screen below its shot's threshold, with the match in the output |
 | Refresh | `./shots.sh refresh <locale>` | rewrites the shots; look at each before committing it |
-| Videos (docs build) | `./shots.sh docs <locale>` | an `.mp4` (H.264) and a `.vtt` per article with `video: true` |
+| Videos (publish) | `./shots.sh docs <locale>` | an `.mp4` (H.264) and a `.vtt` per flow that records; a job with an emulator runs it and passes the videos to the publish job (`site.md`) |
 
 Look at a recorded video's first frame on macOS with `qlmanage -t -s 360 -o . <video>.mp4`; the Playwright image's ffmpeg doesn't read H.264.
 

@@ -5,18 +5,24 @@ The contract is in `media.md`. This recipe ran with Playwright 1.65 and playwrig
 ## The scenario
 
 ```gherkin
-@doc:open-a-shift
 Feature: Open a shift
 
+  @doc:open-a-shift
   Scenario: The cashier opens a shift before the first sale
     Given the cashier is at the till with no shift open
     Then the guide shows "till-closed"
     When the cashier opens a shift with 150 in the drawer
     Then the shift is open
     And the guide shows "shift-opened"
+
+  @doc:shift-wont-open
+  Scenario: Support walks a cashier through opening the shift
+    Given the cashier is at the till with no shift open
+    When the cashier opens a shift with 150 in the drawer
+    Then the shift is open
 ```
 
-Steps find elements by test ID or role, never by visible text: the same steps run in every locale.
+The `@doc:` tag sits on the scenario, one scenario per article; a feature can hold scenarios for several articles. Steps find elements by test ID or role, never by visible text: the same steps run in every locale.
 
 ## Config
 
@@ -66,7 +72,7 @@ Then('the guide shows {string}', async ({ page, $tags, $testInfo }, shot: string
 
 ## Fixtures: frozen clock, docs mode, captions
 
-`features/steps/fixtures.ts`. In docs mode it adds a visible cursor, notes when each step starts, pauses after each step, and at the end saves the video and a WebVTT track built from `captions.json` into `guide/site/public/videos/<locale>/` (ignored by git; the site serves it).
+`features/steps/fixtures.ts`. In docs mode it skips the scenarios of articles without `video: true`, adds a visible cursor, notes when each step starts, pauses after each step, and at the end saves the video and a WebVTT track built from the article's `captions.json` into `guide/site/videos/<audience>/<locale>/` (ignored by git; `build.mjs` copies it into the right sites, `site.md`).
 
 ```ts
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -76,15 +82,20 @@ import { test as base, createBdd } from 'playwright-bdd';
 export const guideDir = resolve(import.meta.dirname, '../../../guide');
 export const docsMode = !!process.env.DOCS_MODE;
 
-/** The audience folder that holds the article: public or internal. */
-export function audienceOf(article: string, locale: string): string {
+/** The article's file: guide/<audience>/<locale>/<type>/<article>.md(x). */
+export function articleFile(article: string, locale: string): { audience: string; path: string } {
   for (const audience of ['public', 'internal']) {
     for (const type of ['tutorials', 'how-to', 'concepts', 'reference', 'troubleshooting']) {
-      if (existsSync(join(guideDir, audience, locale, type, `${article}.md`))) return audience;
+      for (const ext of ['md', 'mdx']) {
+        const path = join(guideDir, audience, locale, type, `${article}.${ext}`);
+        if (existsSync(path)) return { audience, path };
+      }
     }
   }
   throw new Error(`no article ${article} in guide/*/${locale}/`);
 }
+export const audienceOf = (article: string, locale: string) => articleFile(article, locale).audience;
+const hasVideo = (path: string) => /^---[\s\S]*?^video:\s*true\s*$[\s\S]*?^---/m.test(readFileSync(path, 'utf8'));
 
 type Cue = { start: number; text: string };
 
@@ -97,13 +108,16 @@ export const test = base.extend<{ docs: { cues: Cue[]; videoStart: number } }>({
   docs: [
     async ({ page, $tags, $testInfo }, use) => {
       const state = { cues: [] as Cue[], videoStart: Date.now() };
-      if (docsMode) await page.addInitScript({ path: resolve(import.meta.dirname, 'cursor.js') });
-      await use(state);
-      if (!docsMode) return;
       const article = $tags.find((t) => t.startsWith('@doc:'))?.slice(5);
-      const video = page.video();
-      if (!article || !video) return;
       const locale = $testInfo.project.name;
+      // Docs mode records only the scenarios of articles with `video: true`.
+      if (docsMode) {
+        if (!article || !hasVideo(articleFile(article, locale).path)) $testInfo.skip(true, 'no video for this scenario');
+        await page.addInitScript({ path: resolve(import.meta.dirname, 'cursor.js') });
+      }
+      await use(state);
+      const video = page.video();
+      if (!docsMode || !article || !video) return;
       const audience = audienceOf(article, locale);
       const captionsFile = join(guideDir, audience, locale, 'captions.json');
       const captions: Record<string, string> = existsSync(captionsFile) ? JSON.parse(readFileSync(captionsFile, 'utf8')) : {};
@@ -111,7 +125,7 @@ export const test = base.extend<{ docs: { cues: Cue[]; videoStart: number } }>({
       const stamp = (s: number) => new Date(s * 1000).toISOString().slice(11, 23);
       const cues = state.cues.filter((c) => captions[c.text]);
       const vtt = ['WEBVTT', '', ...cues.flatMap((c, i) => [`${stamp(c.start)} --> ${stamp(cues[i + 1]?.start ?? end)}`, captions[c.text], ''])].join('\n');
-      const out = join(guideDir, 'site', 'public', 'videos', locale);
+      const out = join(guideDir, 'site', 'videos', audience, locale);
       mkdirSync(out, { recursive: true });
       writeFileSync(join(out, `${article}.vtt`), vtt);
       await page.close();
@@ -158,16 +172,16 @@ docker run --rm --ipc=host -v "$PWD":/work -w /work/web mcr.microsoft.com/playwr
 
 | Run | Options | Result |
 |---|---|---|
-| Check (CI, every PR) | none | fails on a screen that no longer matches its shot, naming the shot and writing a diff image under `test-results/` |
+| Check (CI, every PR) | `--grep @doc:` | fails on a screen that no longer matches its shot, naming the shot and writing a diff image under `test-results/` |
 | Refresh the changed shots | `--update-snapshots=changed` | rewrites only the shots that differ; look at each before committing |
-| Take shots for a new article | `--update-snapshots` | writes the missing shots |
-| Videos (docs build) | `-e DOCS_MODE=1` on `docker run` | a `.webm` and a `.vtt` per locale and article with `video: true` |
+| Take shots for a new article | `--update-snapshots=missing` | writes only the shots that don't exist yet; a bare `--update-snapshots` means `changed` and would also rewrite drifted shots |
+| Videos (docs build) | `-e DOCS_MODE=1` on `docker run`, and `--grep @doc:` | a `.webm` and a `.vtt` per locale and article with `video: true`; other scenarios are skipped |
 
 To look at a video, take a frame with the ffmpeg that the container ships:
 
 ```bash
 docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v<version>-noble sh -c \
-  '$(ls -d /ms-playwright/ffmpeg-*/ffmpeg-linux | head -1) -ss 3 -i guide/site/public/videos/en/open-a-shift.webm -frames:v 1 -y frame.png'
+  '$(ls -d /ms-playwright/ffmpeg-*/ffmpeg-linux | head -1) -ss 3 -i guide/site/videos/public/en/open-a-shift.webm -frames:v 1 -y frame.png'
 ```
 
-Git ignores `web/test-results/`, `web/.features-gen/` and `guide/site/public/videos/`.
+Git ignores `web/test-results/`, `web/.features-gen/` and `guide/site/videos/`.

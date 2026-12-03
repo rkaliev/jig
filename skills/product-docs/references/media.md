@@ -4,7 +4,7 @@ Every screenshot and video in `guide/` is produced by a scenario the project alr
 
 ## The source
 
-- A **BDD scenario** tagged `@doc:<article>` (`test-driven-development/references/bdd.md`), one per article that has shots or a video. It walks the reader's path in the article's order.
+- A **BDD scenario** tagged `@doc:<article>` (`test-driven-development/references/bdd.md`), one per article that has shots or a video; the tag goes on the scenario, not on the feature. It walks the reader's path in the article's order.
 - Where the project has no BDD: its end-to-end test or mobile flow with the same tag (`doc:<article>` in a Maestro flow's `tags`). Adding BDD is the user's decision.
 - `guide.json` lists the directories that hold these scenarios (`scenarios`); `guide-check` looks there for the tag and the shot names.
 
@@ -20,7 +20,7 @@ Every screenshot and video in `guide/` is produced by a scenario the project alr
 ## Videos
 
 - Only for articles with `video: true`, usually a how-to or a tutorial. One video per locale.
-- **Built, not committed:** the docs build runs the article's scenario in *docs mode* and publishes the video with the site, so it always shows the released product.
+- **Built, not committed:** the publish job runs the scenarios of the `video: true` articles in *docs mode* (others are skipped) and publishes each video with the site of its article's audience, so it always shows the released product and an internal video never reaches the public site.
 - **Docs mode** slows the scenario down for a person: a pause after each step, a visible cursor and a mark on each click, no test-only shortcuts on screen.
 - **Captions are a separate track**, not burned in: a WebVTT file with one cue per step, from the step's start time, with the text from `guide/<audience>/<locale>/captions.json`, which maps the step's text (without its keyword) to what the viewer reads; a step without a caption gets no cue:
 

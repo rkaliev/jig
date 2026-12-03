@@ -19,7 +19,7 @@ Checked with Astro 7.4 and Starlight 0.43. The site lives in `guide/site/`; git 
 ```js
 // Builds one audience's site into dist/<audience>: `node build.mjs public` or `node build.mjs internal`.
 // A script instead of `AUDIENCE=… astro build`, so the build runs the same in every shell, Windows included.
-import { rmSync } from 'node:fs';
+import { cpSync, existsSync, rmSync } from 'node:fs';
 import { build } from 'astro';
 
 const audience = process.argv[2];
@@ -31,6 +31,13 @@ process.env.AUDIENCE = audience;
 // Astro caches rendered Markdown in .astro/; a build for another audience or SITE_BASE must not reuse it.
 rmSync(new URL('.astro/', import.meta.url), { recursive: true, force: true });
 await build({ outDir: `dist/${audience}` });
+
+// Videos live outside Astro's public/ (which every build copies whole), per audience: videos/<audience>/<locale>/.
+// The public site gets the public ones; the internal site gets both.
+for (const from of audience === 'internal' ? ['public', 'internal'] : ['public']) {
+  const dir = new URL(`videos/${from}/`, import.meta.url);
+  if (existsSync(dir)) cpSync(dir, new URL(`dist/${audience}/videos/`, import.meta.url), { recursive: true });
+}
 ```
 
 `guide/site/astro.config.mjs`:
@@ -65,7 +72,9 @@ function guideLinks() {
     }
     // Videos and caption tracks (raw HTML in the article) are served from the site's /videos/: keep them under the base.
     if (node.type === 'raw' && base) {
-      node.value = node.value.replace(/(<(?:video|track|source)\b[^>]*\bsrc=")\//g, `$1${base}/`);
+      node.value = node.value
+        .replace(/(<(?:video|track|source)\b[^>]*\bsrc=")\//g, `$1${base}/`)
+        .replace(/(<a\b[^>]*\bhref=")\/videos\//g, `$1${base}/videos/`);
     }
     for (const child of node.children ?? []) walk(child, file);
   };
@@ -116,7 +125,7 @@ export const collections = {
 - **Links** are written by file in articles; the config turns them into page URLs, and an internal article's link to `../../../public/<locale>/…` lands on the same page in the internal site.
 - **Sidebar group labels** are the type folders; translate them through the group's `translations` when the locales need it.
 - **Article names** are unique per locale across both audiences, since the internal site serves them side by side; so are index pages: `internal/` has no `index.md` where `public/` has one, and the internal site starts on the public start page (`guide-check` reports a clash).
-- **Videos** (`media.md`) are built into `guide/site/public/videos/<locale>/<article>.webm` with a `.vtt` caption track beside it; git ignores that folder. The article embeds them, with a fallback link for readers whose browser can't play them:
+- **Videos** (`media.md`) are built into `guide/site/videos/<audience>/<locale>/<article>.webm` (web) or `.mp4` (mobile), with a `.vtt` caption track beside each; git ignores `guide/site/videos/`. They stay out of Astro's `public/`, which every build copies whole: `build.mjs` copies the public videos into both sites and the internal ones into the internal site only. The article embeds its video by the site path, with a fallback link for readers whose browser can't play it:
 
   ```html
   <video controls preload="metadata" src="/videos/en/open-a-shift.webm">
@@ -125,11 +134,13 @@ export const collections = {
   </video>
   ```
 
+  For a mobile recording, put `<source src="/videos/en/open-settings.mp4" type="video/mp4">` inside `<video>` instead of its `src`.
+
 - **Images** sit next to the articles and are linked relative to the article: the build bundles them from `guide/`, so an image in `internal/` linked from a public article would be published (`guide-check` reports it).
 
 ## Builds are checks
 
-A missing image fails the Starlight build; a dead link doesn't, so each build is followed by an offline link check of its output: `lychee --offline --root-dir <absolute path to the build> <build>`, which exits 2 on a dead link. Check a build made without `SITE_BASE`, so its links match the output folder. `guide-check` covers the sources: links between articles, images, locales and audiences. Both run on every PR.
+A missing image fails the Starlight build; a dead link doesn't, so each build is followed by an offline link check of its output: `lychee --offline --root-dir <absolute path to the build> <build>`, which exits 2 on a dead link. Check a build made without `SITE_BASE`, so its links match the output folder. On a PR the videos aren't built, so that check skips them (`--exclude videos/`); the publish job checks again without the exclusion after it has built them. `guide-check` covers the sources: links between articles, images, locales and audiences. Both run on every PR.
 
 ## Who may read it
 
@@ -139,7 +150,7 @@ A missing image fails the Starlight build; a dead link doesn't, so each build is
 
 ## CI
 
-Add the `guide` and `guide-shots` jobs to the project's CI (ci-quality-gates, `../../ci-quality-gates/references/ci-templates.md`) and to the `gate` job's `needs`. `guide-check.mts` is the copy in the project (here `.ci/`); `guide-shots` runs the `@doc` scenarios in check mode in the pinned Playwright container (`web-media.md`; mobile: `mobile-media.md`).
+Add the `guide` and `guide-shots` jobs (and `guide-mobile` below for a mobile app) to the project's CI (ci-quality-gates, `../../ci-quality-gates/references/ci-templates.md`) and to the `gate` job's `needs`. `guide-check.mts` is the copy in the project (here `.ci/`); `guide-shots` runs the `@doc` scenarios in check mode in the pinned Playwright container (`web-media.md`; mobile: `mobile-media.md`).
 
 GitHub Actions:
 
@@ -157,25 +168,25 @@ GitHub Actions:
       - uses: lycheeverse/lychee-action@<sha>
         with:
           fail: true
-          args: --offline --no-progress --root-dir ${{ github.workspace }}/guide/site/dist/public guide/site/dist/public
+          args: --offline --no-progress --exclude videos/ --root-dir ${{ github.workspace }}/guide/site/dist/public guide/site/dist/public
       - uses: lycheeverse/lychee-action@<sha>
         with:
           fail: true
-          args: --offline --no-progress --root-dir ${{ github.workspace }}/guide/site/dist/internal guide/site/dist/internal
+          args: --offline --no-progress --exclude videos/ --root-dir ${{ github.workspace }}/guide/site/dist/internal guide/site/dist/internal
   guide-shots:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container: mcr.microsoft.com/playwright:v<version>-noble   # the version the project's @playwright/test pins
     steps:
       - uses: actions/checkout@<sha>
-      - run: npm ci && npx bddgen && npx playwright test
+      - run: npm ci && npx bddgen && npx playwright test --grep '@doc:'
         working-directory: web
       - uses: actions/upload-artifact@<sha>
         if: failure()
         with: { name: guide-shot-diffs, path: web/test-results/ }
 ```
 
-For a mobile app, add `guide-mobile` (`mobile-media.md`): one Android emulator per locale, the shots in check mode. It always runs, so the `gate` never sees it skipped, but stops early when neither the app nor `guide/` changed; a nightly run on the base branch catches drift from outside (a new emulator image). Canonical shots come from this job's emulator image, not from a laptop: refresh them by running the job by hand with `mode: refresh`, which uploads the new shots as an artifact for the agent to commit after looking at them. GitLab needs a runner with KVM for the emulator.
+For a mobile app, add `guide-mobile` (`mobile-media.md`): one Android emulator per locale, the shots in check mode. It always runs, so the `gate` never sees it skipped, but stops early when neither the app nor `guide/` changed; a nightly run on the base branch catches drift from outside (a new emulator image). Canonical shots come from this job's emulator image, not from a laptop: refresh them by running the job by hand with `mode: refresh`, which uploads the new shots as an artifact for the agent to commit after looking at them. The job is shown for GitHub Actions; on GitLab, run the same steps on a runner with KVM.
 
 ```yaml
   guide-mobile:
@@ -207,7 +218,7 @@ For a mobile app, add `guide-mobile` (`mobile-media.md`): one Android emulator p
         uses: actions/upload-artifact@<sha>
         with:
           name: guide-shots-${{ matrix.locale }}
-          path: guide/public/${{ matrix.locale }}/images/
+          path: guide/*/${{ matrix.locale }}/images/
 ```
 
 `inputs.mode` comes from a `workflow_dispatch` input (`mode`, `check` or `refresh`) on the workflow that holds the job; the nightly run is a `schedule` trigger on it.
@@ -223,7 +234,30 @@ on:
 permissions:
   contents: read
 jobs:
+  mobile-videos:                             # only for a mobile app; drop it and publish's needs otherwise
+    if: github.event_name != 'workflow_dispatch' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix: { locale: [en, ar] }           # guide.json locales
+    steps:
+      - uses: actions/checkout@<sha>
+      - run: <install Maestro at the version the project pins>
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@<sha>
+        with:
+          api-level: <the API level of the canonical image>
+          target: google_apis
+          arch: x86_64
+          script: ./shots.sh docs ${{ matrix.locale }}
+      - uses: actions/upload-artifact@<sha>
+        with:
+          name: guide-videos-${{ matrix.locale }}
+          path: guide/site/videos/
   publish:
+    needs: [mobile-videos]
     if: github.event_name != 'workflow_dispatch' || github.ref_type == 'tag'   # drop the tag check when releases are merges
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -234,8 +268,20 @@ jobs:
         with: { node-version-file: guide/site/.nvmrc }
       - run: >-
           docker run --rm --ipc=host -e DOCS_MODE=1 -v "$PWD":/work -w /work/web mcr.microsoft.com/playwright:v<version>-noble
-          sh -c "npm ci && npx bddgen && npx playwright test"
+          sh -c "npm ci && npx bddgen && npx playwright test --grep '@doc:'"
+      - uses: actions/download-artifact@<sha>
+        with: { pattern: guide-videos-*, path: guide/site/videos/, merge-multiple: true }
       - run: npm ci && npm run build:public && npm run build:internal
+        working-directory: guide/site
+      - uses: lycheeverse/lychee-action@<sha>       # with the videos built, nothing is excluded
+        with:
+          fail: true
+          args: --offline --no-progress --root-dir ${{ github.workspace }}/guide/site/dist/public guide/site/dist/public
+      - uses: lycheeverse/lychee-action@<sha>
+        with:
+          fail: true
+          args: --offline --no-progress --root-dir ${{ github.workspace }}/guide/site/dist/internal guide/site/dist/internal
+      - run: npm run build:public && npm run build:internal   # again under the served path
         working-directory: guide/site
         env: { SITE_BASE: "<the path the sites are served under, or empty>" }
       - run: <deploy guide/site/dist/public to the public host>
@@ -257,7 +303,7 @@ guide-shots:
   stage: verify
   image: mcr.microsoft.com/playwright:v<version>-noble
   script:
-    - cd web && npm ci && npx bddgen && npx playwright test
+    - cd web && npm ci && npx bddgen && npx playwright test --grep '@doc:'
   artifacts:
     when: on_failure
     paths: [web/test-results/]
@@ -268,8 +314,8 @@ guide-links:
     entrypoint: [""]
   needs: [guide]
   script:
-    - lychee --offline --no-progress --root-dir "$CI_PROJECT_DIR/guide/site/dist/public" guide/site/dist/public
-    - lychee --offline --no-progress --root-dir "$CI_PROJECT_DIR/guide/site/dist/internal" guide/site/dist/internal
+    - lychee --offline --no-progress --exclude videos/ --root-dir "$CI_PROJECT_DIR/guide/site/dist/public" guide/site/dist/public
+    - lychee --offline --no-progress --exclude videos/ --root-dir "$CI_PROJECT_DIR/guide/site/dist/internal" guide/site/dist/internal
 guide-publish:
   stage: deploy
   image: mcr.microsoft.com/playwright:v<version>-noble   # its browsers record the videos; it has Node too
@@ -278,10 +324,10 @@ guide-publish:
   environment: guide
   variables: { SITE_BASE: "<the path the sites are served under, or empty>" }
   script:
-    - (cd web && npm ci && npx bddgen && DOCS_MODE=1 npx playwright test)
+    - (cd web && npm ci && npx bddgen && DOCS_MODE=1 npx playwright test --grep '@doc:')   # a mobile app's videos come from a job with an emulator (KVM runner), passed on as artifacts into guide/site/videos/
     - cd guide/site && npm ci && npm run build:public && npm run build:internal
     - <deploy dist/public to the public host>
     - <deploy dist/internal behind the company sign-in>
 ```
 
-Add `guide`, `guide-shots` and `guide-links` to the `gate` job's `needs`, and a `deploy` stage to `stages`. CI never commits or pushes anything to the repository.
+Add `guide`, `guide-shots` and `guide-links` (and the mobile shots job, for a mobile app) to the `gate` job's `needs`, and a `deploy` stage to `stages`. CI never commits or pushes anything to the repository.
