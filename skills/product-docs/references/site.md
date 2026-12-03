@@ -175,6 +175,43 @@ GitHub Actions:
         with: { name: guide-shot-diffs, path: web/test-results/ }
 ```
 
+For a mobile app, add `guide-mobile` (`mobile-media.md`): one Android emulator per locale, the shots in check mode. It always runs, so the `gate` never sees it skipped, but stops early when neither the app nor `guide/` changed; a nightly run on the base branch catches drift from outside (a new emulator image). Canonical shots come from this job's emulator image, not from a laptop: refresh them by running the job by hand with `mode: refresh`, which uploads the new shots as an artifact for the agent to commit after looking at them. GitLab needs a runner with KVM for the emulator.
+
+```yaml
+  guide-mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix: { locale: [en, ar] }           # guide.json locales
+    steps:
+      - uses: actions/checkout@<sha>
+        with: { fetch-depth: 0 }
+      - id: changes
+        run: |
+          base=${{ github.event.pull_request.base.sha || 'HEAD~1' }}
+          if git diff --quiet "$base" HEAD -- <app source folders> guide/ .maestro/; then echo "run=false" >> "$GITHUB_OUTPUT"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.changes.outputs.run == 'true' || github.event_name != 'pull_request'
+        run: <install Maestro at the version the project pins>
+      - if: steps.changes.outputs.run == 'true' || github.event_name != 'pull_request'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - if: steps.changes.outputs.run == 'true' || github.event_name != 'pull_request'
+        uses: reactivecircus/android-emulator-runner@<sha>
+        with:
+          api-level: <the API level of the canonical image>
+          target: google_apis
+          arch: x86_64
+          script: ./shots.sh ${{ inputs.mode || 'check' }} ${{ matrix.locale }}
+      - if: always() && inputs.mode == 'refresh'
+        uses: actions/upload-artifact@<sha>
+        with:
+          name: guide-shots-${{ matrix.locale }}
+          path: guide/public/${{ matrix.locale }}/images/
+```
+
+`inputs.mode` comes from a `workflow_dispatch` input (`mode`, `check` or `refresh`) on the workflow that holds the job; the nightly run is a `schedule` trigger on it.
+
 Publication follows the project's releases, so the public docs match the version users have: on a release tag where the project releases by tags, else on a push to the base branch. It can also be run by hand on the release (GitHub: `workflow_dispatch` on the tag; GitLab: run a pipeline for the tag), which is how the agent publishes on request after the user's yes. A separate workflow, with the deploy credentials in a protected environment:
 
 ```yaml
