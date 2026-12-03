@@ -32,16 +32,16 @@ The reviewer's limits: in Cursor it runs with `readonly: true`; in Claude Code i
 
 ### Skills without a plugin
 
-[skills.sh](https://skills.sh) installs the skills into `.agents/skills/`, links them into the agents you pick (for Claude Code, symlinks in `.claude/skills/`) and pins the commit in the project's `skills-lock.json` (with `-g`, in `~/.agents/.skill-lock.json`).
+[skills.sh](https://skills.sh) installs the skills into `.agents/skills/`, links them into the agents you pick (for Claude Code, symlinks in `.claude/skills/`) and records the commit in the project's `skills-lock.json`. With `-g` it installs them under your home directory instead (`~/.agents/skills/`, `~/.claude/skills/`) and keeps its own lock there.
 
 | To | Run |
 |---|---|
 | install all the skills in the project | `npx skills add rkaliev/jig -s '*'` (`-s '*'` selects all of them; they refer to each other) |
 | update them | `npx skills update -p --discover`: refreshes them from jig's `main` and installs the jig skills the lock doesn't list, new ones and any you removed |
-| pin a release | `npx skills add rkaliev/jig@v0.1.0 -s '*'`; `update` keeps the pin, and running `add` again with another tag moves it |
-| install for every project on this machine | `npx skills add rkaliev/jig -g -s '*'`, then `npx skills update -g --discover` |
+| pin a release | `npx skills add rkaliev/jig@<tag> -s '*'` with a tag from [Releases](https://github.com/rkaliev/jig/releases), such as `v0.1.0`; `update` keeps the pin, `add` with another tag moves it, and `add` without a tag returns to `main` |
+| install for all your projects | `npx skills add rkaliev/jig -g -s '*'`; update with `npx skills update -g --discover` |
 
-Copied the skills by hand instead? To update, pull the repository, delete jig's skill folders from `.agents/skills/` and copy `skills/*` again, so skills removed from jig don't linger.
+Copied the skills by hand instead? To update, first delete from `.agents/skills/` the folders named in your clone's `skills/`, then pull the repository and copy `skills/*` again, so skills removed from jig don't linger.
 
 ## What is inside
 
