@@ -61,7 +61,8 @@ function parseArgs(argv: string[]): Options {
   return options;
 }
 
-function stripCode(text: string): string {
+/** The text with fenced blocks blanked; with `inline`, inline code spans too. */
+function stripCode(text: string, inline = true): string {
   let fenced = false;
   return text
     .split("\n")
@@ -70,7 +71,8 @@ function stripCode(text: string): string {
         fenced = !fenced;
         return "";
       }
-      return fenced ? "" : line.replace(/`[^`]*`/g, (m) => " ".repeat(m.length));
+      if (fenced) return "";
+      return inline ? line.replace(/`[^`]*`/g, (m) => " ".repeat(m.length)) : line;
     })
     .join("\n");
 }
@@ -260,7 +262,7 @@ function headingText(raw: string): string {
 function headingAnchors(text: string): Set<string> {
   const anchors = anchorIds(text);
   const seen = { github: new Map<string, number>(), gitlab: new Map<string, number>() };
-  for (const line of stripCode(text).split("\n")) {
+  for (const line of stripCode(text, false).split("\n")) {
     const m = /^#{1,6}\s+(.*)$/.exec(line);
     if (!m) continue;
     const base = headingText(m[1]!).toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, "").replace(/ /g, "-");
@@ -397,7 +399,8 @@ function checkFreshness(root: string, base: string, mode: Options["mode"]): Find
       message: `sources changed (${sources.join(", ")}) but the rulebook did not: run review-rulebook regenerate, or add a "Rulebook-Unchanged: <reason>" trailer`,
     }];
   }
-  if (sources.length === 0 && rulebookChanged) {
+  // A rulebook the base didn't have is a first generation, not a hand edit.
+  if (sources.length === 0 && rulebookChanged && gitOutput(root, ["cat-file", "-e", `${base}:${CORE}`]) !== undefined) {
     return [{
       path: CORE,
       warning: true,
