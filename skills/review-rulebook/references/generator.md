@@ -19,7 +19,7 @@ At the current revision, read every file matching:
 - `rfc/NNNN-*.md`, except `rfc/0000-template.md` and `rfc/README.md`;
 - `principles/NN-*.md`, except `principles/README.md`.
 
-What triggered this run never narrows coverage: regenerate from the whole corpus. Read each source completely; truncated output is incomplete evidence. Never generate from search snippets, summaries or the previous rulebook. Read the previous rulebook only to compare coverage and to keep the IDs of unchanged obligations. Follow an explicit delegation in a source ("as RFC-0009 §5 sets") far enough to resolve a rule you admit. Topic docs in `docs/` are context, never a rule source.
+What triggered this run never narrows coverage: regenerate from the whole corpus. Read each source completely; truncated output is incomplete evidence. Never generate from search snippets, summaries or the previous rulebook. Read the previous rulebook only to compare coverage and to keep the IDs of unchanged obligations. Follow an explicit delegation in a source ("as RFC-0009 §5 sets") far enough to resolve a rule you admit. A delegation whose target doesn't exist is reported; the rule keeps what the readable text states. Topic docs in `docs/` are context, never a rule source.
 
 ## Work by source cluster
 
@@ -53,7 +53,7 @@ Leave a rule out only when you established, at this revision, that a check:
 - runs on every pull or merge request and blocks the merge when it fails;
 - covers the whole obligation on every path in the rule's scope.
 
-Prove it from the linter configs, the hook scripts and the CI configuration, never from documentation. A check that covers part of an obligation leaves the rest as a rule that says what it is. Unknown, skipped, excluded or narrower coverage admits the full rule. A tool's configuration never creates an exemption. The rule that forbids weakening or bypassing a check always stays: that change is the one the check can't catch.
+Prove it from the linter configs, the hook scripts and the CI configuration, never from documentation. Whether the gate is required is a platform setting the repository may not show: take it from the project's documented setup (AGENTS.md, the CI docs) or ask the user, and say which in the report. Local git hooks don't count: they can be skipped. A check that covers part of an obligation leaves the rest as a rule that says what it is. Unknown, skipped, excluded or narrower coverage admits the full rule. A tool's configuration never creates an exemption. The rule that forbids weakening or bypassing a check always stays: that change is the one the check can't catch. When a source itself says what review does where its check doesn't reach ("a lint gap does not authorize a manual audit"), that source governs over this default: list the gap as mechanizable instead.
 
 ## Severity
 
@@ -69,7 +69,7 @@ When an Accepted RFC requires what a principle asks, write one blocker backed by
 
 ## One decision, one rule
 
-Normalize the admitted clauses into a decision inventory first: activation, required or prohibited behavior, exceptions, severity, source. Give each shared decision one canonical rule; other rules link it directly. Merge clauses that share activation and severity and answer the same review question; never merge different severities or erase a narrower scope or an exception. Draft from the decisions, not from the previous rule bodies or the source order.
+Normalize the admitted clauses into a decision inventory first: activation, required or prohibited behavior, exceptions, severity, source. Give each shared decision one canonical rule; other rules link it directly. Merge clauses that share activation and severity and answer the same review question; never merge different severities or erase a narrower scope or an exception. A clause that limits what review may report (what is not a finding) is an exception of the rule it limits, never a rule of its own. Draft from the decisions, not from the previous rule bodies or the source order.
 
 IDs: `REV-<RFC number>-<NN>` for an RFC's rules (`REV-0007-02`) and `REV-P<NN>-<NN>` for a principle's (`REV-P03-01`); the anchor is the ID in lowercase. Keep an ID only while its obligation is unchanged; never reuse one for another rule, and never keep stale wording to keep an ID.
 
@@ -84,7 +84,7 @@ The reader is a model. Spend tokens only on what changes a verdict.
 - Familiar words, no invented abbreviations. Keep units, negations, quantifiers, and whether conditions need all or any.
 - A group states its shared scope once; a rule repeats it only to refine it.
 
-Each rule pays a fixed envelope: anchor, ID, severity, source. Split a rule only for different severities, different activation, or verdicts a reviewer reports separately. A group whose sources didn't change must not grow.
+Each rule pays a fixed envelope: anchor, ID, severity, source. Split a rule only for different severities, different activation, or verdicts a reviewer reports separately. Clauses that share activation and severity and are checked together stay in one rule, even when it is long: one rule per section of a source is usual, one per sentence is too fine. Never split a rule to make it shorter. A group whose sources didn't change must not grow.
 
 ```markdown
 <a id="rev-0007-02"></a> **REV-0007-02** (blocker) Webhook: verify signature on raw body before any parse; invalid → 400, no state change. Except: provider sandbox callbacks. [1].
@@ -113,7 +113,7 @@ Placement:
 - Rules that activate together share a file; rules that activate apart live apart, even from one source.
 - A predicate names the change that activates the file (what is added or altered), judged from behavior, callers and contracts, not file names alone; reading or passing through a mechanism doesn't activate it. Shared code that reaches an area through its consumers is named. One line of about 150 characters; finer conditions go in the file's `Scope:` line, which the predicate covers exactly.
 - A predicate most changes meet is wrong: move the group to the core or narrow the trigger.
-- Merge files that would nearly always load together; a scope of one or two rules joins its nearest neighbour; delete a scope file with no rule left, and its index row.
+- Merge files that would nearly always load together; a scope of one or two rules joins a neighbour whose predicate loads with it, and stays a small file when none does (never move a group into the core to avoid a small file); delete a scope file with no rule left, and its index row.
 - A rule two scopes need lives in the core, or in one file both predicates load; never copy it. A cross-file reference links the file and the rule anchor.
 - Every file under 40,000 bytes, every line under 4,000. Split along activation, never by cutting a rule.
 
@@ -146,4 +146,4 @@ Write only `CODE_REVIEW.md` and `code-review/`.
 - **Same-pr** (default): commit the regenerated rulebook in the branch that changed its sources. If regeneration changes nothing, commit nothing new and add the trailer `Rulebook-Unchanged: <reason>` to the commit that changed the sources (or to an empty commit).
 - **Scheduled** (the project's CI runs the check with `--mode scheduled`): work on the branch `maintenance/review-rulebook`. If an open PR or MR already has that head branch, update it; else create one only when the rulebook changed. Never open a second one, never manufacture a change, and never merge: a person does.
 
-A run with an unresolved conflict or an unreadable source is not complete: say so instead of delivering.
+A run with an unresolved conflict or an unreadable source (a file of the inventory) is not complete: say so instead of delivering.
