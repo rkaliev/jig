@@ -3,7 +3,7 @@ name: finish
 description: Use only when the user explicitly asks to finish the current branch - verify, review and integrate it (merge, PR, keep or discard)
 ---
 
-If the branch still carries a task file (`docs/tasks/`), finish it as in executing-plans (Finish, steps 1–2): the plan's Post-implementation docs, then move what lasts into docs/, show the user its Follow-ups, and delete it in one commit. Rebase onto the base now if needed.
+If the branch still carries a task file (`docs/tasks/`), finish it as in executing-plans (Finish, steps 1–2): the plan's Post-implementation docs, then move what lasts into docs/ and rfc/, show the user its Follow-ups, and delete it in one commit. Rebase onto the base now if needed.
 
 Then use the verification-before-completion skill on the current branch. If any check fails, stop and report it.
 

@@ -14,7 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- **Breaking:** RFCs (`rfc/NNNN-slug.md`, with status, version and Changelog) and principles replace decision records (`docs/decisions/`). To migrate, ask the agent to "set up the review rulebook" (`review-rulebook`): it moves `docs/decisions/` and ADRs into `rfc/` as Drafts and rewrites their links. Until then the reviewer still reads `docs/decisions/`.
+- **Breaking:** RFCs (`rfc/NNNN-slug.md`, with status, version and Changelog) and principles replace decision records (`docs/decisions/`). To migrate, ask the agent to "set up the review rulebook" (`review-rulebook`): it moves `docs/decisions/` and ADRs into `rfc/` as Drafts and rewrites their links. Until then the reviewer still reads the project's records of decisions (`docs/decisions/`, `docs/adr/` or wherever it keeps them).
 - A review finding that should become a rule becomes a Draft RFC or a new version of the RFC that owns the area, in a project with `rfc/`.
 
 ## [0.3.0] - 2026-12-03

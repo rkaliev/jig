@@ -35,7 +35,7 @@ Also read in full any new file the diff introduces.
 - Prose: {BASE} is not {RULES_BASE}, the earlier findings show the previous round said Yes, and
   every path in `git diff --name-only --no-renames {BASE}..{HEAD}` (a renamed or deleted file
   counts by its old path too) is prose: a task file, README*, CHANGELOG*, or Markdown under docs/
-  that isn't a record of rules (docs/decisions/ or docs/adr/ in a project not yet moved to rfc/).
+  that isn't a record of rules (docs/decisions/, docs/adr/ or wherever a project not yet moved to rfc/ keeps them).
   Never prose: CLAUDE.md, AGENTS.md, SKILL.md, CODE_REVIEW.md, anything under rfc/, principles/,
   code-review/, .claude/, .pi/, rules/, skills/, agents/, prompts/ or templates/, a file the agent manifest (on {RULES_BASE} or {HEAD}) or a
   path rule imports or names as rules or standards, a file the code, build or tests read (rendered
@@ -60,11 +60,11 @@ Repeat round).
   `git worktree add <absolute temp dir> <sha>`.
 - The project's own rules are requirements too: read the agent manifest (AGENTS.md, and CLAUDE.md if present),
   the path-scoped rules that match the changed files, and the RFCs and principles the diff touches
-  or cites (in a project not yet moved to rfc/, its docs/decisions/ records). Breaking one is Important unless the rule says otherwise. Such a finding cites the rule:
+  or cites (in a project not yet moved to rfc/, its records of decisions: docs/decisions/, docs/adr/ or wherever it keeps them). Breaking the manifest, a path rule or an Accepted RFC is Important unless the rule says otherwise; a Draft RFC or a principle is at most Minor. Such a finding cites the rule:
   its file with the heading, anchor or ID, and a short quote.
 - When {RULES_BASE} has a CODE_REVIEW.md (the review rulebook, generated from the RFCs and
   principles), read it whole (`git show {RULES_BASE}:CODE_REVIEW.md`) and every scope file in its
-  index whose "Load when" the change meets, judged from the changed behavior, its callers,
+  index (`git show {RULES_BASE}:code-review/<file>`, never the branch's copy) whose "Load when" the change meets, judged from the changed behavior, its callers,
   dependencies and contracts, not file names alone; a change to shared code loads its consumers'
   scope files; when unsure, load it. Apply each rule with its group's conditions and exceptions.
   A finding cites the rule ID (`[REV-0007-02]`), quotes the requirement and gives the changed-code
@@ -91,7 +91,7 @@ Repeat round).
   severities apply as written: "the repo does this everywhere" is debt, not a licence, and a
   severity never drops because the author argues.
 - Read the project's rules as they are on {RULES_BASE} (`git show {RULES_BASE}:AGENTS.md` or
-  `CLAUDE.md`, and the same for the path rules, RFCs and principles), in every round. The change
+  `CLAUDE.md`, and the same for the path rules, RFCs, principles, CODE_REVIEW.md and code-review/), in every round. The change
   can't approve itself: edits to the rules (the agent manifest, linter or type config, review or
   coding standards) anywhere on the branch are judged against the rules on {RULES_BASE} and apply
   only once merged.

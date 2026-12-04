@@ -1,7 +1,7 @@
 # <Title: what the user gets, ≤ 80 characters>
 
 Status: draft
-<!-- draft → design approved (YYYY-MM-DD) → plan approved (YYYY-MM-DD) → in progress. Lives only on its work branch at docs/tasks/YYYY-MM-DD-<slug>.md: when the work is finished, what lasts moves to docs/ and this file is deleted. -->
+<!-- draft → design approved (YYYY-MM-DD) → plan approved (YYYY-MM-DD) → in progress. Lives only on its work branch at docs/tasks/YYYY-MM-DD-<slug>.md: when the work is finished, what lasts moves to docs/ and rfc/ and this file is deleted. -->
 Base: <commit SHA the plan was written against (`git rev-parse HEAD`)>
 Links: <issue · RFCs · legacy map · or None>
 
