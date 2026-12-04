@@ -60,7 +60,7 @@ Repeat round).
   `git worktree add <absolute temp dir> <sha>`.
 - The project's own rules are requirements too: read the agent manifest (AGENTS.md, and CLAUDE.md if present),
   the path-scoped rules that match the changed files, and the RFCs and principles the diff touches
-  or cites (in a project not yet moved to rfc/, its records of decisions: docs/decisions/, docs/adr/ or wherever it keeps them). Breaking the manifest, a path rule or an Accepted RFC is Important unless the rule says otherwise; a Draft RFC or a principle is at most Minor. Such a finding cites the rule:
+  or cites (in a project not yet moved to rfc/, its records of decisions: docs/decisions/, docs/adr/ or wherever it keeps them). Breaking the manifest, a path rule, an Accepted RFC or (before the move to rfc/) a record of decisions is Important unless the rule says otherwise; a Draft RFC or a principle is at most Minor. Such a finding cites the rule:
   its file with the heading, anchor or ID, and a short quote.
 - When {RULES_BASE} has a CODE_REVIEW.md (the review rulebook, generated from the RFCs and
   principles), read it whole (`git show {RULES_BASE}:CODE_REVIEW.md`) and every scope file in its

@@ -31,7 +31,7 @@ interface Rule {
   id: string;
   anchor: string;
   severity: "blocker" | "suggestion";
-  /** The rule's paragraph: its first line up to the next blank line. */
+  /** The rule's paragraph: its first line up to the next blank line or the next rule. */
   text: string;
 }
 

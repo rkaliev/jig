@@ -10,7 +10,7 @@ A project's binding standards live in versioned RFCs (`rfc/`) and its values in 
 The user's request names `setup`, `regenerate`, `check`, or nothing.
 
 - **`setup`, or nothing when the project has no `CODE_REVIEW.md`:** follow `references/setup.md`. It brings the project's existing rules into Draft RFCs, generates the first rulebook and wires the check, in one PR or MR.
-- **`regenerate`, or nothing when it exists:** follow `references/generator.md`, then run the check. Do it in the same branch whenever that branch changes `rfc/` or `principles/`, unless the project regenerates on a schedule.
+- **`regenerate`, or nothing when it exists:** follow `references/generator.md`, then run the check. Do it in the same branch whenever that branch changes `rfc/` or `principles/`.
 - **`check`:** run the check and report its lines.
 
 ## The check
@@ -21,11 +21,7 @@ The user's request names `setup`, `regenerate`, `check`, or nothing.
 node .ci/rulebook-check.mts --base origin/<base-branch>
 ```
 
-Every line it prints is a finding; it exits 1 on an error. A source change that leaves the rulebook as it was is accepted with a commit trailer `Rulebook-Unchanged: <reason>`.
-
-## Same branch or scheduled
-
-When the project's CI runs the check with `--mode scheduled`, a CI job regenerates the rulebook on a schedule in one PR or MR on `maintenance/review-rulebook` (ci-quality-gates), and a branch that changes the sources may leave the rulebook to it. Otherwise (`same-pr`, the default) the branch that changes a source regenerates the rulebook too.
+Every line it prints is a finding; it exits 1 on an error and 2 on a wrong invocation (an unknown option, a missing value, a root that is not a directory). A source change that leaves the rulebook as it was is accepted with a commit trailer `Rulebook-Unchanged: <reason>`.
 
 ## Rules that hold
 
@@ -33,4 +29,4 @@ When the project's CI runs the check with `--mode scheduled`, a CI job regenerat
 - A rule comes from an RFC or a principle, never from a review comment, AGENTS.md or a topic doc. A finding that should become a rule becomes a Draft RFC or a new version of the owning RFC first (receiving-code-review).
 - An Accepted RFC's rules block; a Draft's and a principle's are suggestions. Promote one RFC per PR, with the code fixes that make it true.
 - A PR that regenerates the rulebook carries the Rulebook report in its description (`references/generator.md`).
-- Merging, storing tokens in CI and turning on a schedule stay the user's.
+- Merging stays the user's.

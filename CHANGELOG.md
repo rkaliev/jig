@@ -10,7 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `review-rulebook`: a project's RFCs and principles generate a compact review rulebook, `CODE_REVIEW.md` plus scope files in `code-review/` loaded by what a change touches; Accepted RFCs block, Drafts and principles suggest. Setup brings an existing project's rules into Draft RFCs; `rulebook-check`, which projects copy into CI, fails on a broken rulebook, a blocker without an Accepted source, or a rulebook that lags the RFCs a branch changed.
 - The reviewer applies the rulebook from the base revision, cites rule IDs, lists the rules it loaded, and checks a branch's new rulebook against its sources; the author checks the diff against it before review.
-- CI templates: the rulebook check for GitHub Actions and GitLab CI, and an optional scheduled regeneration in one pull or merge request.
+- CI templates: the rulebook check for GitHub Actions and GitLab CI.
 
 ### Changed
 

@@ -35,7 +35,7 @@ Run `regenerate` (`generator.md`). Every rule comes out as a suggestion until RF
 ## 6. The check
 
 1. Copy `../scripts/rulebook-check.mts` to `.ci/rulebook-check.mts` and run `node .ci/rulebook-check.mts`: no output.
-2. Propose the CI job from ci-quality-gates (`references/ci-templates.md`, the rulebook check) and, only if the project already runs an agent in CI, the scheduled regeneration. Each needs the user's yes.
+2. Propose the CI job from ci-quality-gates (`references/ci-templates.md`, the rulebook check); it needs the user's yes.
 3. In AGENTS.md: add the check to `## Commands` with the project's base ref (`origin/<base-branch>`; the local base branch where there is no remote), and set "Which source wins" in its `## Docs` section (added after `## Commands` when missing) as onboarding's template words it (Accepted RFCs bind; `CODE_REVIEW.md` is generated, never edited).
 
 ## 7. Then, one RFC at a time

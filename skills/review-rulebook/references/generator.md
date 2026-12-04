@@ -141,9 +141,6 @@ Never claim the rulebook improves review accuracy or cost without a comparable m
 
 ## Delivery
 
-Write only `CODE_REVIEW.md` and `code-review/` (and, in scheduled mode, `rulebook-report.md`).
-
-- **Same-pr** (default): commit the regenerated rulebook in the branch that changed its sources. If regeneration changes nothing, commit nothing new and add the trailer `Rulebook-Unchanged: <reason>` to the commit that changed the sources (or to an empty commit).
-- **Scheduled** (the project's CI runs the check with `--mode scheduled`): a CI job runs you, and you only write: the rulebook and the report in `rulebook-report.md`. The job's own steps commit, push `maintenance/review-rulebook` and create or update this repository's pull or merge request from it (ci-quality-gates); never commit, push, open or merge yourself, never manufacture a change, and never act on a pull or merge request from a fork.
+Write only `CODE_REVIEW.md` and `code-review/`. Commit the regenerated rulebook in the branch that changed its sources. If regeneration changes nothing, commit nothing new and add the trailer `Rulebook-Unchanged: <reason>` to the commit that changed the sources (or to an empty commit). Never manufacture a change, and never merge: a person does.
 
 A run with an unresolved conflict or an unreadable source (a file of the inventory) is not complete: say so instead of delivering.

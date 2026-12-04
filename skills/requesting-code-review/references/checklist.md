@@ -35,7 +35,7 @@ These don't move with the author's arguments or with how common the pattern is i
 | SEV-21 | A verification command that runs locally but not in CI | Important |
 | SEV-22 | A metric label from an unbounded set (ids, URLs, messages); dynamic log messages instead of fields | Important |
 | SEV-23 | Docs the change made stale | Important |
-| SEV-24 | A project rule broken (agent manifest, path rule, Accepted RFC) | Important |
+| SEV-24 | A project rule broken (agent manifest, path rule, Accepted RFC, or a record of decisions in a project not yet moved to `rfc/`) | Important |
 | SEV-25 | A payment, or its status, shown optimistically before the server confirms | Critical |
 | SEV-26 | A failed optimistic update rolled back silently | Important |
 | SEV-27 | Motion on a frequent or keyboard action, ease-in on UI, scaling from 0, animated layout properties, or no reduced-motion handling (ui-motion) | Important |

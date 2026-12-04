@@ -47,7 +47,7 @@ flowchart LR
   D --> S
 ```
 
-The branch that changes an RFC regenerates the rulebook, or a scheduled CI job does it in one PR or MR when the project runs an agent in CI. `rulebook-check`, copied into the project, fails when the rulebook is broken, cites the wrong sources (a blocker without an Accepted RFC) or lags the RFCs the branch changed. Setup in an existing project brings its decision records, ADRs and written rules into Draft RFCs, so nothing blocks until the team accepts each RFC in a PR of its own, with the code fixes that make it true.
+The branch that changes an RFC regenerates the rulebook. `rulebook-check`, copied into the project, fails when the rulebook is broken, cites the wrong sources (a blocker without an Accepted RFC) or lags the RFCs the branch changed. Setup in an existing project brings its decision records, ADRs and written rules into Draft RFCs, so nothing blocks until the team accepts each RFC in a PR of its own, with the code fixes that make it true.
 
 ## Product docs
 
