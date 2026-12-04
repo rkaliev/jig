@@ -134,7 +134,7 @@ Versioned standards that code, docs and agents cite by a stable ID. An Accepted 
 - **Draft**: under discussion; changes freely; reviews treat its rules as suggestions.
 - **Accepted**: ratified and binding. Its content changes only with a `version` bump and a line in its Changelog. Replace it wholesale with a new RFC instead.
 - **Rejected**: considered and declined; kept so the question is not reopened without new facts.
-- **Superseded**: replaced by a later RFC, named in its body; kept for history.
+- **Superseded**: replaced by a later RFC or another decision, named in its body; kept for history.
 
 ## Filenames and IDs
 
