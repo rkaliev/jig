@@ -4,6 +4,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
+### Added
+
+- `review-rulebook`: a project's RFCs and principles generate a compact review rulebook, `CODE_REVIEW.md` plus scope files in `code-review/` loaded by what a change touches; Accepted RFCs block, Drafts and principles suggest. Setup brings an existing project's rules into Draft RFCs; `rulebook-check`, which projects copy into CI, fails on a broken rulebook, a blocker without an Accepted source, or a rulebook that lags the RFCs a branch changed.
+- The reviewer applies the rulebook from the base revision, cites rule IDs, lists the rules it loaded, and checks a branch's new rulebook against its sources; the author checks the diff against it before review.
+- CI templates: the rulebook check for GitHub Actions and GitLab CI, and an optional scheduled regeneration in one pull or merge request.
+
+### Changed
+
+- **Breaking:** RFCs (`rfc/NNNN-slug.md`, with status, version and Changelog) and principles replace decision records (`docs/decisions/`). To migrate, ask the agent to "set up the review rulebook" (`review-rulebook`): it moves `docs/decisions/` and ADRs into `rfc/` as Drafts and rewrites their links. Until then the reviewer still reads `docs/decisions/`.
+- A review finding that should become a rule becomes a Draft RFC or a new version of the RFC that owns the area, in a project with `rfc/`.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added
@@ -39,7 +52,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/rkaliev/jig/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/rkaliev/jig/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/rkaliev/jig/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/rkaliev/jig/compare/v0.1.0...v0.1.1

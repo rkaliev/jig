@@ -11,6 +11,8 @@
 
    Docs for users and support: ask once ("set up product docs"); from then on each task keeps them current (`product-docs`).
 
+   Review rules: ask once ("set up the review rulebook"). The agent moves the project's decision records and written rules into Draft RFCs and generates `CODE_REVIEW.md`; from then on every review applies it, and you accept RFCs one by one (`review-rulebook`).
+
    Claude Code also has `/jig:implement <task>`, `/jig:new-task <request>`, `/jig:finish` and `/jig:docs`; in other agents, ask for them by name.
 4. **Land.** The agent opens the pull request and offers to follow CI and review comments. You approve and merge.
 

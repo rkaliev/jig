@@ -28,11 +28,26 @@ flowchart TD
 
 - **Who holds what.** The skills and the AGENTS.md block guide the agent at every step. The project's hooks and CI decide whether the result is good enough; a person approves and merges.
 - **Evidence before claims.** "Done" means the project's Commands ran in this session and passed; CI on the pull request confirms it.
-- **Review.** A reviewer agent with a fresh context reads the requirements and the diff (`requesting-code-review`); an agent without subagents reviews in a separate pass. Findings are fixed test-first and re-reviewed, at most two rounds; then the user decides. In the project, AI review runs in CI and a person approves.
+- **Review.** A reviewer agent with a fresh context reads the requirements, the diff and the project's review rulebook (`requesting-code-review`); an agent without subagents reviews in a separate pass. Findings are fixed test-first and re-reviewed, at most two rounds; then the user decides. In the project, AI review runs in CI and a person approves.
 
 ## Where the checks come from
 
 At stack choice (`choosing-a-stack`), onboarding (`onboarding-existing-codebase`) and CI work (`ci-quality-gates`), the agent compares the project with `result-checks.md` and proposes what is missing, one item at a time: the Commands, one required CI gate, lint and format, rules for agent-written code, test hygiene, commit messages, secret scanning, git hooks through the stack's tool, ratchets for project risks, the task-file rule, and the agent manifest's size budget. In existing code each check starts as a ratchet so old code never blocks work.
+
+## Standards and the review rulebook
+
+A project's binding rules live in versioned RFCs (`rfc/NNNN-slug.md`: Draft, Accepted, Rejected or Superseded, with a `version` and a Changelog) and its values in `principles/` (writing-documentation). Reviews don't read that corpus: `review-rulebook` generates from it a compact rulebook, `CODE_REVIEW.md` with the rules for any change and an index of scope files in `code-review/`, each loaded only when a change activates it. An Accepted RFC's rules block; a Draft's and a principle's are suggestions. Every reviewer (the reviewer agent, the author's self-check before review, a review bot in CI) applies the rulebook of the base revision, so a branch never approves its own rule change; the new rulebook in such a branch is checked against its sources.
+
+```mermaid
+flowchart LR
+  S[rfc/ and principles/] -->|review-rulebook regenerate| C[CODE_REVIEW.md + code-review/]
+  C -->|from the base revision| RV[reviewer, author's self-check, CI review]
+  C --> K[rulebook-check in the code gate]
+  RV -->|a finding that should be a rule| D[Draft RFC]
+  D --> S
+```
+
+The branch that changes an RFC regenerates the rulebook, or a scheduled CI job does it in one PR or MR when the project runs an agent in CI. `rulebook-check`, copied into the project, fails when the rulebook is broken, cites the wrong sources (a blocker without an Accepted RFC) or lags the RFCs the branch changed. Setup in an existing project brings its decision records, ADRs and written rules into Draft RFCs, so nothing blocks until the team accepts each RFC in a PR of its own, with the code fixes that make it true.
 
 ## Product docs
 
@@ -46,7 +61,7 @@ Besides the engineering docs in `docs/`, a project can keep docs for the people 
 | Reviewer, implementer | plugin (`adapters/claude/agents`) | `.codex/agents` (copied) | extension (`agents/`) | plugin (`adapters/cursor/agents`) | OpenCode: `.opencode/agents` (copied) |
 | Process block at start | session-start bootstrap (`adapters/claude`) and the project's AGENTS.md | AGENTS.md | `GEMINI.md` | AGENTS.md | AGENTS.md |
 
-The session-start bootstrap reads `skills/using-skills/SKILL.md` and adds it to the context. It only adds that text. The plugin's other scripts run in projects, not in the session: the document builder in `publishing-documents`, and `guide-check` in `product-docs`, which a project copies into its CI as its own check.
+The session-start bootstrap reads `skills/using-skills/SKILL.md` and adds it to the context. It only adds that text. The plugin's other scripts run in projects, not in the session: the document builder in `publishing-documents`, and `guide-check` in `product-docs` and `rulebook-check` in `review-rulebook`, which a project copies into its CI as its own checks.
 
 ## Changing jig
 
