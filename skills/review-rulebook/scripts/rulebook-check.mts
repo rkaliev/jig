@@ -5,11 +5,12 @@
  *   node rulebook-check.mts [--base <ref>] [--mode same-pr|scheduled] [<project-root>]
  *
  * Prints one "<path>: <message>" line per error and "<path>: warning: <message>" per warning, sorted, with paths
- * relative to the root and "/" separators. Exits 1 when there is any error. A project with neither a rulebook nor an
+ * relative to the root and "/" separators. Exits 1 when there is any error, 2 on a wrong invocation (unknown option,
+ * missing value, a root that is not a directory). A project with neither a rulebook nor an
  * RFC has nothing to check. Node built-ins only; Node >= 22.18 (TypeScript run directly).
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 
 const CORE = "CODE_REVIEW.md";
@@ -47,17 +48,32 @@ interface Options {
   mode: "same-pr" | "scheduled";
 }
 
+const USAGE = "usage: node rulebook-check.mts [--base <ref>] [--mode same-pr|scheduled] [<project-root>]";
+
+/** A wrong invocation: refused with exit 2, so a misconfigured CI step never passes silently. */
+class UsageError extends Error {}
+
 function parseArgs(argv: string[]): Options {
   const options: Options = { root: process.cwd(), mode: "same-pr" };
+  const value = (flag: string, i: number): string => {
+    const v = argv[i];
+    if (v === undefined || v === "" || v.startsWith("--")) throw new UsageError(`${flag} needs a value`);
+    return v;
+  };
+  let root: string | undefined;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
-    if (arg === "--base") options.base = argv[++i];
+    if (arg === "--base") options.base = value(arg, ++i);
     else if (arg === "--mode") {
-      const mode = argv[++i];
-      if (mode !== "same-pr" && mode !== "scheduled") throw new Error(`--mode must be same-pr or scheduled, got ${mode}`);
+      const mode = value(arg, ++i);
+      if (mode !== "same-pr" && mode !== "scheduled") throw new UsageError(`--mode must be same-pr or scheduled, got ${mode}`);
       options.mode = mode;
-    } else options.root = resolve(arg);
+    } else if (arg.startsWith("-")) throw new UsageError(`unknown option ${arg}`);
+    else if (root !== undefined) throw new UsageError(`more than one project root: ${root}, ${arg}`);
+    else root = arg;
   }
+  if (root !== undefined) options.root = resolve(root);
+  if (!existsSync(options.root) || !statSync(options.root).isDirectory()) throw new UsageError(`${root ?? options.root} is not a directory`);
   return options;
 }
 
@@ -107,7 +123,7 @@ function rulesOf(doc: Doc): Rule[] {
     const m = RULE.exec(lines[i]!);
     if (!m) continue;
     let end = i;
-    while (end + 1 < lines.length && lines[end + 1]!.trim() !== "") end++;
+    while (end + 1 < lines.length && lines[end + 1]!.trim() !== "" && !RULE.test(lines[end + 1]!)) end++;
     rules.push({
       file: doc.path,
       anchor: m[1]!,
@@ -159,6 +175,15 @@ function checkFile(doc: Doc): Finding[] {
   doc.text.split("\n").forEach((line, i) => {
     const size = Buffer.byteLength(line);
     if (size > MAX_LINE_BYTES) findings.push({ path: doc.path, message: `line ${i + 1} is ${size} bytes (limit ${MAX_LINE_BYTES})` });
+  });
+  doc.prose.split("\n").forEach((line, i) => {
+    const named = /\*\*(REV-[A-Z0-9-]+)\*\*/.exec(line);
+    if (named && !RULE.test(line)) {
+      findings.push({
+        path: doc.path,
+        message: `line ${i + 1} names **${named[1]}** but is not a rule: expected <a id="rev-…"></a> **REV-…** (blocker|suggestion)`,
+      });
+    }
   });
   for (const rule of rulesOf(doc)) {
     if (rule.anchor !== rule.id.toLowerCase()) {
@@ -386,7 +411,7 @@ function checkFreshness(root: string, base: string, mode: Options["mode"]): Find
       message: `cannot diff ${base}...HEAD: no merge base in this clone; fetch the full history (fetch-depth: 0 on GitHub, GIT_DEPTH: 0 on GitLab)`,
     }];
   }
-  const diff = gitOutput(root, ["diff", "--name-status", "-M", `${base}...HEAD`]) ?? "";
+  const diff = gitOutput(root, ["-c", "core.quotePath=false", "diff", "--name-status", "-M", `${base}...HEAD`]) ?? "";
   const paths = diff.split("\n").filter(Boolean).flatMap((line) => line.split("\t").slice(1));
   const sources = [...new Set(paths.filter(isSourcePath))].sort();
   const rulebookChanged = paths.some(isRulebookPath);
@@ -434,7 +459,15 @@ function check(options: Options): Finding[] {
 }
 
 function main(): number {
-  const findings = check(parseArgs(process.argv.slice(2)));
+  let options: Options;
+  try {
+    options = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    if (!(error instanceof UsageError)) throw error;
+    console.error(`rulebook-check: ${error.message}\n${USAGE}`);
+    return 2;
+  }
+  const findings = check(options);
   const lines = findings
     .map((f) => (f.warning ? `${f.path}: warning: ${f.message}` : `${f.path}: ${f.message}`))
     .sort();
