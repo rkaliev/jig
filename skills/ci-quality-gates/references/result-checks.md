@@ -72,6 +72,8 @@ To turn a new lint rule on in old code, use the tool's own baseline so only new 
 
 Task files (`docs/tasks/*.md`) live only on their work branch: a CI step on pull requests into the base fails when the head still has one.
 
+With RFCs (`rfc/`) or a `CODE_REVIEW.md`, the review-rulebook check (`.ci/rulebook-check.mts`, the `rulebook` job in `ci-templates.md`) fails when the generated rulebook is broken, cites the wrong sources or lags the RFCs a branch changed.
+
 The agent manifest loads in every session, so it stays small and its imports resolve: a CI step fails when `AGENTS.md` grows past its budget (about 150 lines, onboarding-existing-codebase) or imports a Markdown file that doesn't exist (`@path.md` outside code; personal `@~/` imports are skipped). In an existing project over the budget, start from its current size and lower it as detail moves to `docs/` (§9):
 
 ````sh
