@@ -34,6 +34,7 @@ A reviewer's `Yes` covers exactly the commit it reviewed: any change after it (a
 ## Reviewer rules (they are in the prompt too)
 
 - Read-only: never modify the working tree or move HEAD.
+- With a review rulebook (`CODE_REVIEW.md`, review-rulebook), the reviewer applies it from the rules base: the core and the scope files the change activates, cited by rule ID; a `(blocker)` is Important (Critical when it is also a fixed-severity Critical), a `(suggestion)` Minor. A branch that changes the RFCs, principles or rulebook also gets its new rulebook checked against those sources.
 - Every finding gives `file:line`, the trigger conditions, the consequence, the evidence, and the fix. Missing information becomes a **Question** that says what the answer would establish.
 - A failing check is compared against the base revision before it is blamed on the change. No required check is waived silently.
 - Separate **Confirmed** (reproduced or visible in code) from **Assumptions** (worth checking, not proven).
