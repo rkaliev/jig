@@ -68,12 +68,12 @@ Every push moves the head past the commit the kit's own review covered: run requ
 
 ## Replying and resolving
 
-Every item ends fixed or answered (receiving-code-review). Write each reply to a file with your file tool (for example `.git/jig-reply.md`) and pass the file, never the text: a reply on a command line inside double quotes runs any `` `…` `` or `$(…)` in it, and replies quote reviewers' text. Where to answer, so the watcher sees it:
+Every item ends fixed or answered (receiving-code-review). Write each reply with your file tool to a temporary file outside the working tree (below: `<reply file>`; never committed) and pass the file, never the text: a reply on a command line inside double quotes runs any `` `…` `` or `$(…)` in it, and replies quote reviewers' text. Where to answer, so the watcher sees it:
 
 - **A thread** (inline finding): reply in the thread. With `threads: reviewer` don't resolve it; the reviewer does, or answers again. With `threads: agent`, resolve the threads you fixed and leave declined ones open. Never reply again to a thread whose last message is yours.
-  - GitHub: `gh api graphql -f query='mutation($id: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $id, body: $body}) { comment { url } } }' -f id=<open[].id> -F body=@.git/jig-reply.md`; resolve with `resolveReviewThread(input: {threadId: $id})`.
-  - GitLab: `glab api -X POST projects/<url-encoded path>/merge_requests/<iid>/discussions/<open[].id>/notes -F body=@.git/jig-reply.md`; resolve with `glab api -X PUT "projects/<url-encoded path>/merge_requests/<iid>/discussions/<open[].id>?resolved=true"`.
-- **A review body or a top-level comment**: one top-level reply that links the item's `url` (its `#…` part is how the watcher knows it is answered) and numbers its points in order. GitHub: `gh pr comment <n> --body-file .git/jig-reply.md`; GitLab: `glab api -X POST projects/<url-encoded path>/merge_requests/<iid>/notes -F body=@.git/jig-reply.md`.
+  - GitHub: `gh api graphql -f query='mutation($id: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $id, body: $body}) { comment { url } } }' -f id=<open[].id> -F body=@<reply file>`; resolve with `resolveReviewThread(input: {threadId: $id})`.
+  - GitLab: `glab api -X POST projects/<url-encoded path>/merge_requests/<iid>/discussions/<open[].id>/notes -F body=@<reply file>`; resolve with `glab api -X PUT "projects/<url-encoded path>/merge_requests/<iid>/discussions/<open[].id>?resolved=true"`.
+- **A review body or a top-level comment**: one top-level reply that links the item's `url` (its `#…` part is how the watcher knows it is answered) and numbers its points in order. GitHub: `gh pr comment <n> --body-file <reply file>`; GitLab: `glab api -X POST projects/<url-encoded path>/merge_requests/<iid>/notes -F body=@<reply file>`.
 
 ## The external reviewer's contract
 
