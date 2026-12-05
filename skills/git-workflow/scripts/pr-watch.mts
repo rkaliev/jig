@@ -245,3 +245,22 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
   }
   return { stdout: "", stderr: "", code: 0 };
 }
+
+/** A login as both platforms and both GitHub APIs spell it: no `[bot]` suffix, lower case. */
+export const login = (name: string): string => name.replace(/\[bot\]$/i, "").toLowerCase();
+
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The review items still waiting for the agent: an unresolved thread whose last comment is not the viewer's, and a
+ * review body or top-level comment by someone else that no later comment of the viewer links (by its URL fragment).
+ */
+export function openItems(s: Snapshot): Item[] {
+  const viewer = login(s.viewer);
+  return s.items.filter((i) => {
+    if (i.kind === "thread") return !i.resolved && login(i.lastAuthor) !== viewer;
+    if (login(i.author) === viewer) return false;
+    const link = new RegExp(`#${escapeRegExp(i.anchor)}(?![\\w-])`);
+    return !s.viewerComments.some((c) => Date.parse(c.at) > Date.parse(i.at) && link.test(c.body));
+  });
+}
