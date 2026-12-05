@@ -16,7 +16,7 @@
    Claude Code also has `/jig:implement <task>`, `/jig:new-task <request>`, `/jig:finish` and `/jig:docs`; in other agents, ask for them by name.
 4. **Land.** The agent opens the pull request and offers to follow CI and review comments. You approve and merge.
 
-   An external reviewer (a review bot or an AI review job): declare it once in AGENTS.md under `## Review`, with your yes. The agent then follows CI and the reviewer after each push until the reviewer approves the current head, fixing and replying on the way (`git-workflow`). It needs `gh` or `glab` logged in on your machine.
+   An external reviewer (a review bot or an AI review job): declare it once in AGENTS.md under `## Review`, with your yes. When you ask it to follow the PR, the agent then follows CI and the reviewer after each push until the reviewer approves the current head, fixing and replying on the way (`git-workflow`). It needs `gh` or `glab` logged in on your machine.
 
 ## When something goes wrong
 
