@@ -45,7 +45,8 @@ Push the work branch and open the PR yourself at that point (step 3); merging, k
 ## After a push
 
 When the user wants CI followed:
-- Watch it with `gh pr checks --watch` (GitHub) or `glab ci status --live` (GitLab), in the background if your agent supports it. Never a polling loop. Read new feedback with the same CLI: every thread, review body and top-level comment.
+- **The project's AGENTS.md has a `## Review` section** (an external reviewer): follow the PR/MR with `scripts/pr-watch.mts` and handle each event it gives as `references/pr-watch.md` says: fix and push, or reply; run it again with the event's ack; stop at `approved`, `blocked`, `merged` or `closed` and report. The rules below still hold.
+- **Otherwise** watch CI with `gh pr checks --watch` (GitHub) or `glab ci status --live` (GitLab), in the background if your agent supports it. Never a polling loop. Read new feedback with the same CLI: every thread, review body and top-level comment.
 - Every required check counts, not only the ones you ran locally; an empty or partial list on the current head is no result yet.
 - A failing check gets a root cause first (systematic-debugging), then a fix, commit and push. At most two attempts per check; then stop and ask. Each fix pushed to an open PR moves its head past the reviewed commit: run requesting-code-review on the new head before you call the PR ready.
 - Review feedback goes through receiving-code-review; don't keep pushing around it.

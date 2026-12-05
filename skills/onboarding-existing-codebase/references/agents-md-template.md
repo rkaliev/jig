@@ -54,6 +54,12 @@ Run exactly these; they mirror CI.
 - Ask first: <migrations, public API changes, payment/fiscal flows, release config, …>
 - Never: <touch `<path>`, run against production, read `.env`, …>
 
+## Review
+<!-- Only when the project has an external reviewer (a review bot or an AI review job), confirmed by the user; otherwise delete this section. Format and meaning: git-workflow's references/pr-watch.md. -->
+- reviewer: <the reviewer's login>
+- check: <its CI job or status name, if it sets one>
+- threads: <reviewer | agent>
+
 ## Definition of done
 1. Each criterion of the task is verified as test-standard says ("Criteria and levels"): by a test, or by a manual check only where automation is impossible, with the reason in the task file and the user's agreement. Say which, and how.
 2. `<test command>` and `<typecheck command>` ran in this session and passed.
