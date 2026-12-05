@@ -538,3 +538,176 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
     },
   };
 }
+
+const GL_PAGES = 5;
+const GL_PER_PAGE = 100;
+
+function glStatus(status: string, allowFailure: boolean): Check["status"] {
+  if (status === "success") return "success";
+  if (status === "skipped") return "skipped";
+  if (status === "failed") return allowFailure ? "skipped" : "failed";
+  if (status === "canceled" || status === "canceling") return "failed";
+  if (status === "manual") return allowFailure ? "skipped" : "pending";
+  return "pending"; // created, waiting_for_resource, preparing, pending, running, scheduled, waiting_for_callback
+}
+
+const CONFLICT_UNKNOWN = new Set(["checking", "unchecked", "preparing", "approvals_syncing"]);
+
+/** Reads a GitLab merge request (by IID, or the open one of `branch`) into a snapshot. GET requests only. */
+export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefined, branch: string): Promise<ReadResult> {
+  const project = `projects/${encodeURIComponent(remote.path)}`;
+  const get = (path: string) => readJson(exec, "glab", ["api", "--hostname", remote.host, path]);
+  const problems: string[] = [];
+  /** Every page of a list, up to GL_PAGES; a full last page is recorded as a partial read. */
+  const list = async (path: string, what: string): Promise<{ json: any[] } | { failure: ReadResult }> => {
+    const all: any[] = [];
+    for (let page = 1; page <= GL_PAGES; page++) {
+      const r = await get(`${path}${path.includes("?") ? "&" : "?"}per_page=${GL_PER_PAGE}&page=${page}`);
+      if ("failure" in r) return r;
+      if (!Array.isArray(r.json)) return { failure: transient(`${what}: unexpected response`) };
+      all.push(...r.json);
+      if (r.json.length < GL_PER_PAGE) return { json: all };
+    }
+    problems.push(`${what}: more than ${GL_PAGES * GL_PER_PAGE}`);
+    return { json: all };
+  };
+  const optional = async (path: string): Promise<{ json: any } | { absent: true } | { failure: ReadResult }> => {
+    const r = await get(path);
+    if ("failure" in r && "failure" in r.failure && r.failure.failure.kind === "not-found") return { absent: true };
+    return r;
+  };
+
+  const user = await get("user");
+  if ("failure" in user) return user.failure;
+  const viewer = user.json?.username;
+  if (typeof viewer !== "string") return transient("user: unexpected response");
+
+  let iid = mr;
+  if (iid === undefined) {
+    const r = await get(`${project}/merge_requests?source_branch=${encodeURIComponent(branch)}&state=opened&per_page=1`);
+    if ("failure" in r) return r.failure;
+    iid = Array.isArray(r.json) ? r.json[0]?.iid : undefined;
+    if (typeof iid !== "number") return notFound(`no open merge request for branch ${branch}`);
+  }
+  const base = `${project}/merge_requests/${iid}`;
+  const m = await get(base);
+  if ("failure" in m) return m.failure;
+  const head = m.json?.sha;
+  if (typeof head !== "string" || typeof m.json?.web_url !== "string") return transient("merge request: unexpected response");
+  const url: string = m.json.web_url;
+
+  const versions = await list(`${base}/versions`, "versions");
+  if ("failure" in versions) return versions.failure;
+  const discussions = await list(`${base}/discussions`, "discussions");
+  if ("failure" in discussions) return discussions.failure;
+  const approvals = await optional(`${base}/approvals`);
+  if ("failure" in approvals) return approvals.failure;
+  const reviewers = await optional(`${base}/reviewers`);
+  if ("failure" in reviewers) return reviewers.failure;
+
+  // Items, the viewer's comments, and when each user last approved (from the system notes).
+  const items: Item[] = [];
+  const viewerComments: { body: string; at: string }[] = [];
+  const approvedAt = new Map<string, string>();
+  for (const d of discussions.json) {
+    const notes: any[] = (d.notes ?? []).filter((n: any) => n.system !== true);
+    for (const n of d.notes ?? []) {
+      if (n.system === true && /^approved this merge request/.test(n.body ?? "")) {
+        const who = login(n.author?.username ?? "ghost");
+        const prev = approvedAt.get(who);
+        if (prev === undefined || Date.parse(n.created_at) > Date.parse(prev)) approvedAt.set(who, n.created_at);
+      }
+    }
+    if (notes.length === 0) continue;
+    for (const n of notes) if (login(n.author?.username ?? "ghost") === login(viewer)) viewerComments.push({ body: n.body ?? "", at: n.created_at });
+    const first = notes[0];
+    const last = notes[notes.length - 1];
+    const author: string = first.author?.username ?? "ghost";
+    const noteUrl = `${url}#note_${first.id}`;
+    if (d.individual_note === true) {
+      if (login(author) === login(viewer)) continue;
+      items.push({ id: String(d.id), kind: "comment", author, url: noteUrl, resolved: false, lastAuthor: author, lastId: `${first.id}:${first.updated_at ?? first.created_at}`, at: first.created_at, anchor: `note_${first.id}`, excerpt: excerpt(first.body ?? "") });
+      continue;
+    }
+    const resolvable = notes.filter((n) => n.resolvable === true);
+    const it: Item = {
+      id: String(d.id),
+      kind: "thread",
+      author,
+      url: noteUrl,
+      resolved: resolvable.length > 0 && resolvable.every((n) => n.resolved === true),
+      lastAuthor: last.author?.username ?? "ghost",
+      lastId: String(last.id),
+      at: first.created_at,
+      anchor: `note_${first.id}`,
+      excerpt: excerpt(first.body ?? ""),
+    };
+    const pos = first.position;
+    if (typeof pos?.new_path === "string" || typeof pos?.old_path === "string") it.path = pos.new_path ?? pos.old_path;
+    const line = pos?.new_line ?? pos?.old_line;
+    if (typeof line === "number") it.line = line;
+    items.push(it);
+  }
+
+  // An approval carries no commit: it counts for the version that was newest when it was given.
+  const byTime = [...versions.json].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const commitAt = (at: string | undefined): string | null => {
+    if (at === undefined) return null;
+    return byTime.find((v) => Date.parse(v.created_at) <= Date.parse(at))?.head_commit_sha ?? null;
+  };
+  const verdicts: Verdict[] = [];
+  if ("json" in approvals) {
+    for (const a of approvals.json?.approved_by ?? []) {
+      const who: string = a.user?.username ?? "ghost";
+      verdicts.push({ author: who, kind: "approved", commit: commitAt(approvedAt.get(login(who))) });
+    }
+  }
+  if ("json" in reviewers && Array.isArray(reviewers.json)) {
+    for (const r of reviewers.json) {
+      if (r.state === "requested_changes") verdicts.push({ author: r.user?.username ?? "ghost", kind: "changes_requested", commit: null });
+    }
+  }
+
+  // Checks: the jobs and bridges of the head's pipeline, then commit statuses no job already reports.
+  const checks: Check[] = [];
+  const pipeline = m.json.head_pipeline;
+  if (pipeline !== null && pipeline !== undefined && pipeline.sha === head) {
+    for (const kind of ["jobs", "bridges"]) {
+      const r = await list(`${project}/pipelines/${pipeline.id}/${kind}`, kind);
+      if ("failure" in r) return r.failure;
+      for (const j of r.json) checks.push({ name: j.name, status: glStatus(j.status, j.allow_failure === true) });
+    }
+  }
+  const statuses = await list(`${project}/repository/commits/${head}/statuses`, "statuses");
+  if ("failure" in statuses) return statuses.failure;
+  for (const st of statuses.json) {
+    if (checks.some((c) => c.name === st.name)) continue;
+    checks.push({ name: st.name, status: glStatus(st.status, st.allow_failure === true) });
+  }
+
+  const status: string | undefined = m.json.detailed_merge_status;
+  const conflict =
+    status === undefined ? (typeof m.json.has_conflicts === "boolean" ? m.json.has_conflicts : null)
+    : status === "conflict" ? true
+    : CONFLICT_UNKNOWN.has(status) ? null
+    : false;
+
+  return {
+    snapshot: {
+      platform: "gitlab",
+      number: m.json.iid,
+      url,
+      state: m.json.state === "merged" ? "merged" : m.json.state === "closed" ? "closed" : "open",
+      head,
+      author: m.json.author?.username ?? "ghost",
+      viewer,
+      conflict,
+      checks,
+      items,
+      viewerComments,
+      verdicts,
+      verdictSignals: { approval: "json" in approvals, changesRequested: "json" in reviewers },
+      problems,
+    },
+  };
+}
