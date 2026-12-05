@@ -14,6 +14,7 @@
 import { execFile } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -59,9 +60,12 @@ export function readReviewConfig(agentsMd: string): { config: ReviewConfig | nul
   const lines = agentsMd.split(/\r?\n/);
   const start = lines.findIndex((l) => /^## Review\s*$/.test(l));
   if (start === -1) return { config: null, error: null };
+  const end = lines.findIndex((l, i) => i > start && /^## /.test(l));
+  const section = lines.slice(start + 1, end === -1 ? undefined : end);
+  // A section without `reviewer` or `check` holds people's notes, not the watcher's settings.
+  if (!section.some((l) => /^- (?:reviewer|check)\b/.test(l))) return { config: null, error: null };
   const values = new Map<string, string>();
-  for (const line of lines.slice(start + 1)) {
-    if (/^## /.test(line)) break;
+  for (const line of section) {
     if (!line.startsWith("- ")) continue;
     const item = line.slice(2).trim();
     const m = /^([a-z-]+):\s*(.*)$/.exec(item);
@@ -254,28 +258,38 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
   if (error !== null) return { stdout: "", stderr: `pr-watch: AGENTS.md ${error}\n`, code: 2 };
   const emit = (event: WatchEvent) => ({ stdout: `${JSON.stringify(event)}\n`, stderr: "", code: 0 });
   if (config === null) return emit(makeEvent("blocked", "not-configured", "not-configured", options.ack, null));
-  const exec = deps.exec ?? realExec(options.repoDir);
+  const exec = deps.exec ?? realExec();
+  const git = (...args: string[]) => exec("git", ["-C", options.repoDir, ...args]);
   const notFound = (why: string) => emit(makeEvent("blocked", `not-found\n${why}`, `not-found: ${why}`, options.ack, null));
-  const origin = await exec("git", ["remote", "get-url", "origin"]);
+  const origin = await git("remote", "get-url", "origin");
   if (!origin.ok) return notFound(`no origin remote (${origin.error})`);
   const url = origin.stdout.trim();
   const remote = parseRemote(url);
   if (remote === null) return notFound("origin is not a GitHub or GitLab URL");
   // An ssh remote may name a Host alias from ~/.ssh/config (several accounts on one host): ask ssh for the real host.
-  if (config.host !== undefined) remote.host = config.host;
-  else if (/^(?:ssh:\/\/|[\w.-]+@[^:/\s]+:)/.test(url)) {
+  if (url.startsWith("ssh://") || !/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) {
     const resolved = await exec("ssh", ["-G", remote.host]);
     const real = resolved.ok ? /^hostname\s+(\S+)$/m.exec(resolved.stdout)?.[1] : undefined;
     if (real !== undefined) remote.host = real.toLowerCase();
   }
+  // `host` sends the user's token to that host: only within origin's own domain.
+  if (config.host !== undefined) {
+    const domain = (h: string) => h.replace(/:\d+$/, "").split(".").slice(-2).join(".");
+    if (domain(config.host) !== domain(remote.host)) {
+      return { stdout: "", stderr: `pr-watch: AGENTS.md ## Review: host "${config.host}" is not in the domain of origin's host "${remote.host}"\n`, code: 2 };
+    }
+    remote.host = config.host;
+  }
   let branch = "";
   if (options.pr === undefined) {
-    const b = await exec("git", ["branch", "--show-current"]);
+    const b = await git("branch", "--show-current");
     branch = b.ok ? b.stdout.trim() : "";
     if (branch === "") return notFound("no current branch; pass --pr");
   }
-  const common = await exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  const common = await git("rev-parse", "--path-format=absolute", "--git-common-dir");
   if (!common.ok) return notFound(`not a git repository (${common.error})`);
+  // The commit the agent pushed: a read that still shows an older head is not judged.
+  const tracked = branch === "" ? undefined : await git("rev-parse", "--verify", "--quiet", `refs/remotes/origin/${branch}`);
   const opts: WatchOpts = {
     config,
     remote,
@@ -287,6 +301,7 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
     quietMs: options.quietS * 1000,
   };
   if (options.pr !== undefined) opts.pr = options.pr;
+  if (tracked?.ok === true && /^[0-9a-f]{40,64}$/.test(tracked.stdout.trim())) opts.expectedHead = tracked.stdout.trim();
   const event = await watch(opts, {
     exec,
     sleep: deps.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms))),
@@ -420,9 +435,10 @@ export type ReadResult = { snapshot: Snapshot } | { failure: { kind: FailureKind
 
 /** The host and project path of a git remote URL (scp-like, ssh:// or https://), or null when it is not one. */
 export function parseRemote(url: string): Remote | null {
-  const scp = /^[\w.-]+@([^:/\s]+):([^\s]+)$/.exec(url);
   const full = /^(?:ssh|https?|git):\/\/(?:[^@/\s]+@)?([^:/\s]+)(?::\d+)?\/([^\s]+)$/.exec(url);
-  const m = scp ?? full;
+  // scp-like `[user@]host:path`: a one-letter host or a path from "/" is a Windows or local path, not a remote.
+  const scp = /^(?:[\w.-]+@)?([^:/\s]{2,}):(?!\/)([^\s]+)$/.exec(url);
+  const m = /^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? full : scp;
   if (m === null) return null;
   const path = m[2]!.replace(/\/+$/, "").replace(/\.git$/, "").replace(/^\/+/, "");
   if (!/^[^/]+(\/[^/]+)+$/.test(path)) return null;
@@ -456,7 +472,7 @@ async function readJson(exec: Exec, cmd: string, args: string[]): Promise<{ json
 }
 
 const GH_LOOKUP = `query($owner: String!, $name: String!, $branch: String!) {
-  repository(owner: $owner, name: $name) { pullRequests(headRefName: $branch, states: OPEN, first: 1) { nodes { number } } }
+  repository(owner: $owner, name: $name) { pullRequests(headRefName: $branch, states: OPEN, first: 20) { nodes { number isCrossRepository } } }
 }`;
 
 const GH_PR = `query($owner: String!, $name: String!, $number: Int!) {
@@ -517,7 +533,8 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
   if (number === undefined) {
     const r = await readJson(exec, "gh", [...base, "-f", `query=${GH_LOOKUP}`, ...strings({ owner: owner!, name, branch })]);
     if ("failure" in r) return r.failure;
-    number = r.json?.data?.repository?.pullRequests?.nodes?.[0]?.number;
+    const nodes: any[] = r.json?.data?.repository?.pullRequests?.nodes ?? [];
+    number = nodes.find((n) => n?.isCrossRepository !== true)?.number;
     if (typeof number !== "number") return notFound(`no open pull request for branch ${branch}`);
   }
   const r = await readJson(exec, "gh", [...base, "-f", `query=${GH_PR}`, ...strings({ owner: owner!, name }), "-F", `number=${number}`]);
@@ -575,7 +592,9 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
     else items.push({ id: c.id, kind: "comment", author, url: c.url, resolved: false, lastAuthor: author, lastId: `${c.id}:${c.lastEditedAt ?? c.createdAt}`, at: c.createdAt, anchor: fragment(c.url), excerpt: excerpt(body) });
   }
 
-  const contexts = p.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts;
+  const lastCommit = p.commits?.nodes?.[0]?.commit;
+  if (lastCommit !== undefined && lastCommit.oid !== p.headRefOid) return transient("the commit list lags the head");
+  const contexts = lastCommit?.statusCheckRollup?.contexts;
   if (contexts?.pageInfo?.hasNextPage) problems.push("checks: more than 100");
   const checks = ((contexts?.nodes ?? []) as unknown[]).map(ghCheck).filter((c): c is Check => c !== null);
 
@@ -613,64 +632,12 @@ function glStatus(status: string, allowFailure: boolean): Check["status"] {
 
 const CONFLICT_UNKNOWN = new Set(["checking", "unchecked", "preparing", "approvals_syncing"]);
 
-/** Reads a GitLab merge request (by IID, or the open one of `branch`) into a snapshot. GET requests only. */
-export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefined, branch: string): Promise<ReadResult> {
-  const project = `projects/${encodeURIComponent(remote.path)}`;
-  const get = (path: string) => readJson(exec, "glab", ["api", "--hostname", remote.host, path]);
-  const problems: string[] = [];
-  /** Every page of a list, up to GL_PAGES; a full last page is recorded as a partial read. */
-  const list = async (path: string, what: string): Promise<{ json: any[] } | { failure: ReadResult }> => {
-    const all: any[] = [];
-    for (let page = 1; page <= GL_PAGES; page++) {
-      const r = await get(`${path}${path.includes("?") ? "&" : "?"}per_page=${GL_PER_PAGE}&page=${page}`);
-      if ("failure" in r) return r;
-      if (!Array.isArray(r.json)) return { failure: transient(`${what}: unexpected response`) };
-      all.push(...r.json);
-      if (r.json.length < GL_PER_PAGE) return { json: all };
-    }
-    problems.push(`${what}: more than ${GL_PAGES * GL_PER_PAGE}`);
-    return { json: all };
-  };
-  const optional = async (path: string): Promise<{ json: any } | { absent: true } | { failure: ReadResult }> => {
-    const r = await get(path);
-    if ("failure" in r && "failure" in r.failure && r.failure.failure.kind === "not-found") return { absent: true };
-    return r;
-  };
-
-  const user = await get("user");
-  if ("failure" in user) return user.failure;
-  const viewer = user.json?.username;
-  if (typeof viewer !== "string") return transient("user: unexpected response");
-
-  let iid = mr;
-  if (iid === undefined) {
-    const r = await get(`${project}/merge_requests?source_branch=${encodeURIComponent(branch)}&state=opened&per_page=1`);
-    if ("failure" in r) return r.failure;
-    iid = Array.isArray(r.json) ? r.json[0]?.iid : undefined;
-    if (typeof iid !== "number") return notFound(`no open merge request for branch ${branch}`);
-  }
-  const base = `${project}/merge_requests/${iid}`;
-  const m = await get(base);
-  if ("failure" in m) return m.failure;
-  const head = m.json?.sha;
-  if (typeof head !== "string" || typeof m.json?.web_url !== "string") return transient("merge request: unexpected response");
-  const url: string = m.json.web_url;
-
-  const versions = await list(`${base}/versions`, "versions");
-  if ("failure" in versions) return versions.failure;
-  const discussions = await list(`${base}/discussions`, "discussions");
-  if ("failure" in discussions) return discussions.failure;
-  const approvals = await optional(`${base}/approvals`);
-  if ("failure" in approvals) return approvals.failure;
-  const reviewers = await optional(`${base}/reviewers`);
-  if ("failure" in reviewers) return reviewers.failure;
-
-  // Items, the viewer's comments, and when each user last approved (from the system notes).
+/** Review items, the viewer's own comments, and when each user last approved, from an MR's discussions. */
+export function glItems(discussions: any[], url: string, viewer: string) {
   const items: Item[] = [];
   const viewerComments: { body: string; at: string }[] = [];
   const approvedAt = new Map<string, string>();
-  for (const d of discussions.json) {
-    const notes: any[] = (d.notes ?? []).filter((n: any) => n.system !== true);
+  for (const d of discussions) {
     for (const n of d.notes ?? []) {
       if (n.system === true && /^approved this merge request/.test(n.body ?? "")) {
         const who = login(n.author?.username ?? "ghost");
@@ -678,6 +645,7 @@ export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefi
         if (prev === undefined || Date.parse(n.created_at) > Date.parse(prev)) approvedAt.set(who, n.created_at);
       }
     }
+    const notes: any[] = (d.notes ?? []).filter((n: any) => n.system !== true);
     if (notes.length === 0) continue;
     for (const n of notes) if (login(n.author?.username ?? "ghost") === login(viewer)) viewerComments.push({ body: n.body ?? "", at: n.created_at });
     const first = notes[0];
@@ -708,55 +676,115 @@ export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefi
     if (typeof line === "number") it.line = line;
     items.push(it);
   }
+  return { items, viewerComments, approvedAt };
+}
 
-  // An approval carries no commit: it counts for the version that was newest when it was given.
-  const byTime = [...versions.json].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-  const commitAt = (at: string | undefined): string | null => {
-    if (at === undefined) return null;
-    return byTime.find((v) => Date.parse(v.created_at) <= Date.parse(at))?.head_commit_sha ?? null;
-  };
+/** Verdicts: an approval counts for the MR version that was newest when it was given; requested changes carry no commit. */
+export function glVerdicts(approvedBy: any[] | null, reviewers: any[] | null, versions: any[], approvedAt: Map<string, string>): Verdict[] {
+  const byTime = [...versions].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const commitAt = (at: string | undefined): string | null =>
+    at === undefined ? null : (byTime.find((v) => Date.parse(v.created_at) <= Date.parse(at))?.head_commit_sha ?? null);
   const verdicts: Verdict[] = [];
-  if ("json" in approvals) {
-    for (const a of approvals.json?.approved_by ?? []) {
-      const who: string = a.user?.username ?? "ghost";
-      verdicts.push({ author: who, kind: "approved", commit: commitAt(approvedAt.get(login(who))) });
-    }
+  for (const a of approvedBy ?? []) {
+    const who: string = a.user?.username ?? "ghost";
+    verdicts.push({ author: who, kind: "approved", commit: commitAt(approvedAt.get(login(who))) });
   }
-  if ("json" in reviewers && Array.isArray(reviewers.json)) {
-    for (const r of reviewers.json) {
-      if (r.state === "requested_changes") verdicts.push({ author: r.user?.username ?? "ghost", kind: "changes_requested", commit: null });
-    }
+  for (const r of reviewers ?? []) {
+    if (r.state === "requested_changes") verdicts.push({ author: r.user?.username ?? "ghost", kind: "changes_requested", commit: null });
   }
+  return verdicts;
+}
 
-  // Checks: the jobs and bridges of the head's pipeline, then commit statuses no job already reports.
-  const checks: Check[] = [];
-  const jobIds = new Set<unknown>();
+/**
+ * Whether an MR conflicts: null while GitLab still computes it. `detailed_merge_status` names only the first failing
+ * check, so `has_conflicts` and the older `broken_status` count too.
+ */
+export function glConflict(mr: any): boolean | null {
+  const status: string | undefined = mr.detailed_merge_status;
+  if (status !== undefined && CONFLICT_UNKNOWN.has(status)) return null;
+  if (status === "conflict" || status === "broken_status" || mr.has_conflicts === true) return true;
+  return status === undefined && typeof mr.has_conflicts !== "boolean" ? null : false;
+}
+
+/** Maps the head pipeline's jobs and bridges, then every commit status that is not a job's own (same id). */
+export function glChecks(jobs: any[], statuses: any[]): Check[] {
+  const jobIds = new Set(jobs.map((j) => j.id));
+  return [
+    ...jobs.map((j) => ({ name: j.name, status: glStatus(j.status, j.allow_failure === true) })),
+    ...statuses.filter((st) => !jobIds.has(st.id)).map((st) => ({ name: st.name, status: glStatus(st.status, st.allow_failure === true) })),
+  ];
+}
+
+/** Reads a GitLab merge request (by IID, or the open one of `branch` in this project) into a snapshot. GET requests only. */
+export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefined, branch: string): Promise<ReadResult> {
+  const project = `projects/${encodeURIComponent(remote.path)}`;
+  const get = (path: string) => readJson(exec, "glab", ["api", "--hostname", remote.host, path]);
+  const problems: string[] = [];
+  /** Every page of a list, up to GL_PAGES; a full last page is recorded as a partial read. */
+  const list = async (path: string, what: string): Promise<{ json: any[] } | { failure: ReadResult }> => {
+    const all: any[] = [];
+    for (let page = 1; page <= GL_PAGES; page++) {
+      const r = await get(`${path}${path.includes("?") ? "&" : "?"}per_page=${GL_PER_PAGE}&page=${page}`);
+      if ("failure" in r) return r;
+      if (!Array.isArray(r.json)) return { failure: transient(`${what}: unexpected response`) };
+      all.push(...r.json);
+      if (r.json.length < GL_PER_PAGE) return { json: all };
+    }
+    problems.push(`${what}: more than ${GL_PAGES * GL_PER_PAGE}`);
+    return { json: all };
+  };
+  /** A list API this GitLab may not have, or not let the user read: null then. */
+  const optional = async (path: string): Promise<{ json: any } | { failure: ReadResult }> => {
+    const r = await get(path);
+    if ("failure" in r && "failure" in r.failure && r.failure.failure.kind === "not-found") return { json: null };
+    return r;
+  };
+
+  const user = await get("user");
+  if ("failure" in user) return user.failure;
+  const viewer = user.json?.username;
+  if (typeof viewer !== "string") return transient("user: unexpected response");
+
+  let iid = mr;
+  if (iid === undefined) {
+    const r = await get(`${project}/merge_requests?source_branch=${encodeURIComponent(branch)}&state=opened&per_page=20`);
+    if ("failure" in r) return r.failure;
+    // A fork's MR may use the same branch name: only an MR from this project counts.
+    const own = Array.isArray(r.json) ? r.json.find((x: any) => x?.source_project_id === undefined || x.source_project_id === x.project_id) : undefined;
+    iid = own?.iid;
+    if (typeof iid !== "number") return notFound(`no open merge request for branch ${branch}`);
+  }
+  const base = `${project}/merge_requests/${iid}`;
+  const m = await get(base);
+  if ("failure" in m) return m.failure;
+  const head = m.json?.sha;
+  if (typeof head !== "string" || typeof m.json?.web_url !== "string") return transient("merge request: unexpected response");
+  const url: string = m.json.web_url;
+
+  const versions = await list(`${base}/versions`, "versions");
+  if ("failure" in versions) return versions.failure;
+  const discussions = await list(`${base}/discussions`, "discussions");
+  if ("failure" in discussions) return discussions.failure;
+  const approvals = await optional(`${base}/approvals`);
+  if ("failure" in approvals) return approvals.failure;
+  const reviewers = await optional(`${base}/reviewers`);
+  if ("failure" in reviewers) return reviewers.failure;
+
+  const jobs: any[] = [];
   const pipeline = m.json.head_pipeline;
   if (pipeline !== null && pipeline !== undefined && pipeline.sha === head) {
     for (const kind of ["jobs", "bridges"]) {
       const r = await list(`${project}/pipelines/${pipeline.id}/${kind}`, kind);
       if ("failure" in r) return r.failure;
-      for (const j of r.json) {
-        jobIds.add(j.id);
-        checks.push({ name: j.name, status: glStatus(j.status, j.allow_failure === true) });
-      }
+      jobs.push(...r.json);
     }
   }
   const statuses = await list(`${project}/repository/commits/${head}/statuses`, "statuses");
   if ("failure" in statuses) return statuses.failure;
-  // A job reports itself as a commit status with its own id: skip those, keep every other status, even one named like a job.
-  for (const st of statuses.json) {
-    if (jobIds.has(st.id)) continue;
-    checks.push({ name: st.name, status: glStatus(st.status, st.allow_failure === true) });
-  }
 
-  const status: string | undefined = m.json.detailed_merge_status;
-  const conflict =
-    status === undefined ? (typeof m.json.has_conflicts === "boolean" ? m.json.has_conflicts : null)
-    : status === "conflict" ? true
-    : CONFLICT_UNKNOWN.has(status) ? null
-    : false;
-
+  const { items, viewerComments, approvedAt } = glItems(discussions.json, url, viewer);
+  const approvedBy = approvals.json === null ? null : (approvals.json?.approved_by ?? []);
+  const reviewerList = Array.isArray(reviewers.json) ? reviewers.json : null;
   return {
     snapshot: {
       platform: "gitlab",
@@ -766,12 +794,12 @@ export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefi
       head,
       author: m.json.author?.username ?? "ghost",
       viewer,
-      conflict,
-      checks,
+      conflict: glConflict(m.json),
+      checks: glChecks(jobs, statuses.json),
       items,
       viewerComments,
-      verdicts,
-      verdictSignals: { approval: "json" in approvals, changesRequested: "json" in reviewers },
+      verdicts: glVerdicts(approvedBy, reviewerList, versions.json, approvedAt),
+      verdictSignals: { approval: approvals.json !== null, changesRequested: reviewers.json !== null },
       problems,
     },
   };
@@ -797,7 +825,8 @@ export function loadState(file: string): WatchState {
   try {
     const raw = JSON.parse(readFileSync(file, "utf8"));
     if (!Array.isArray(raw?.acked) || !raw.acked.every((a: unknown) => typeof a === "string")) return EMPTY_STATE();
-    const pending = raw.pending !== null && typeof raw.pending?.eventId === "string" && typeof raw.pending?.event === "string" ? (raw.pending as WatchEvent) : null;
+    const p = raw.pending;
+    const pending = p?.schemaVersion === 1 && typeof p.eventId === "string" && typeof p.event === "string" && !TERMINAL.has(p.event) ? (p as WatchEvent) : null;
     return {
       acked: raw.acked.slice(-ACK_MAX),
       pending,
@@ -830,8 +859,12 @@ export function classifyFailure(err: { code?: unknown }, stderr: string): Failur
   return "transient";
 }
 
-/** The real `exec`: `execFile` with an argument array (no shell), in `cwd`, never prompting. */
-export function realExec(cwd: string): Exec {
+/**
+ * The real `exec`: `execFile` with an argument array (no shell), never prompting. It runs from the home folder, never
+ * from the repository: Windows looks for a program in the working folder before PATH, and a repository can hold one.
+ */
+export function realExec(): Exec {
+  const cwd = homedir();
   return (cmd, args) =>
     new Promise((done) => {
       execFile(
@@ -859,6 +892,8 @@ export interface WatchOpts {
   timeoutMs: number;
   intervalMs: number;
   quietMs: number;
+  /** The commit the agent pushed; a read that shows another head is not judged yet. */
+  expectedHead?: string;
 }
 export interface WatchDeps {
   exec: Exec;
@@ -870,11 +905,14 @@ export interface WatchDeps {
 /** Waits after the 1st and 2nd transient error in a row; the 3rd ends the watch. */
 const BACKOFF_MS = [30_000, 60_000];
 
-/** True when the PR/MR would be approved but for the reviewer's verdict. */
+/** True when the PR/MR would be approved but for the reviewer's verdict: none given, none against it. */
 function onlyVerdictMissing(s: Snapshot, c: ReviewConfig): boolean {
   const others = s.checks.filter((ch) => ch.name !== c.check);
+  const named = s.checks.filter((ch) => ch.name === c.check);
   return (
     s.state === "open" &&
+    !named.some((ch) => ch.status === "failed") &&
+    !standingVerdicts(s).some((v) => v.kind === "changes_requested") &&
     others.length > 0 &&
     others.every((ch) => ch.status === "success" || ch.status === "skipped") &&
     openItems(s).length === 0 &&
@@ -925,10 +963,22 @@ export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEven
         state = loadState(file);
         state.acked = [...new Set([...state.acked, ...opts.acked])].slice(-ACK_MAX);
         if (state.pending !== null && state.acked.includes(state.pending.eventId)) state.pending = null;
-        if (state.pending !== null) {
+        // A finished PR/MR says so; an event pending from before is stale then.
+        if (state.pending !== null && s.state === "open") {
           save();
           return state.pending;
         }
+        state.pending = null;
+      }
+      if (opts.expectedHead !== undefined && s.head !== opts.expectedHead && s.state === "open") {
+        // The platform hasn't caught up with the push yet: nothing here is about the agent's commit.
+        save();
+        if (deps.cancelled()) return blocked("cancelled");
+        const left = opts.timeoutMs - (deps.now() - started);
+        if (left <= 0) return blocked("deadline");
+        await deps.sleep(Math.min(wait, left));
+        if (deps.now() - started >= opts.timeoutMs) return blocked("deadline");
+        continue;
       }
       if (state.head !== s.head || state.headSeenAt === null) {
         state.head = s.head;
