@@ -349,3 +349,192 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
   const verdict = byLogin ? `approved by ${c.reviewer} on ${short(s.head)}` : `check ${c.check} passed on ${short(s.head)}`;
   return event("approved", s.head, verdict, [], verdict);
 }
+
+export type FailureKind = "cli-missing" | "auth" | "not-found" | "transient";
+export type ExecResult = { ok: true; stdout: string } | { ok: false; kind: FailureKind; error: string };
+/** Runs a command with an argument array (never a shell). */
+export type Exec = (cmd: string, args: string[]) => Promise<ExecResult>;
+export interface Remote {
+  host: string;
+  path: string;
+}
+export type ReadResult = { snapshot: Snapshot } | { failure: { kind: FailureKind; error: string } };
+
+/** The host and project path of a git remote URL (scp-like, ssh:// or https://), or null when it is not one. */
+export function parseRemote(url: string): Remote | null {
+  const scp = /^[\w.-]+@([^:/\s]+):([^\s]+)$/.exec(url);
+  const full = /^(?:ssh|https?|git):\/\/(?:[^@/\s]+@)?([^:/\s]+)(?::\d+)?\/([^\s]+)$/.exec(url);
+  const m = scp ?? full;
+  if (m === null) return null;
+  const path = m[2]!.replace(/\/+$/, "").replace(/\.git$/, "").replace(/^\/+/, "");
+  if (!/^[^/]+(\/[^/]+)+$/.test(path)) return null;
+  return { host: m[1]!.toLowerCase(), path };
+}
+
+export function detectPlatform(host: string, override?: Platform): Platform {
+  return override ?? (host === "github.com" ? "github" : "gitlab");
+}
+
+const EXCERPT_MAX = 300;
+const excerpt = (body: string): string => {
+  const flat = body.replace(/\s+/g, " ").trim();
+  return flat.length <= EXCERPT_MAX ? flat : `${flat.slice(0, EXCERPT_MAX - 1)}…`;
+};
+const fragment = (url: string): string => url.slice(url.indexOf("#") + 1);
+const transient = (error: string): ReadResult => ({ failure: { kind: "transient", error } });
+const notFound = (error: string): ReadResult => ({ failure: { kind: "not-found", error } });
+
+/** Runs a read and parses its JSON; a failure or unparsable output becomes a ReadResult failure. */
+async function readJson(exec: Exec, cmd: string, args: string[]): Promise<{ json: any } | { failure: ReadResult }> {
+  const r = await exec(cmd, args);
+  if (!r.ok) return { failure: { failure: { kind: r.kind, error: r.error } } };
+  try {
+    return { json: JSON.parse(r.stdout) };
+  } catch {
+    return { failure: transient(`${cmd}: output is not JSON`) };
+  }
+}
+
+const GH_LOOKUP = `query($owner: String!, $name: String!, $branch: String!) {
+  repository(owner: $owner, name: $name) { pullRequests(headRefName: $branch, states: OPEN, first: 1) { nodes { number } } }
+}`;
+
+const GH_PR = `query($owner: String!, $name: String!, $number: Int!) {
+  viewer { login }
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      number url state headRefOid mergeable author { login }
+      reviewThreads(first: 100) {
+        pageInfo { hasNextPage }
+        nodes {
+          id isResolved path line
+          opening: comments(first: 1) { nodes { id url author { login } body createdAt } }
+          latest: comments(last: 1) { nodes { id author { login } } }
+        }
+      }
+      reviews(last: 100) {
+        pageInfo { hasPreviousPage }
+        nodes { id url state body author { login } commit { oid } submittedAt lastEditedAt }
+      }
+      comments(last: 100) {
+        pageInfo { hasPreviousPage }
+        nodes { id url body author { login } createdAt lastEditedAt }
+      }
+      commits(last: 1) {
+        nodes { commit { oid statusCheckRollup { contexts(first: 100) {
+          pageInfo { hasNextPage }
+          nodes { __typename ... on CheckRun { name status conclusion } ... on StatusContext { context state } }
+        } } } }
+      }
+    }
+  }
+}`;
+
+const ghLogin = (author: { login?: string } | null | undefined): string => author?.login ?? "ghost";
+
+function ghCheck(node: any): Check | null {
+  if (node?.__typename === "CheckRun") {
+    if (node.status !== "COMPLETED") return { name: node.name, status: "pending" };
+    const c = node.conclusion;
+    const status = c === "SUCCESS" || c === "NEUTRAL" ? "success" : c === "SKIPPED" ? "skipped" : "failed";
+    return { name: node.name, status };
+  }
+  if (node?.__typename === "StatusContext") {
+    const st = node.state;
+    const status = st === "SUCCESS" ? "success" : st === "PENDING" || st === "EXPECTED" ? "pending" : "failed";
+    return { name: node.context, status };
+  }
+  return null;
+}
+
+/** Reads a GitHub pull request (by number, or the open one of `branch`) into a snapshot. Read-only GraphQL. */
+export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefined, branch: string): Promise<ReadResult> {
+  const [owner, ...rest] = remote.path.split("/");
+  const name = rest.join("/");
+  const base = ["api", "graphql", ...(remote.host === "github.com" ? [] : ["--hostname", remote.host])];
+  const strings = (vars: Record<string, string>) => Object.entries(vars).flatMap(([k, v]) => ["-f", `${k}=${v}`]);
+  let number = pr;
+  if (number === undefined) {
+    const r = await readJson(exec, "gh", [...base, "-f", `query=${GH_LOOKUP}`, ...strings({ owner: owner!, name, branch })]);
+    if ("failure" in r) return r.failure;
+    number = r.json?.data?.repository?.pullRequests?.nodes?.[0]?.number;
+    if (typeof number !== "number") return notFound(`no open pull request for branch ${branch}`);
+  }
+  const r = await readJson(exec, "gh", [...base, "-f", `query=${GH_PR}`, ...strings({ owner: owner!, name }), "-F", `number=${number}`]);
+  if ("failure" in r) return r.failure;
+  const data = r.json?.data;
+  const p = data?.repository?.pullRequest;
+  if (p === null) return notFound(`pull request ${number} not found`);
+  if (typeof p?.headRefOid !== "string" || typeof data?.viewer?.login !== "string") return transient("unexpected GraphQL response");
+  const viewer: string = data.viewer.login;
+  const problems: string[] = [];
+  const items: Item[] = [];
+  const viewerComments: { body: string; at: string }[] = [];
+  const verdicts: Verdict[] = [];
+
+  if (p.reviewThreads?.pageInfo?.hasNextPage) problems.push("review threads: more than 100");
+  for (const t of p.reviewThreads?.nodes ?? []) {
+    const first = t.opening?.nodes?.[0];
+    const last = t.latest?.nodes?.[0] ?? first;
+    if (first === undefined) continue;
+    const it: Item = {
+      id: t.id,
+      kind: "thread",
+      author: ghLogin(first.author),
+      url: first.url,
+      resolved: t.isResolved === true,
+      lastAuthor: ghLogin(last.author),
+      lastId: last.id,
+      at: first.createdAt,
+      anchor: fragment(first.url),
+      excerpt: excerpt(first.body ?? ""),
+    };
+    if (typeof t.path === "string") it.path = t.path;
+    if (typeof t.line === "number") it.line = t.line;
+    items.push(it);
+  }
+
+  if (p.reviews?.pageInfo?.hasPreviousPage) problems.push("reviews: more than 100");
+  for (const rv of p.reviews?.nodes ?? []) {
+    if (rv.state === "PENDING" || rv.state === "DISMISSED") continue;
+    const author = ghLogin(rv.author);
+    if (rv.state === "APPROVED" || rv.state === "CHANGES_REQUESTED") {
+      verdicts.push({ author, kind: rv.state === "APPROVED" ? "approved" : "changes_requested", commit: rv.commit?.oid ?? null });
+    }
+    const body = (rv.body ?? "").trim();
+    if (body === "") continue;
+    if (login(author) === login(viewer)) viewerComments.push({ body, at: rv.submittedAt });
+    else items.push({ id: rv.id, kind: "review", author, url: rv.url, resolved: false, lastAuthor: author, lastId: `${rv.id}:${rv.lastEditedAt ?? rv.submittedAt}`, at: rv.submittedAt, anchor: fragment(rv.url), excerpt: excerpt(body) });
+  }
+
+  if (p.comments?.pageInfo?.hasPreviousPage) problems.push("comments: more than 100");
+  for (const c of p.comments?.nodes ?? []) {
+    const author = ghLogin(c.author);
+    const body = c.body ?? "";
+    if (login(author) === login(viewer)) viewerComments.push({ body, at: c.createdAt });
+    else items.push({ id: c.id, kind: "comment", author, url: c.url, resolved: false, lastAuthor: author, lastId: `${c.id}:${c.lastEditedAt ?? c.createdAt}`, at: c.createdAt, anchor: fragment(c.url), excerpt: excerpt(body) });
+  }
+
+  const contexts = p.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts;
+  if (contexts?.pageInfo?.hasNextPage) problems.push("checks: more than 100");
+  const checks = ((contexts?.nodes ?? []) as unknown[]).map(ghCheck).filter((c): c is Check => c !== null);
+
+  return {
+    snapshot: {
+      platform: "github",
+      number: p.number,
+      url: p.url,
+      state: p.state === "MERGED" ? "merged" : p.state === "CLOSED" ? "closed" : "open",
+      head: p.headRefOid,
+      author: ghLogin(p.author),
+      viewer,
+      conflict: p.mergeable === "CONFLICTING" ? true : p.mergeable === "MERGEABLE" ? false : null,
+      checks,
+      items,
+      viewerComments,
+      verdicts,
+      verdictSignals: { approval: true, changesRequested: true },
+      problems,
+    },
+  };
+}
