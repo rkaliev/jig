@@ -251,8 +251,15 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
   const notFound = (why: string) => emit(makeEvent("blocked", `not-found\n${why}`, `not-found: ${why}`, options.ack, null));
   const origin = await exec("git", ["remote", "get-url", "origin"]);
   if (!origin.ok) return notFound(`no origin remote (${origin.error})`);
-  const remote = parseRemote(origin.stdout.trim());
+  const url = origin.stdout.trim();
+  const remote = parseRemote(url);
   if (remote === null) return notFound("origin is not a GitHub or GitLab URL");
+  // An ssh remote may name a Host alias from ~/.ssh/config (several accounts on one host): ask ssh for the real host.
+  if (/^(?:ssh:\/\/|[\w.-]+@[^:/\s]+:)/.test(url)) {
+    const resolved = await exec("ssh", ["-G", remote.host]);
+    const real = resolved.ok ? /^hostname\s+(\S+)$/m.exec(resolved.stdout)?.[1] : undefined;
+    if (real !== undefined) remote.host = real.toLowerCase();
+  }
   let branch = "";
   if (options.pr === undefined) {
     const b = await exec("git", ["branch", "--show-current"]);
@@ -404,6 +411,8 @@ export function parseRemote(url: string): Remote | null {
   if (m === null) return null;
   const path = m[2]!.replace(/\/+$/, "").replace(/\.git$/, "").replace(/^\/+/, "");
   if (!/^[^/]+(\/[^/]+)+$/.test(path)) return null;
+  // A host never starts with "-": it is passed to ssh and the CLIs as an argument.
+  if (!/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(m[1]!)) return null;
   return { host: m[1]!.toLowerCase(), path };
 }
 
