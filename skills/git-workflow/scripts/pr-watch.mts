@@ -14,7 +14,7 @@
 import { execFile } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { detectPlatform, login, parseRemote, readGitHub, readGitLab } from "./pr-watch-readers.mts";
 import type { Check, Exec, ExecResult, FailureKind, Item, Platform, Remote, Snapshot, Verdict } from "./pr-watch-readers.mts";
@@ -219,7 +219,7 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
   const configError = (where: string, error: string) => ({ stdout: "", stderr: `pr-watch: AGENTS.md ${error} (${where})\n`, code: 2 });
 
   // The approval rules come from the base branch, so a branch never sets the rules it is judged by.
-  let treeMd = "";
+  let treeMd = ""; // the branch's AGENTS.md: from HEAD when git can read it, else the file
   try {
     treeMd = readFileSync(join(options.repoDir, "AGENTS.md"), "utf8");
   } catch {
@@ -232,8 +232,11 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
     if (tree.config === null) return emit(makeEvent("blocked", "not-configured", "not-configured", options.ack, null), noKeysWarning(treeMd));
     return notFound("can't read AGENTS.md of the base branch: set origin/HEAD with `git remote set-head origin --auto`");
   }
-  const shown = await git("show", `${base}:AGENTS.md`);
-  const baseMd = shown.ok ? shown.stdout : "";
+  const read = await agentsAt(git, base);
+  if ("error" in read) return notFound(`can't read AGENTS.md on ${base}: ${read.error}`);
+  const baseMd = read.text;
+  const onBranch = await agentsAt(git, "HEAD");
+  if ("text" in onBranch) treeMd = onBranch.text;
   const { config, error } = readReviewConfig(baseMd);
   if (error !== null) return configError(base, error);
   const changed = reviewSection(treeMd) !== reviewSection(baseMd) ? `## Review on this branch differs from ${base}; the watcher follows ${base}'s until it is merged` : undefined;
@@ -296,10 +299,33 @@ async function baseRef(git: (...args: string[]) => Promise<ExecResult>): Promise
   return undefined;
 }
 
-/** The `## Review` section's text, to tell whether a branch changed it. */
+/** The `## Review` section's text, to tell whether a branch changed it; line endings don't count. */
 function reviewSection(md: string): string {
-  const m = /^## Review[ \t]*\r?\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(md);
+  const m = /^## Review[ \t]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(md.replace(/\r\n/g, "\n"));
   return m === null ? "" : m[1]!.trim();
+}
+
+/**
+ * AGENTS.md as committed on `rev`, from the repository root: "" when it isn't there. A symlink (`AGENTS.md -> CLAUDE.md`)
+ * is followed once, and only to a file inside the repository. A read that fails is an error, never "not there".
+ */
+async function agentsAt(git: (...args: string[]) => Promise<ExecResult>, rev: string): Promise<{ text: string } | { error: string }> {
+  const entry = await git("ls-tree", rev, "--", "AGENTS.md");
+  if (!entry.ok) return { error: entry.error };
+  const m = /^(\d+) blob [0-9a-f]+\t/.exec(entry.stdout);
+  if (m === null) return { text: "" };
+  let path = "AGENTS.md";
+  if (m[1] === "120000") {
+    const link = await git("show", `${rev}:AGENTS.md`);
+    if (!link.ok) return { error: link.error };
+    const target = posix.normalize(link.stdout.trim());
+    if (target.startsWith("/") || target.startsWith("..") || target === "." || target.includes(":")) {
+      return { error: `AGENTS.md links outside the repository (${target})` };
+    }
+    path = target;
+  }
+  const shown = await git("show", `${rev}:${path}`);
+  return shown.ok ? { text: shown.stdout } : { error: shown.error };
 }
 
 function noKeysWarning(md: string): string | undefined {
@@ -361,8 +387,15 @@ export function reviewerCheckStatus(s: Snapshot, c: ReviewConfig): Check["status
   if (named.length === 0) return undefined;
   if (named.some((ch) => ch.status === "failed" || ch.allowedFailure === true)) return "failed";
   if (named.some((ch) => ch.status === "pending")) return "pending";
-  const trusted = c.reviewer === undefined ? named : named.filter((ch) => ch.source !== undefined && login(ch.source) === login(c.reviewer!));
-  return trusted.some((ch) => ch.status === "success") ? "success" : "skipped";
+  if (c.reviewer !== undefined) {
+    const own = named.filter((ch) => ch.source !== undefined && login(ch.source) === login(c.reviewer!));
+    return own.some((ch) => ch.status === "success") ? "success" : "skipped";
+  }
+  // Without a login, a pass counts over a skipped run only when one source set them all (a re-run, not another job).
+  const passed = named.some((ch) => ch.status === "success");
+  if (!named.some((ch) => ch.status === "skipped")) return passed ? "success" : "skipped";
+  const sources = new Set(named.map((ch) => ch.source));
+  return passed && sources.size === 1 && !sources.has(undefined) ? "success" : "skipped";
 }
 
 /** Each author's latest verdict, the viewer's left out: what still stands. Readers list verdicts oldest first. */
@@ -527,8 +560,6 @@ export interface WatchOpts {
   timeoutMs: number;
   intervalMs: number;
   quietMs: number;
-  /** The commit the agent pushed; a read that shows another head is not judged yet. */
-  expectedHead?: string;
   /** The current branch and the commit this clone last pushed to it: binds a PR/MR whose source is that branch. */
   pushed?: { branch: string; head: string };
 }
@@ -609,7 +640,7 @@ export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEven
         state.pending = null;
       }
       // The commit the agent pushed: until the PR/MR shows it, nothing read is about the agent's commit.
-      const expected = opts.expectedHead ?? (opts.pushed !== undefined && s.branch === opts.pushed.branch ? opts.pushed.head : undefined);
+      const expected = opts.pushed !== undefined && s.branch === opts.pushed.branch ? opts.pushed.head : undefined;
       if (expected !== undefined && s.head !== expected && s.state === "open") {
         mismatchSince ??= deps.now();
         // Longer than the quiet period is no lag: the head moved without this clone (Update branch, a bot, another machine).

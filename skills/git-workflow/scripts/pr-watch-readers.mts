@@ -350,15 +350,18 @@ export function glConflict(mr: any): boolean | null {
 
 /**
  * Maps the head pipeline's jobs and bridges, then the commit statuses: never a job's own (same id), and, except for the
- * reviewer's check where every entry counts, none named like a head job (another pipeline's stale job on the same sha).
+ * reviewer's check where every entry counts, no other pipeline's job named like a head job (stale on the same sha). A
+ * status that isn't a job (its URL isn't one) always counts, whatever its name.
  */
+const isJobUrl = (url: unknown): boolean => typeof url === "string" && /\/-\/jobs\/\d+(?:[/?#]|$)/.test(url);
+
 export function glChecks(jobs: any[], statuses: any[], reviewerCheck?: string): Check[] {
   const jobIds = new Set(jobs.map((j) => j.id));
   const jobNames = new Set(jobs.map((j) => j.name));
   return [
     ...jobs.map((j) => glCheck(j.name, j.status, j.allow_failure === true)),
     ...statuses
-      .filter((st) => !jobIds.has(st.id) && (st.name === reviewerCheck || !jobNames.has(st.name)))
+      .filter((st) => !jobIds.has(st.id) && (st.name === reviewerCheck || !jobNames.has(st.name) || !isJobUrl(st.target_url)))
       .map((st) => glCheck(st.name, st.status, st.allow_failure === true, st.author?.username)),
   ];
 }
