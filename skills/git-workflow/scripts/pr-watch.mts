@@ -11,9 +11,11 @@
  * event (a project without `## Review` gets `blocked` with reason `not-configured`), 2 on a wrong invocation or a
  * malformed `## Review`. Node built-ins only; Node >= 22.18 (TypeScript run directly).
  */
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { execFile } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export type Platform = "github" | "gitlab";
 export type EventName =
@@ -221,6 +223,10 @@ export function makeEvent(
 
 export interface RunDeps {
   cwd: string;
+  exec?: Exec;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+  cancelled?: () => boolean;
 }
 
 export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: string; stderr: string; code: number }> {
@@ -239,11 +245,41 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
   }
   const { config, error } = readReviewConfig(agentsMd);
   if (error !== null) return { stdout: "", stderr: `pr-watch: AGENTS.md ${error}\n`, code: 2 };
-  if (config === null) {
-    const event = makeEvent("blocked", "not-configured", "not-configured", options.ack, null);
-    return { stdout: `${JSON.stringify(event)}\n`, stderr: "", code: 0 };
+  const emit = (event: WatchEvent) => ({ stdout: `${JSON.stringify(event)}\n`, stderr: "", code: 0 });
+  if (config === null) return emit(makeEvent("blocked", "not-configured", "not-configured", options.ack, null));
+  const exec = deps.exec ?? realExec(options.repoDir);
+  const notFound = (why: string) => emit(makeEvent("blocked", `not-found\n${why}`, `not-found: ${why}`, options.ack, null));
+  const origin = await exec("git", ["remote", "get-url", "origin"]);
+  if (!origin.ok) return notFound(`no origin remote (${origin.error})`);
+  const remote = parseRemote(origin.stdout.trim());
+  if (remote === null) return notFound("origin is not a GitHub or GitLab URL");
+  let branch = "";
+  if (options.pr === undefined) {
+    const b = await exec("git", ["branch", "--show-current"]);
+    branch = b.ok ? b.stdout.trim() : "";
+    if (branch === "") return notFound("no current branch; pass --pr");
   }
-  return { stdout: "", stderr: "", code: 0 };
+  const common = await exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  if (!common.ok) return notFound(`not a git repository (${common.error})`);
+  const opts: WatchOpts = {
+    config,
+    remote,
+    platform: detectPlatform(remote.host, config.platform),
+    branch,
+    acked: options.ack,
+    timeoutMs: options.timeoutS * 1000,
+    intervalMs: options.intervalS * 1000,
+    quietMs: options.quietS * 1000,
+  };
+  if (options.pr !== undefined) opts.pr = options.pr;
+  const event = await watch(opts, {
+    exec,
+    sleep: deps.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms))),
+    now: deps.now ?? Date.now,
+    stateDir: join(common.stdout.trim(), "jig", "pr-watch"),
+    cancelled: deps.cancelled ?? (() => false),
+  });
+  return emit(event);
 }
 
 /** A login as both platforms and both GitHub APIs spell it: no `[bot]` suffix, lower case. */
@@ -711,3 +747,217 @@ export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefi
     },
   };
 }
+
+export interface WatchState {
+  acked: string[];
+  pending: WatchEvent | null;
+  head: string | null;
+  headSeenAt: number | null;
+}
+
+/** Where a PR/MR's watch state lives: one file per host, project and number. */
+export function stateFile(dir: string, remote: Remote, n: number): string {
+  const safe = (text: string) => text.replace(/[^A-Za-z0-9.-]/g, "_");
+  return join(dir, `${safe(remote.host)}__${safe(remote.path)}__${n}.json`);
+}
+
+const EMPTY_STATE = (): WatchState => ({ acked: [], pending: null, head: null, headSeenAt: null });
+
+/** Loads a state file; a missing, unreadable or malformed one is an empty state. */
+export function loadState(file: string): WatchState {
+  try {
+    const raw = JSON.parse(readFileSync(file, "utf8"));
+    if (!Array.isArray(raw?.acked) || !raw.acked.every((a: unknown) => typeof a === "string")) return EMPTY_STATE();
+    const pending = raw.pending !== null && typeof raw.pending?.eventId === "string" && typeof raw.pending?.event === "string" ? (raw.pending as WatchEvent) : null;
+    return {
+      acked: raw.acked.slice(-ACK_MAX),
+      pending,
+      head: typeof raw.head === "string" ? raw.head : null,
+      headSeenAt: typeof raw.headSeenAt === "number" ? raw.headSeenAt : null,
+    };
+  } catch {
+    return EMPTY_STATE();
+  }
+}
+
+/** Writes a state file 0600 through a fresh temporary name and a rename, so it is never half written. */
+export function saveState(file: string, state: WatchState): void {
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  const tmp = `${file}.${randomBytes(6).toString("hex")}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify({ ...state, acked: state.acked.slice(-ACK_MAX) })}\n`, { flag: "wx", mode: 0o600 });
+  renameSync(tmp, file);
+}
+
+const TOKENS = /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,})/g;
+export function redact(text: string): string {
+  return text.replace(TOKENS, "[redacted]");
+}
+
+/** What a failed `gh`, `glab` or `git` call means for the watch. */
+export function classifyFailure(err: { code?: unknown }, stderr: string): FailureKind {
+  if (err.code === "ENOENT") return "cli-missing";
+  if (/HTTP 401|\b401 Unauthorized|not logged in|auth login|authentication required/i.test(stderr)) return "auth";
+  if (/HTTP 40[34]|\b40[34] (?:Not Found|Forbidden)|Could not resolve to a|not found/i.test(stderr)) return "not-found";
+  return "transient";
+}
+
+/** The real `exec`: `execFile` with an argument array (no shell), in `cwd`, never prompting. */
+export function realExec(cwd: string): Exec {
+  return (cmd, args) =>
+    new Promise((done) => {
+      execFile(
+        cmd,
+        args,
+        { cwd, maxBuffer: 32 * 1024 * 1024, timeout: 120_000, env: { ...process.env, GH_PROMPT_DISABLED: "1", NO_COLOR: "1" } },
+        (error, stdout, stderr) => {
+          if (error === null) return done({ ok: true, stdout: String(stdout) });
+          const text = String(stderr || (error as Error).message);
+          const kind = classifyFailure(error as { code?: unknown }, text);
+          const line = redact(text.split("\n").find((l) => l.trim() !== "") ?? `${cmd} failed`).slice(0, 200);
+          done({ ok: false, kind, error: kind === "cli-missing" ? `${cmd} not found` : line });
+        },
+      );
+    });
+}
+
+export interface WatchOpts {
+  config: ReviewConfig;
+  remote: Remote;
+  platform: Platform;
+  pr?: number;
+  branch: string;
+  acked: string[];
+  timeoutMs: number;
+  intervalMs: number;
+  quietMs: number;
+}
+export interface WatchDeps {
+  exec: Exec;
+  sleep: (ms: number) => Promise<void>;
+  now: () => number;
+  stateDir: string;
+  cancelled: () => boolean;
+}
+/** Waits after the 1st and 2nd transient error in a row; the 3rd ends the watch. */
+const BACKOFF_MS = [30_000, 60_000];
+
+/** True when the PR/MR would be approved but for the reviewer's verdict. */
+function onlyVerdictMissing(s: Snapshot, c: ReviewConfig): boolean {
+  const others = s.checks.filter((ch) => ch.name !== c.check);
+  return (
+    s.state === "open" &&
+    others.length > 0 &&
+    others.every((ch) => ch.status === "success" || ch.status === "skipped") &&
+    openItems(s).length === 0 &&
+    s.conflict === false &&
+    s.problems.length === 0
+  );
+}
+
+/**
+ * Reads the PR/MR every `intervalMs` until `decide` gives an event, and returns it. cli-missing, auth and not-found end
+ * the watch at once; other errors are retried after 30 s and 60 s, the third in a row ends it. A non-terminal event
+ * stays pending in the state file until a later run is given its id with `acked`, and a run that finds one pending
+ * returns it again at once. Only reads.
+ */
+export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEvent> {
+  const started = deps.now();
+  let errors = 0;
+  let number = opts.pr;
+  let file: string | null = null;
+  let state = EMPTY_STATE();
+  let last: Snapshot | null = null;
+  const save = () => {
+    if (file !== null) saveState(file, state);
+  };
+  const blocked = (reason: string) => {
+    save();
+    return makeEvent("blocked", `${reason}\n${last?.head ?? ""}`, redact(reason), state.acked, last);
+  };
+  const read = (n: number | undefined) =>
+    opts.platform === "github" ? readGitHub(deps.exec, opts.remote, n, opts.branch) : readGitLab(deps.exec, opts.remote, n, opts.branch);
+
+  for (;;) {
+    let wait = opts.intervalMs;
+    const r = await read(number);
+    if ("failure" in r) {
+      const { kind, error } = r.failure;
+      if (kind !== "transient") return blocked(`${kind}: ${error}`);
+      errors++;
+      if (errors >= BACKOFF_MS.length + 1) return blocked(`transient: ${error}`);
+      wait = BACKOFF_MS[errors - 1]!;
+    } else {
+      errors = 0;
+      const s = r.snapshot;
+      last = s;
+      if (file === null) {
+        number = s.number;
+        file = stateFile(deps.stateDir, opts.remote, s.number);
+        state = loadState(file);
+        state.acked = [...new Set([...state.acked, ...opts.acked])].slice(-ACK_MAX);
+        if (state.pending !== null && state.acked.includes(state.pending.eventId)) state.pending = null;
+        if (state.pending !== null) {
+          save();
+          return state.pending;
+        }
+      }
+      if (state.head !== s.head || state.headSeenAt === null) {
+        state.head = s.head;
+        state.headSeenAt = deps.now();
+      }
+      const e = decide(s, opts.config, { acked: state.acked, headSeenAt: state.headSeenAt, now: deps.now(), quietMs: opts.quietMs });
+      if (e !== null) {
+        state.pending = TERMINAL.has(e.event) ? null : e;
+        save();
+        return e;
+      }
+      save();
+    }
+    if (deps.cancelled()) return blocked("cancelled");
+    const timeout = () => blocked(last !== null && onlyVerdictMissing(last, opts.config) ? "no-review" : "deadline");
+    const left = opts.timeoutMs - (deps.now() - started);
+    if (left <= 0) return timeout();
+    await deps.sleep(Math.min(wait, left));
+    if (deps.cancelled()) return blocked("cancelled");
+    if (deps.now() - started >= opts.timeoutMs) return timeout();
+  }
+}
+
+/** SIGINT and SIGTERM end the current wait; the loop then saves its state and reports `blocked cancelled`. */
+async function main(): Promise<void> {
+  let cancelled = false;
+  let wake: (() => void) | null = null;
+  const onSignal = () => {
+    cancelled = true;
+    wake?.();
+  };
+  process.on("SIGINT", onSignal);
+  process.on("SIGTERM", onSignal);
+  const sleep = (ms: number) =>
+    new Promise<void>((done) => {
+      const timer = setTimeout(() => {
+        wake = null;
+        done();
+      }, ms);
+      wake = () => {
+        clearTimeout(timer);
+        wake = null;
+        done();
+      };
+    });
+  const out = await run(process.argv.slice(2), { cwd: process.cwd(), sleep, cancelled: () => cancelled });
+  process.stdout.write(out.stdout);
+  process.stderr.write(out.stderr);
+  process.exitCode = out.code;
+  process.off("SIGINT", onSignal);
+  process.off("SIGTERM", onSignal);
+}
+
+const invokedDirectly = (() => {
+  try {
+    return realpathSync(process.argv[1] ?? "") === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+if (invokedDirectly) await main();
