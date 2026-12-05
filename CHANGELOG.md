@@ -65,7 +65,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/rkaliev/jig/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/rkaliev/jig/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/rkaliev/jig/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/rkaliev/jig/compare/v0.1.1...v0.2.0
