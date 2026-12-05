@@ -264,3 +264,88 @@ export function openItems(s: Snapshot): Item[] {
     return !s.viewerComments.some((c) => Date.parse(c.at) > Date.parse(i.at) && link.test(c.body));
   });
 }
+
+export interface DecideContext {
+  acked: string[];
+  headSeenAt: number;
+  now: number;
+  quietMs: number;
+}
+
+const TERMINAL = new Set<EventName>(["merged", "closed", "approved", "blocked"]);
+const short = (sha: string): string => sha.slice(0, 7);
+
+/** Each author's latest verdict, the viewer's left out: what still stands. Readers list verdicts oldest first. */
+function standingVerdicts(s: Snapshot): Verdict[] {
+  const latest = new Map<string, Verdict>();
+  for (const v of s.verdicts) if (login(v.author) !== login(s.viewer)) latest.set(login(v.author), v);
+  return [...latest.values()];
+}
+
+/**
+ * The event a snapshot calls for, or null to keep waiting. Candidates in order: merged or closed, conflict, failed
+ * checks (the reviewer's check excluded), changes requested (a standing verdict on the head or without a commit, or
+ * the reviewer's check failed), open review items; the first whose id is not acked wins, a terminal one always does.
+ * Nothing else is settled before the head was seen for `quietMs`. Then: `blocked` for acked feedback still open once
+ * the checks finished, for no checks, for a missing required check, for a partial read or for a project whose reviewer
+ * has no signal the watcher can read; `approved` when every check passed, nothing is open or standing against the PR,
+ * and the reviewer approved this head or its check passed on it.
+ */
+export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchEvent | null {
+  const { acked } = ctx;
+  const open = openItems(s);
+  const reviewerCheck = c.check === undefined ? undefined : s.checks.find((ch) => ch.name === c.check);
+  const others = s.checks.filter((ch) => ch.name !== c.check);
+  const failed = others.filter((ch) => ch.status === "failed").map((ch) => ch.name);
+  const standing = standingVerdicts(s);
+  const changes = standing.filter((v) => v.kind === "changes_requested");
+  const changesNow = changes.filter((v) => v.commit === s.head || v.commit === null);
+  const event = (name: EventName, about: string, reason: string, items: Item[] = [], verdict: string | null = null) => {
+    const e = makeEvent(name, about, reason, acked, s, items, verdict);
+    e.checks.failed = e.checks.failed.filter((n) => n !== c.check);
+    return e;
+  };
+
+  const candidates: WatchEvent[] = [];
+  if (s.state === "merged") candidates.push(event("merged", s.url, "the PR/MR was merged"));
+  else if (s.state === "closed") candidates.push(event("closed", s.url, "the PR/MR was closed without merging"));
+  if (s.conflict === true) candidates.push(event("conflict", s.head, "the PR/MR conflicts with its base branch"));
+  if (failed.length > 0) {
+    const pending = others.filter((ch) => ch.status === "pending").length;
+    candidates.push(event("checks_failed", `${s.head}\n${[...failed].sort().join("\n")}`, `failed: ${failed.join(", ")}; ${pending} still running`));
+  }
+  const reviewerFailed = reviewerCheck?.status === "failed";
+  if (reviewerFailed || changesNow.length > 0) {
+    const about = [
+      ...(reviewerFailed ? [`check:${s.head}`] : []),
+      ...changesNow.map((v) => `${v.commit ?? "none"}:${login(v.author)}`),
+    ].sort();
+    const who = [...(reviewerFailed ? [`check ${c.check}`] : []), ...changesNow.map((v) => login(v.author))];
+    candidates.push(event("changes_requested", about.join("\n"), `changes requested by ${who.join(", ")}`, open, who.join(", ")));
+  }
+  if (open.length > 0) {
+    const about = open.map((i) => `${i.id}@${i.lastId}`).sort().join("\n");
+    candidates.push(event("review_action_required", about, `${open.length} open review item${open.length === 1 ? "" : "s"}`, open));
+  }
+  for (const e of candidates) if (TERMINAL.has(e.event) || !acked.includes(e.eventId)) return e;
+
+  if (ctx.now - ctx.headSeenAt < ctx.quietMs) return null;
+  const blocked = (reason: string, detail: string | null = null) => event("blocked", `${reason}\n${s.head}`, reason, open, detail);
+  const running = s.checks.some((ch) => ch.status === "pending");
+  if (candidates.length > 0) {
+    return open.length > 0 && !running && failed.length === 0 ? blocked("feedback-unanswered") : null;
+  }
+  if (s.checks.length === 0) return blocked("no-checks");
+  if (c.check === undefined && !s.verdictSignals.approval) return blocked("no-verdict-signal");
+  if (running) return null;
+  const missing = c.requiredChecks.filter((name) => !s.checks.some((ch) => ch.name === name));
+  if (missing.length > 0) return blocked("expected-check-missing", missing.join(", "));
+  if (s.conflict !== false) return null;
+  if (s.problems.length > 0) return blocked(`partial: ${s.problems.join("; ")}`);
+  if (changes.length > 0) return null;
+  const byLogin = c.reviewer !== undefined && standing.some((v) => login(v.author) === login(c.reviewer!) && v.kind === "approved" && v.commit === s.head);
+  const byCheck = reviewerCheck?.status === "success";
+  if (!byLogin && !byCheck) return null;
+  const verdict = byLogin ? `approved by ${c.reviewer} on ${short(s.head)}` : `check ${c.check} passed on ${short(s.head)}`;
+  return event("approved", s.head, verdict, [], verdict);
+}
