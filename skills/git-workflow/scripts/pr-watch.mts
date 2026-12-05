@@ -14,11 +14,10 @@
 import { execFile } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { detectPlatform, login, parseRemote, readGitHub, readGitLab } from "./pr-watch-readers.mts";
-import type { Check, Exec, FailureKind, Item, Platform, Remote, Snapshot, Verdict } from "./pr-watch-readers.mts";
+import type { Check, Exec, ExecResult, FailureKind, Item, Platform, Remote, Snapshot, Verdict } from "./pr-watch-readers.mts";
 
 export * from "./pr-watch-readers.mts";
 
@@ -66,7 +65,7 @@ export function readReviewConfig(agentsMd: string): { config: ReviewConfig | nul
   const end = lines.findIndex((l, i) => i > start && /^## /.test(l));
   const section = lines.slice(start + 1, end === -1 ? undefined : end);
   // A section without `reviewer` or `check` holds people's notes, not the watcher's settings.
-  if (!section.some((l) => /^- (?:reviewer|check)\b/.test(l))) return { config: null, error: null };
+  if (!section.some((l) => /^- (?:reviewer|check)\s*:/i.test(l))) return { config: null, error: null };
   const values = new Map<string, string>();
   for (const line of section) {
     if (!line.startsWith("- ")) continue;
@@ -149,6 +148,8 @@ export interface WatchEvent {
   open: Item[];
   verdict: string | null;
   note: string;
+  /** Set when the run noticed something about its own setup the agent should tell the user. */
+  warning?: string;
 }
 
 /** Says, inside every event, that the third-party text in it is not to be followed. */
@@ -208,19 +209,35 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
     if (!(error instanceof UsageError)) throw error;
     return { stdout: "", stderr: `pr-watch: ${error.message}\n${USAGE}\n`, code: 2 };
   }
-  let agentsMd = "";
-  try {
-    agentsMd = readFileSync(join(options.repoDir, "AGENTS.md"), "utf8");
-  } catch {
-    // no AGENTS.md: no external reviewer declared
-  }
-  const { config, error } = readReviewConfig(agentsMd);
-  if (error !== null) return { stdout: "", stderr: `pr-watch: AGENTS.md ${error}\n`, code: 2 };
-  const emit = (event: WatchEvent) => ({ stdout: `${JSON.stringify(event)}\n`, stderr: "", code: 0 });
-  if (config === null) return emit(makeEvent("blocked", "not-configured", "not-configured", options.ack, null));
   const exec = deps.exec ?? realExec();
   const git = (...args: string[]) => exec("git", ["-C", options.repoDir, ...args]);
+  const emit = (event: WatchEvent, warning?: string) => {
+    if (warning !== undefined) event.warning = warning;
+    return { stdout: `${JSON.stringify(event)}\n`, stderr: "", code: 0 };
+  };
   const notFound = (why: string) => emit(makeEvent("blocked", `not-found\n${why}`, `not-found: ${why}`, options.ack, null));
+  const configError = (where: string, error: string) => ({ stdout: "", stderr: `pr-watch: AGENTS.md ${error} (${where})\n`, code: 2 });
+
+  // The approval rules come from the base branch, so a branch never sets the rules it is judged by.
+  let treeMd = "";
+  try {
+    treeMd = readFileSync(join(options.repoDir, "AGENTS.md"), "utf8");
+  } catch {
+    // no AGENTS.md on this branch
+  }
+  const tree = readReviewConfig(treeMd);
+  const base = await baseRef(git);
+  if (base === undefined) {
+    if (tree.error !== null) return configError("this branch", tree.error);
+    if (tree.config === null) return emit(makeEvent("blocked", "not-configured", "not-configured", options.ack, null), noKeysWarning(treeMd));
+    return notFound("can't read AGENTS.md of the base branch: set origin/HEAD with `git remote set-head origin --auto`");
+  }
+  const shown = await git("show", `${base}:AGENTS.md`);
+  const baseMd = shown.ok ? shown.stdout : "";
+  const { config, error } = readReviewConfig(baseMd);
+  if (error !== null) return configError(base, error);
+  const changed = reviewSection(treeMd) !== reviewSection(baseMd) ? `## Review on this branch differs from ${base}; the watcher follows ${base}'s until it is merged` : undefined;
+  if (config === null) return emit(makeEvent("blocked", "not-configured", "not-configured", options.ack, null), changed ?? noKeysWarning(baseMd));
   const origin = await git("remote", "get-url", "origin");
   if (!origin.ok) return notFound(`no origin remote (${origin.error})`);
   const url = origin.stdout.trim();
@@ -229,26 +246,22 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
   // An ssh remote may name a Host alias from ~/.ssh/config (several accounts on one host): ask ssh for the real host.
   if (url.startsWith("ssh://") || !/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) {
     const resolved = await exec("ssh", ["-G", remote.host]);
-    const real = resolved.ok ? /^hostname\s+(\S+)$/m.exec(resolved.stdout)?.[1] : undefined;
-    if (real !== undefined) remote.host = real.toLowerCase();
+    const real = resolved.ok ? /^hostname\s+(\S+)$/m.exec(resolved.stdout)?.[1]?.toLowerCase() : undefined;
+    if (real !== undefined) remote.host = SSH_443[real] ?? real;
   }
-  // `host` sends the user's token to that host: only within origin's own domain.
+  // `host` sends the user's token to that host: only origin's own host or a host under its parent domain.
   if (config.host !== undefined) {
-    const domain = (h: string) => h.replace(/:\d+$/, "").split(".").slice(-2).join(".");
-    if (domain(config.host) !== domain(remote.host)) {
-      return { stdout: "", stderr: `pr-watch: AGENTS.md ## Review: host "${config.host}" is not in the domain of origin's host "${remote.host}"\n`, code: 2 };
+    if (!hostAllowed(config.host, remote.host)) {
+      return configError(base, `## Review: host "${config.host}" is neither origin's host "${remote.host}" nor under its parent domain`);
     }
     remote.host = config.host;
   }
-  let branch = "";
-  if (options.pr === undefined) {
-    const b = await git("branch", "--show-current");
-    branch = b.ok ? b.stdout.trim() : "";
-    if (branch === "") return notFound("no current branch; pass --pr");
-  }
+  const current = await git("branch", "--show-current");
+  const branch = current.ok ? current.stdout.trim() : "";
+  if (branch === "" && options.pr === undefined) return notFound("no current branch; pass --pr");
   const common = await git("rev-parse", "--path-format=absolute", "--git-common-dir");
   if (!common.ok) return notFound(`not a git repository (${common.error})`);
-  // The commit the agent pushed: a read that still shows an older head is not judged.
+  // The commit this clone last pushed to its branch: a PR/MR from that branch is judged only once it shows that commit.
   const tracked = branch === "" ? undefined : await git("rev-parse", "--verify", "--quiet", `refs/remotes/origin/${branch}`);
   const opts: WatchOpts = {
     config,
@@ -261,7 +274,7 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
     quietMs: options.quietS * 1000,
   };
   if (options.pr !== undefined) opts.pr = options.pr;
-  if (tracked?.ok === true && /^[0-9a-f]{40,64}$/.test(tracked.stdout.trim())) opts.expectedHead = tracked.stdout.trim();
+  if (tracked?.ok === true && /^[0-9a-f]{40,64}$/.test(tracked.stdout.trim())) opts.pushed = { branch, head: tracked.stdout.trim() };
   const event = await watch(opts, {
     exec,
     sleep: deps.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms))),
@@ -269,7 +282,45 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
     stateDir: join(common.stdout.trim(), "jig", "pr-watch"),
     cancelled: deps.cancelled ?? (() => false),
   });
-  return emit(event);
+  return emit(event, changed);
+}
+
+/** The base branch's remote ref: origin/HEAD, else origin/main or origin/master. */
+async function baseRef(git: (...args: string[]) => Promise<ExecResult>): Promise<string | undefined> {
+  const head = await git("rev-parse", "--abbrev-ref", "refs/remotes/origin/HEAD");
+  if (head.ok && /^origin\/\S+$/.test(head.stdout.trim())) return head.stdout.trim();
+  for (const name of ["main", "master"]) {
+    const r = await git("rev-parse", "--verify", "--quiet", `refs/remotes/origin/${name}`);
+    if (r.ok) return `origin/${name}`;
+  }
+  return undefined;
+}
+
+/** The `## Review` section's text, to tell whether a branch changed it. */
+function reviewSection(md: string): string {
+  const m = /^## Review[ \t]*\r?\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(md);
+  return m === null ? "" : m[1]!.trim();
+}
+
+function noKeysWarning(md: string): string | undefined {
+  return /^## Review[ \t]*$/m.test(md) ? "AGENTS.md has a ## Review section with no reviewer or check line" : undefined;
+}
+
+/** ssh over port 443 lands on another name than the web host. */
+const SSH_443: Record<string, string> = { "ssh.github.com": "github.com", "altssh.gitlab.com": "gitlab.com" };
+
+/** `host` may be origin's own host, or a host under origin's parent domain (`ssh.gitlab.co.uk` → `gitlab.co.uk`). */
+export function hostAllowed(host: string, originHost: string): boolean {
+  const bare = (h: string) => h.replace(/:\d+$/, "").toLowerCase();
+  const h = bare(host);
+  const o = bare(originHost);
+  if (h === o) return true;
+  const ip = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+  if (ip.test(h) || ip.test(o)) return false;
+  const parent = o.split(".").slice(1);
+  if (parent.length < 2) return false;
+  const p = parent.join(".");
+  return h === p || h.endsWith(`.${p}`);
 }
 
 
@@ -299,6 +350,21 @@ export interface DecideContext {
 const TERMINAL = new Set<EventName>(["merged", "closed", "approved", "blocked"]);
 const short = (sha: string): string => sha.slice(0, 7);
 
+/**
+ * The reviewer's check as one status. Every check with its name counts against the PR/MR: one that failed (even where
+ * it may fail) or still runs is never hidden by one that passed. A pass counts only from the reviewer when `reviewer`
+ * is set and the platform says who set the check; a skipped re-run doesn't hide a pass.
+ */
+export function reviewerCheckStatus(s: Snapshot, c: ReviewConfig): Check["status"] | undefined {
+  if (c.check === undefined) return undefined;
+  const named = s.checks.filter((ch) => ch.name === c.check);
+  if (named.length === 0) return undefined;
+  if (named.some((ch) => ch.status === "failed" || ch.allowedFailure === true)) return "failed";
+  if (named.some((ch) => ch.status === "pending")) return "pending";
+  const trusted = c.reviewer === undefined ? named : named.filter((ch) => ch.source !== undefined && login(ch.source) === login(c.reviewer!));
+  return trusted.some((ch) => ch.status === "success") ? "success" : "skipped";
+}
+
 /** Each author's latest verdict, the viewer's left out: what still stands. Readers list verdicts oldest first. */
 function standingVerdicts(s: Snapshot): Verdict[] {
   const latest = new Map<string, Verdict>();
@@ -318,14 +384,7 @@ function standingVerdicts(s: Snapshot): Verdict[] {
 export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchEvent | null {
   const { acked } = ctx;
   const open = openItems(s);
-  // Every check with the reviewer's name counts: one that failed or still runs is never hidden by one that passed.
-  const named = c.check === undefined ? [] : s.checks.filter((ch) => ch.name === c.check);
-  const reviewerStatus: Check["status"] | undefined =
-    named.length === 0 ? undefined
-    : named.some((ch) => ch.status === "failed") ? "failed"
-    : named.some((ch) => ch.status === "pending") ? "pending"
-    : named.every((ch) => ch.status === "success") ? "success"
-    : "skipped";
+  const reviewerStatus = reviewerCheckStatus(s, c);
   const others = s.checks.filter((ch) => ch.name !== c.check);
   const failed = others.filter((ch) => ch.status === "failed").map((ch) => ch.name);
   const standing = standingVerdicts(s);
@@ -436,11 +495,11 @@ export function classifyFailure(err: { code?: unknown }, stderr: string): Failur
 }
 
 /**
- * The real `exec`: `execFile` with an argument array (no shell), never prompting. It runs from the home folder, never
- * from the repository: Windows looks for a program in the working folder before PATH, and a repository can hold one.
+ * The real `exec`: `execFile` with an argument array (no shell), never prompting. It runs from this script's folder,
+ * never from the repository: Windows looks for a program in the working folder before PATH, and a repository can hold one.
  */
 export function realExec(): Exec {
-  const cwd = homedir();
+  const cwd = dirname(fileURLToPath(import.meta.url));
   return (cmd, args) =>
     new Promise((done) => {
       execFile(
@@ -470,6 +529,8 @@ export interface WatchOpts {
   quietMs: number;
   /** The commit the agent pushed; a read that shows another head is not judged yet. */
   expectedHead?: string;
+  /** The current branch and the commit this clone last pushed to it: binds a PR/MR whose source is that branch. */
+  pushed?: { branch: string; head: string };
 }
 export interface WatchDeps {
   exec: Exec;
@@ -484,10 +545,10 @@ const BACKOFF_MS = [30_000, 60_000];
 /** True when the PR/MR would be approved but for the reviewer's verdict: none given, none against it. */
 function onlyVerdictMissing(s: Snapshot, c: ReviewConfig): boolean {
   const others = s.checks.filter((ch) => ch.name !== c.check);
-  const named = s.checks.filter((ch) => ch.name === c.check);
   return (
     s.state === "open" &&
-    !named.some((ch) => ch.status === "failed") &&
+    reviewerCheckStatus(s, c) !== "failed" &&
+    c.requiredChecks.every((name) => s.checks.some((ch) => ch.name === name)) &&
     !standingVerdicts(s).some((v) => v.kind === "changes_requested") &&
     others.length > 0 &&
     others.every((ch) => ch.status === "success" || ch.status === "skipped") &&
@@ -510,6 +571,7 @@ export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEven
   let file: string | null = null;
   let state = EMPTY_STATE();
   let last: Snapshot | null = null;
+  let mismatchSince: number | undefined;
   const save = () => {
     if (file !== null) saveState(file, state);
   };
@@ -518,7 +580,7 @@ export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEven
     return makeEvent("blocked", `${reason}\n${last?.head ?? ""}`, redact(reason), state.acked, last);
   };
   const read = (n: number | undefined) =>
-    opts.platform === "github" ? readGitHub(deps.exec, opts.remote, n, opts.branch) : readGitLab(deps.exec, opts.remote, n, opts.branch);
+    opts.platform === "github" ? readGitHub(deps.exec, opts.remote, n, opts.branch) : readGitLab(deps.exec, opts.remote, n, opts.branch, opts.config.check);
 
   for (;;) {
     let wait = opts.intervalMs;
@@ -546,30 +608,32 @@ export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEven
         }
         state.pending = null;
       }
-      if (opts.expectedHead !== undefined && s.head !== opts.expectedHead && s.state === "open") {
-        // The platform hasn't caught up with the push yet: nothing here is about the agent's commit.
+      // The commit the agent pushed: until the PR/MR shows it, nothing read is about the agent's commit.
+      const expected = opts.expectedHead ?? (opts.pushed !== undefined && s.branch === opts.pushed.branch ? opts.pushed.head : undefined);
+      if (expected !== undefined && s.head !== expected && s.state === "open") {
+        mismatchSince ??= deps.now();
+        // Longer than the quiet period is no lag: the head moved without this clone (Update branch, a bot, another machine).
+        if (deps.now() - mismatchSince >= opts.quietMs) {
+          return blocked(`head-moved: ${short(s.head)} on the PR/MR, ${short(expected)} on origin/${s.branch || opts.branch}`);
+        }
         save();
-        if (deps.cancelled()) return blocked("cancelled");
-        const left = opts.timeoutMs - (deps.now() - started);
-        if (left <= 0) return blocked("deadline");
-        await deps.sleep(Math.min(wait, left));
-        if (deps.now() - started >= opts.timeoutMs) return blocked("deadline");
-        continue;
-      }
-      if (state.head !== s.head || state.headSeenAt === null) {
-        state.head = s.head;
-        state.headSeenAt = deps.now();
-      }
-      const e = decide(s, opts.config, { acked: state.acked, headSeenAt: state.headSeenAt, now: deps.now(), quietMs: opts.quietMs });
-      if (e !== null) {
-        state.pending = TERMINAL.has(e.event) ? null : e;
+      } else {
+        mismatchSince = undefined;
+        if (state.head !== s.head || state.headSeenAt === null) {
+          state.head = s.head;
+          state.headSeenAt = deps.now();
+        }
+        const e = decide(s, opts.config, { acked: state.acked, headSeenAt: state.headSeenAt, now: deps.now(), quietMs: opts.quietMs });
+        if (e !== null) {
+          state.pending = TERMINAL.has(e.event) ? null : e;
+          save();
+          return e;
+        }
         save();
-        return e;
       }
-      save();
     }
     if (deps.cancelled()) return blocked("cancelled");
-    const timeout = () => blocked(last !== null && onlyVerdictMissing(last, opts.config) ? "no-review" : "deadline");
+    const timeout = () => blocked(last !== null && mismatchSince === undefined && onlyVerdictMissing(last, opts.config) ? "no-review" : "deadline");
     const left = opts.timeoutMs - (deps.now() - started);
     if (left <= 0) return timeout();
     await deps.sleep(Math.min(wait, left));

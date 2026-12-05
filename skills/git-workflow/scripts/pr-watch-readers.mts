@@ -23,6 +23,10 @@ export interface Item {
 export interface Check {
   name: string;
   status: "pending" | "success" | "failed" | "skipped";
+  /** Who set it, when the platform says: a GitHub app slug or status creator, a GitLab status author. */
+  source?: string;
+  /** A GitLab job that failed but may fail (`allow_failure`): `skipped` for the pipeline, a rejection for a reviewer. */
+  allowedFailure?: true;
 }
 
 export interface Verdict {
@@ -37,6 +41,8 @@ export interface Snapshot {
   url: string;
   state: "open" | "merged" | "closed";
   head: string;
+  /** The PR/MR's source branch. */
+  branch: string;
   author: string;
   viewer: string;
   conflict: boolean | null;
@@ -107,7 +113,7 @@ const GH_PR = `query($owner: String!, $name: String!, $number: Int!) {
   viewer { login }
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
-      number url state headRefOid mergeable author { login }
+      number url state headRefOid headRefName mergeable author { login }
       reviewThreads(first: 100) {
         pageInfo { hasNextPage }
         nodes {
@@ -127,7 +133,7 @@ const GH_PR = `query($owner: String!, $name: String!, $number: Int!) {
       commits(last: 1) {
         nodes { commit { oid statusCheckRollup { contexts(first: 100) {
           pageInfo { hasNextPage }
-          nodes { __typename ... on CheckRun { name status conclusion } ... on StatusContext { context state } }
+          nodes { __typename ... on CheckRun { name status conclusion checkSuite { app { slug } } } ... on StatusContext { context state creator { login } } }
         } } } }
       }
     }
@@ -137,18 +143,21 @@ const GH_PR = `query($owner: String!, $name: String!, $number: Int!) {
 const ghLogin = (author: { login?: string } | null | undefined): string => author?.login ?? "ghost";
 
 function ghCheck(node: any): Check | null {
+  let check: Check | null = null;
   if (node?.__typename === "CheckRun") {
-    if (node.status !== "COMPLETED") return { name: node.name, status: "pending" };
     const c = node.conclusion;
-    const status = c === "SUCCESS" || c === "NEUTRAL" ? "success" : c === "SKIPPED" ? "skipped" : "failed";
-    return { name: node.name, status };
-  }
-  if (node?.__typename === "StatusContext") {
+    const status = node.status !== "COMPLETED" ? "pending" : c === "SUCCESS" || c === "NEUTRAL" ? "success" : c === "SKIPPED" ? "skipped" : "failed";
+    check = { name: node.name, status };
+    const app = node.checkSuite?.app?.slug;
+    if (typeof app === "string") check.source = app;
+  } else if (node?.__typename === "StatusContext") {
     const st = node.state;
     const status = st === "SUCCESS" ? "success" : st === "PENDING" || st === "EXPECTED" ? "pending" : "failed";
-    return { name: node.context, status };
+    check = { name: node.context, status };
+    const creator = node.creator?.login;
+    if (typeof creator === "string") check.source = creator;
   }
-  return null;
+  return check;
 }
 
 /** Reads a GitHub pull request (by number, or the open one of `branch`) into a snapshot. Read-only GraphQL. */
@@ -233,6 +242,7 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
       url: p.url,
       state: p.state === "MERGED" ? "merged" : p.state === "CLOSED" ? "closed" : "open",
       head: p.headRefOid,
+      branch: typeof p.headRefName === "string" ? p.headRefName : "",
       author: ghLogin(p.author),
       viewer,
       conflict: p.mergeable === "CONFLICTING" ? true : p.mergeable === "MERGEABLE" ? false : null,
@@ -249,13 +259,17 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
 const GL_PAGES = 5;
 const GL_PER_PAGE = 100;
 
-function glStatus(status: string, allowFailure: boolean): Check["status"] {
-  if (status === "success") return "success";
-  if (status === "skipped") return "skipped";
-  if (status === "failed") return allowFailure ? "skipped" : "failed";
-  if (status === "canceled" || status === "canceling") return "failed";
-  if (status === "manual") return allowFailure ? "skipped" : "pending";
-  return "pending"; // created, waiting_for_resource, preparing, pending, running, scheduled, waiting_for_callback
+function glCheck(name: string, status: string, allowFailure: boolean, source?: unknown): Check {
+  const check: Check = { name, status: "pending" }; // created, waiting_for_resource, preparing, pending, running, scheduled, waiting_for_callback
+  if (status === "success") check.status = "success";
+  else if (status === "skipped") check.status = "skipped";
+  else if (status === "failed" && allowFailure) {
+    check.status = "skipped";
+    check.allowedFailure = true;
+  } else if (status === "failed" || status === "canceled" || status === "canceling") check.status = "failed";
+  else if (status === "manual" && allowFailure) check.status = "skipped";
+  if (typeof source === "string") check.source = source;
+  return check;
 }
 
 const CONFLICT_UNKNOWN = new Set(["checking", "unchecked", "preparing", "approvals_syncing"]);
@@ -334,17 +348,23 @@ export function glConflict(mr: any): boolean | null {
   return status === undefined && typeof mr.has_conflicts !== "boolean" ? null : false;
 }
 
-/** Maps the head pipeline's jobs and bridges, then every commit status that is not a job's own (same id). */
-export function glChecks(jobs: any[], statuses: any[]): Check[] {
+/**
+ * Maps the head pipeline's jobs and bridges, then the commit statuses: never a job's own (same id), and, except for the
+ * reviewer's check where every entry counts, none named like a head job (another pipeline's stale job on the same sha).
+ */
+export function glChecks(jobs: any[], statuses: any[], reviewerCheck?: string): Check[] {
   const jobIds = new Set(jobs.map((j) => j.id));
+  const jobNames = new Set(jobs.map((j) => j.name));
   return [
-    ...jobs.map((j) => ({ name: j.name, status: glStatus(j.status, j.allow_failure === true) })),
-    ...statuses.filter((st) => !jobIds.has(st.id)).map((st) => ({ name: st.name, status: glStatus(st.status, st.allow_failure === true) })),
+    ...jobs.map((j) => glCheck(j.name, j.status, j.allow_failure === true)),
+    ...statuses
+      .filter((st) => !jobIds.has(st.id) && (st.name === reviewerCheck || !jobNames.has(st.name)))
+      .map((st) => glCheck(st.name, st.status, st.allow_failure === true, st.author?.username)),
   ];
 }
 
 /** Reads a GitLab merge request (by IID, or the open one of `branch` in this project) into a snapshot. GET requests only. */
-export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefined, branch: string): Promise<ReadResult> {
+export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefined, branch: string, reviewerCheck?: string): Promise<ReadResult> {
   const project = `projects/${encodeURIComponent(remote.path)}`;
   const get = (path: string) => readJson(exec, "glab", ["api", "--hostname", remote.host, path]);
   const problems: string[] = [];
@@ -420,10 +440,11 @@ export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefi
       url,
       state: m.json.state === "merged" ? "merged" : m.json.state === "closed" ? "closed" : "open",
       head,
+      branch: typeof m.json.source_branch === "string" ? m.json.source_branch : "",
       author: m.json.author?.username ?? "ghost",
       viewer,
       conflict: glConflict(m.json),
-      checks: glChecks(jobs, statuses.json),
+      checks: glChecks(jobs, statuses.json, reviewerCheck),
       items,
       viewerComments,
       verdicts: glVerdicts(approvedBy, reviewerList, versions.json, approvedAt),
