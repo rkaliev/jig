@@ -348,13 +348,13 @@ export function glConflict(mr: any): boolean | null {
   return status === undefined && typeof mr.has_conflicts !== "boolean" ? null : false;
 }
 
+const isJobUrl = (url: unknown): boolean => typeof url === "string" && /\/-\/jobs\/\d+(?:[/?#]|$)/.test(url);
+
 /**
  * Maps the head pipeline's jobs and bridges, then the commit statuses: never a job's own (same id), and, except for the
  * reviewer's check where every entry counts, no other pipeline's job named like a head job (stale on the same sha). A
  * status that isn't a job (its URL isn't one) always counts, whatever its name.
  */
-const isJobUrl = (url: unknown): boolean => typeof url === "string" && /\/-\/jobs\/\d+(?:[/?#]|$)/.test(url);
-
 export function glChecks(jobs: any[], statuses: any[], reviewerCheck?: string): Check[] {
   const jobIds = new Set(jobs.map((j) => j.id));
   const jobNames = new Set(jobs.map((j) => j.name));

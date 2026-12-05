@@ -310,7 +310,8 @@ function reviewSection(md: string): string {
  * is followed once, and only to a file inside the repository. A read that fails is an error, never "not there".
  */
 async function agentsAt(git: (...args: string[]) => Promise<ExecResult>, rev: string): Promise<{ text: string } | { error: string }> {
-  const entry = await git("ls-tree", rev, "--", "AGENTS.md");
+  // --full-tree: from the repository root even when the watcher runs in a subfolder.
+  const entry = await git("ls-tree", "--full-tree", rev, "--", "AGENTS.md");
   if (!entry.ok) return { error: entry.error };
   const m = /^(\d+) blob [0-9a-f]+\t/.exec(entry.stdout);
   if (m === null) return { text: "" };
@@ -391,7 +392,8 @@ export function reviewerCheckStatus(s: Snapshot, c: ReviewConfig): Check["status
     const own = named.filter((ch) => ch.source !== undefined && login(ch.source) === login(c.reviewer!));
     return own.some((ch) => ch.status === "success") ? "success" : "skipped";
   }
-  // Without a login, a pass counts over a skipped run only when one source set them all (a re-run, not another job).
+  // Without a login, a pass counts over a skipped run only when one app or login set them all. That tells another app's
+  // check apart, not another job of the same app: on GitHub every Actions job is `github-actions` (documented limit).
   const passed = named.some((ch) => ch.status === "success");
   if (!named.some((ch) => ch.status === "skipped")) return passed ? "success" : "skipped";
   const sources = new Set(named.map((ch) => ch.source));
