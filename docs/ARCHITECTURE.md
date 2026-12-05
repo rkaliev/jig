@@ -49,6 +49,20 @@ flowchart LR
 
 The branch that changes an RFC regenerates the rulebook. `rulebook-check`, copied into the project, fails when the rulebook is broken, cites the wrong sources (a blocker without an Accepted RFC) or lags the RFCs the branch changed. Setup in an existing project brings its decision records, ADRs and written rules into Draft RFCs, so nothing blocks until the team accepts each RFC in a PR of its own, with the code fixes that make it true.
 
+## Following an external reviewer
+
+A project whose review is done by an external reviewer (a company's review bot, an AI review job in CI) declares it in AGENTS.md, in a `## Review` section: the reviewer's login, the name of its check, or both. After a push, the agent then runs `git-workflow`'s watcher instead of only watching CI. The watcher reads the PR or MR through the user's own `gh` or `glab` login, GitHub or GitLab, and wakes the agent with one event: failed checks, a conflict, changes requested, open review items, or the reviewer's approval of the current head. The agent fixes or replies (`receiving-code-review`), acknowledges the event and runs the watcher again; it stops at the approval and a person merges. Without a `## Review` section nothing changes.
+
+```mermaid
+flowchart LR
+  P[push] --> W[pr-watch.mts: reads CI and review]
+  W -->|checks_failed, conflict| F[fix, push]
+  W -->|changes_requested, review_action_required| R[fix or reply]
+  F --> W
+  R --> W
+  W -->|approved| H[report, a person merges]
+```
+
 ## Product docs
 
 Besides the engineering docs in `docs/`, a project can keep docs for the people who use and support the product in `guide/` (`product-docs`): a public part for users and an internal part that support reads on top of it, five article types, several locales, and two sites built from them. The skill sets them up on request. From then on they are part of normal work: a feature names its articles in its design, the branch that changes a screen updates its article and its shots, and the project's CI (`guide-check`, the site builds, the scenarios) fails on a dead link, a missing image, a missing translation, or a screen that no longer matches its shot. Screenshots and videos come from the project's BDD or end-to-end scenarios tagged `@doc:<article>`: shots are committed and checked on every PR, videos with caption tracks are built with the site from the released commit.
@@ -61,7 +75,7 @@ Besides the engineering docs in `docs/`, a project can keep docs for the people 
 | Reviewer, implementer | plugin (`adapters/claude/agents`) | `.codex/agents` (copied) | extension (`agents/`) | plugin (`adapters/cursor/agents`) | OpenCode: `.opencode/agents` (copied) |
 | Process block at start | session-start bootstrap (`adapters/claude`) and the project's AGENTS.md | AGENTS.md | `GEMINI.md` | AGENTS.md | AGENTS.md |
 
-The session-start bootstrap reads `skills/using-skills/SKILL.md` and adds it to the context. It only adds that text. The plugin's other scripts run in projects, not in the session: the document builder in `publishing-documents`, and `guide-check` in `product-docs` and `rulebook-check` in `review-rulebook`, which a project copies into its CI as its own checks.
+The session-start bootstrap reads `skills/using-skills/SKILL.md` and adds it to the context. It only adds that text. The plugin's other scripts run in projects, not as hooks: the document builder in `publishing-documents`; `guide-check` in `product-docs` and `rulebook-check` in `review-rulebook`, which a project copies into its CI as its own checks; and the PR/MR watcher in `git-workflow`, which the agent runs from the skill's folder after a push.
 
 ## Changing jig
 

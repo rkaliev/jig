@@ -4,6 +4,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-05
+
+### Added
+
+- git-workflow: a PR/MR watcher for projects with an external reviewer (a review bot or an AI review job in CI), on GitHub and GitLab, self-hosted included. A project declares the reviewer in an AGENTS.md `## Review` section (`reviewer` login and/or `check` name, `threads`, `required-checks`, `host`). After a push the agent runs `scripts/pr-watch.mts`, which only reads through the user's own `gh` or `glab` login and wakes the agent with one event: `checks_failed`, `conflict`, `changes_requested`, `review_action_required`, `approved`, `merged`, `closed` or `blocked` with a reason. A handled event is acknowledged and never returns for the same evidence. The agent fixes or replies, runs it again, and stops at the reviewer's approval of the current head; the merge stays with a person.
+- `references/pr-watch.md`: the `## Review` format, what to do on each event, how to reply and resolve on both platforms, and the contract an external reviewer must meet.
+
+### Changed
+
+- receiving-code-review: a reply to a review body links it; threads are resolved by the reviewer unless `## Review` says `threads: agent`.
+- ci-quality-gates: an external reviewer's job stays out of the `gate` job.
+- The onboarding AGENTS.md template has an optional `## Review` section.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

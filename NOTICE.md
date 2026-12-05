@@ -4,7 +4,7 @@ Parts of the skills are adapted from third-party work licensed under the MIT Lic
 
 - superpowers, Copyright (c) 2025 Jesse Vincent
 - skills by Emil Kowalski (the motion rules in `ui-motion`), Copyright (c) 2026 Emil Kowalski
-- fortune-os (the review rulebook generator in `review-rulebook`), Copyright (c) 2026 Tony Vi
+- fortune-os (the review rulebook generator in `review-rulebook`, the PR/MR watcher in `git-workflow`), Copyright (c) 2026 Tony Vi
 
 ```
 MIT License
