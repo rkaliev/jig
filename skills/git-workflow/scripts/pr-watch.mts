@@ -345,7 +345,14 @@ function standingVerdicts(s: Snapshot): Verdict[] {
 export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchEvent | null {
   const { acked } = ctx;
   const open = openItems(s);
-  const reviewerCheck = c.check === undefined ? undefined : s.checks.find((ch) => ch.name === c.check);
+  // Every check with the reviewer's name counts: one that failed or still runs is never hidden by one that passed.
+  const named = c.check === undefined ? [] : s.checks.filter((ch) => ch.name === c.check);
+  const reviewerStatus: Check["status"] | undefined =
+    named.length === 0 ? undefined
+    : named.some((ch) => ch.status === "failed") ? "failed"
+    : named.some((ch) => ch.status === "pending") ? "pending"
+    : named.every((ch) => ch.status === "success") ? "success"
+    : "skipped";
   const others = s.checks.filter((ch) => ch.name !== c.check);
   const failed = others.filter((ch) => ch.status === "failed").map((ch) => ch.name);
   const standing = standingVerdicts(s);
@@ -365,7 +372,7 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
     const pending = others.filter((ch) => ch.status === "pending").length;
     candidates.push(event("checks_failed", `${s.head}\n${[...failed].sort().join("\n")}`, `failed: ${failed.join(", ")}; ${pending} still running`));
   }
-  const reviewerFailed = reviewerCheck?.status === "failed";
+  const reviewerFailed = reviewerStatus === "failed";
   if (reviewerFailed || changesNow.length > 0) {
     const about = [
       ...(reviewerFailed ? [`check:${s.head}`] : []),
@@ -395,7 +402,7 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
   if (s.problems.length > 0) return blocked(`partial: ${s.problems.join("; ")}`);
   if (changes.length > 0) return null;
   const byLogin = c.reviewer !== undefined && standing.some((v) => login(v.author) === login(c.reviewer!) && v.kind === "approved" && v.commit === s.head);
-  const byCheck = reviewerCheck?.status === "success";
+  const byCheck = reviewerStatus === "success";
   if (!byLogin && !byCheck) return null;
   const verdict = byLogin ? `approved by ${c.reviewer} on ${short(s.head)}` : `check ${c.check} passed on ${short(s.head)}`;
   return event("approved", s.head, verdict, [], verdict);
@@ -723,18 +730,23 @@ export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefi
 
   // Checks: the jobs and bridges of the head's pipeline, then commit statuses no job already reports.
   const checks: Check[] = [];
+  const jobIds = new Set<unknown>();
   const pipeline = m.json.head_pipeline;
   if (pipeline !== null && pipeline !== undefined && pipeline.sha === head) {
     for (const kind of ["jobs", "bridges"]) {
       const r = await list(`${project}/pipelines/${pipeline.id}/${kind}`, kind);
       if ("failure" in r) return r.failure;
-      for (const j of r.json) checks.push({ name: j.name, status: glStatus(j.status, j.allow_failure === true) });
+      for (const j of r.json) {
+        jobIds.add(j.id);
+        checks.push({ name: j.name, status: glStatus(j.status, j.allow_failure === true) });
+      }
     }
   }
   const statuses = await list(`${project}/repository/commits/${head}/statuses`, "statuses");
   if ("failure" in statuses) return statuses.failure;
+  // A job reports itself as a commit status with its own id: skip those, keep every other status, even one named like a job.
   for (const st of statuses.json) {
-    if (checks.some((c) => c.name === st.name)) continue;
+    if (jobIds.has(st.id)) continue;
     checks.push({ name: st.name, status: glStatus(st.status, st.allow_failure === true) });
   }
 
