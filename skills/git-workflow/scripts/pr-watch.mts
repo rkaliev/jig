@@ -34,6 +34,8 @@ export interface ReviewConfig {
   threads: "reviewer" | "agent";
   requiredChecks: string[];
   platform?: Platform;
+  /** The API host when it differs from the remote's (an ssh-only host name); may carry a port. */
+  host?: string;
 }
 
 export interface Options {
@@ -50,7 +52,7 @@ export class UsageError extends Error {}
 export const USAGE =
   "usage: node pr-watch.mts [--pr <n>] [--ack <token>] [--timeout <s>] [--interval <s>] [--quiet <s>] [<repo-dir>]";
 
-const CONFIG_KEYS = new Set(["reviewer", "check", "threads", "required-checks", "platform"]);
+const CONFIG_KEYS = new Set(["reviewer", "check", "threads", "required-checks", "platform", "host"]);
 
 /** Reads the `## Review` section. `config: null, error: null` means the project declares no external reviewer. */
 export function readReviewConfig(agentsMd: string): { config: ReviewConfig | null; error: string | null } {
@@ -78,6 +80,10 @@ export function readReviewConfig(agentsMd: string): { config: ReviewConfig | nul
   if (platform !== undefined && platform !== "github" && platform !== "gitlab") {
     return { config: null, error: `## Review: platform must be github or gitlab, not "${platform}"` };
   }
+  const host = values.get("host");
+  if (host !== undefined && !/^[A-Za-z0-9][A-Za-z0-9.-]*(?::\d+)?$/.test(host)) {
+    return { config: null, error: `## Review: host must be a host name with an optional port, not "${host}"` };
+  }
   const reviewer = values.get("reviewer")?.replace(/^@/, "");
   const check = values.get("check");
   if (reviewer === undefined && check === undefined) return { config: null, error: null };
@@ -88,6 +94,7 @@ export function readReviewConfig(agentsMd: string): { config: ReviewConfig | nul
   if (reviewer !== undefined) config.reviewer = reviewer;
   if (check !== undefined) config.check = check;
   if (platform !== undefined) config.platform = platform;
+  if (host !== undefined) config.host = host.toLowerCase();
   return { config, error: null };
 }
 
@@ -255,7 +262,8 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
   const remote = parseRemote(url);
   if (remote === null) return notFound("origin is not a GitHub or GitLab URL");
   // An ssh remote may name a Host alias from ~/.ssh/config (several accounts on one host): ask ssh for the real host.
-  if (/^(?:ssh:\/\/|[\w.-]+@[^:/\s]+:)/.test(url)) {
+  if (config.host !== undefined) remote.host = config.host;
+  else if (/^(?:ssh:\/\/|[\w.-]+@[^:/\s]+:)/.test(url)) {
     const resolved = await exec("ssh", ["-G", remote.host]);
     const real = resolved.ok ? /^hostname\s+(\S+)$/m.exec(resolved.stdout)?.[1] : undefined;
     if (real !== undefined) remote.host = real.toLowerCase();

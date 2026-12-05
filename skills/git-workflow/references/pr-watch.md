@@ -21,8 +21,9 @@ Without a `## Review` section nothing here applies: follow CI as git-workflow's 
 | `threads` | Who resolves review threads: `reviewer` (default: you reply, the reviewer resolves) or `agent` (you resolve what you fixed; what you declined stays open for the reviewer). |
 | `required-checks` | Checks that must appear on the head; a missing one blocks after the others finish. |
 | `platform` | `github` or `gitlab`, only when the host doesn't say it (GitHub Enterprise on its own domain). |
+| `host` | The API host, only when it differs from the remote's: `origin` uses an ssh-only name (`ssh.gitlab.company.com`) while the web and API live on `gitlab.company.com`. A host name with an optional port, no scheme or path. |
 
-At least one of `reviewer` and `check` is needed. Add the section only with the user's yes, once they confirm the reviewer exists. A malformed section stops the watcher with exit code 2 and the line at fault.
+Any host other than `github.com` is read as GitLab, so a self-hosted GitLab needs no key; an ssh Host alias in `origin` (several accounts on one host) is resolved through `ssh -G`. At least one of `reviewer` and `check` is needed. Add the section only with the user's yes, once they confirm the reviewer exists. A malformed section stops the watcher with exit code 2 and the line at fault.
 
 ## Running it
 
@@ -31,6 +32,7 @@ node "<this skill's directory>/scripts/pr-watch.mts" [--pr <n>] [--ack <ack>] [-
 ```
 
 - It reads the PR/MR of the current branch (or `--pr`) through your own `gh` or `glab` login, and never writes to GitHub or GitLab.
+- For a self-hosted GitLab or GitHub Enterprise, log in for that host once: `glab auth login --hostname <host>` or `gh auth login --hostname <host>`. A company CA goes into `glab config set ca_cert <file> --host <host>`. A GitLab installed under a path (`company.com/gitlab/`) can't be read: `glab` addresses hosts, not paths.
 - Run it in the background where your agent can and wait for it to exit; it prints one JSON event. Otherwise run it in the foreground with a timeout under your tool's limit. Never poll the PR yourself.
 - After you handle an event, run it again with `--ack <the event's ack>`: what you handled doesn't return, new evidence does. A run without the ack repeats the event you haven't acknowledged.
 - Defaults: 1 hour (`--timeout`), a read every 30 s (`--interval`), and 120 s after a new head before it judges the head settled (`--quiet`).
