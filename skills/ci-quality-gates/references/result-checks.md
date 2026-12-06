@@ -37,16 +37,16 @@ The stack's linter and formatter, with the project's rules, in pre-commit on sta
 | Python | Ruff `C901`, `PLR0912`, `PLR0915` |
 | Go | golangci-lint `gocyclo` or `gocognit`, `nestif`, `funlen` |
 | Kotlin | detekt `CyclomaticComplexMethod`, `NestedBlockDepth`, `LongMethod` |
-| Java | Checkstyle `CyclomaticComplexity`, `NestedIfDepth`, `MethodLength` |
+| Java | Checkstyle `CyclomaticComplexity`, `NestedIfDepth`, `MethodLength` (add Checkstyle if the project has none) |
 | Swift | SwiftLint `cyclomatic_complexity`, `function_body_length` |
 | C# / .NET | Roslyn `CA1502` with a threshold in `CodeMetricsConfig.txt` |
 | Rust | Clippy `too_many_lines` |
 
 - Most of these are off by default: turn them on explicitly and check their options in the docs of the pinned version.
-- Pick the limits with the user. Limits so strict that code gets split into functions only to pass the count make it harder to read, not easier; start near what most of the current code already meets and tighten later.
+- Pick the limits with the user. Limits so strict that code gets split into functions only to pass the count make it harder to read, not easier. In a new project start from the tool's default limits; in an existing one, near what most of the current code already meets. Tighten later.
 - Turn them off for tests, where a long scenario is normal.
-- In old code they apply to new code only, through the tool's baseline (§9).
-- These rules catch shape only. Reuse of existing code, duplication and abstractions nobody needs are review's job (the reviewer checklist).
+- In an existing project they apply to new code only, through the tool's baseline (§9). Where the tool has no baseline, suppress each existing offender with a written reason and remove the suppression when that function next changes.
+- These rules catch shape only. Code that ignores an existing helper, duplication and abstractions nobody needs are review's job (`../../requesting-code-review/references/checklist.md`: ARC-01, ARC-02, SEV-30).
 
 ## 4. Rules for agent-written code
 
