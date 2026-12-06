@@ -1,7 +1,7 @@
 {
   "name": "jig",
   "displayName": "jig",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "A disciplined engineering workflow for AI coding agents: design, plan, test first, review and ship, on web, mobile, desktop and backend.",
   "author": {
     "name": "jig contributors"
