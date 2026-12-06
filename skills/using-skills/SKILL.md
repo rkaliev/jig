@@ -55,6 +55,7 @@ When unsure, take the heavier path. If hidden complexity shows up mid-task, stop
 - **Verification:** the project's own check commands, listed in the `## Commands` section of its AGENTS.md (or its README or CI config when AGENTS.md has none); run them and read their output as evidence.
 - **Delegation:** dispatch a subagent if your agent supports them: one to scout, a reviewer to review, an implementer for one plan task; independent ones at once, each with a self-contained prompt.
 - **Tasks:** a todo list for multi-step work.
+- **Agent-specific tools:** Codex: `references/codex-tools.md`; Gemini CLI: `references/gemini-tools.md`. Elsewhere use your agent's own tools; its tool list wins over any table.
 - **Risky calls:** never run irreversible or secret-leaking commands, and ask before outward-facing ones, except pushing your own work branch. If a permission prompt or a project hook refuses a command, never reword it to get past; ask.
 
 ## Red flags
