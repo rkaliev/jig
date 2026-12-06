@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- ci-quality-gates: the Ruff baseline for old code is `--add-noqa` with a reason, so the suppressions it writes no longer break the reviewer's rule against suppressions without a written reason.
+- ci-quality-gates: the Ruff baseline for old code is `--add-noqa` with a reason, so the suppressions it writes no longer break the reviewer's rule against suppressions without a written reason, and `RUF100` removes a suppression once its code meets the rule.
 
 ## [0.5.1] - 2026-12-06
 
