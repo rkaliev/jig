@@ -1,0 +1,14 @@
+{
+  "SessionStart": [
+    {
+      "matcher": "",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "node ./adapters/bootstrap.mjs claude",
+          "timeout": 10
+        }
+      ]
+    }
+  ]
+}
