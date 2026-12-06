@@ -1,3 +1,5 @@
+jig's `using-skills` skill is loaded below for this session; follow it and don't activate it again.
+
 @./skills/using-skills/SKILL.md
 @./skills/using-skills/references/gemini-tools.md
 

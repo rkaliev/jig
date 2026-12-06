@@ -25,14 +25,14 @@ The session-start bootstrap (Claude Code, Cursor, Devin CLI) needs `node` on PAT
 | Gemini CLI | `gemini extensions install https://github.com/rkaliev/jig` | from the extension | from the extension (`agents/`) | the extension's `GEMINI.md` loads `using-skills`; add `AGENTS.md` to `context.fileName` in settings for the project's file |
 | Cursor | add the repository as a team marketplace (Dashboard → Plugins → New marketplace), or copy it to `~/.cursor/plugins/local/jig` and reload the window | from the plugin | from the plugin (`adapters/cursor/agents/`, the reviewer is read-only) | the plugin loads `using-skills` at session start and adds an always-on rule with the process; reads `AGENTS.md` |
 | Kimi Code | `/plugins install https://github.com/rkaliev/jig`, then `/reload` or `/new` | from the plugin, named `jig:<skill>` | Kimi's own `coder`, `explore` and `plan` | the plugin loads `using-skills` at session start; reads `AGENTS.md` |
-| Devin CLI | `devin plugins install rkaliev/jig`; update with `devin plugins update` | from the plugin | from the plugin (`agents/`) | the plugin's session-start hook loads `using-skills` |
+| Devin CLI | `devin plugins install rkaliev/jig`; update with `devin plugins update` | from the plugin | from the plugin (`agents/`) | the plugin's session-start hook loads `using-skills` (this assumes Devin runs plugin hooks from the plugin's folder, which its docs don't say) |
 | OpenCode, any other | in the project, `npx skills add rkaliev/jig -s '*'` (see [Skills without a plugin](#skills-without-a-plugin)), or copy `skills/*` into `.agents/skills/` | `.agents/skills/` | OpenCode: copy `adapters/opencode/agents/*.md` into `.opencode/agents/` | reads `AGENTS.md`; in OpenCode, add `"instructions": [".agents/skills/using-skills/SKILL.md"]` to the project's `opencode.json` to load `using-skills` in every session (not applied by OpenCode V2 yet) |
 
 Then ask the agent to onboard the repository (`onboarding-existing-codebase`) or, for a new project, to choose a stack (`choosing-a-stack`). It writes `AGENTS.md` from `skills/onboarding-existing-codebase/references/agents-md-template.md` and proposes the result checks the project is missing.
 
 Only the Claude Code packaging has been tried live; the Cursor, Codex, Gemini CLI, OpenCode, Kimi Code and Devin CLI packaging follows each agent's documentation.
 
-The reviewer's limits: in Cursor it runs with `readonly: true`; in Claude Code it has no edit tools, and its shell runs under the session's permission rules; in Codex, Gemini CLI, OpenCode and Devin CLI it stays read-only by its instructions only, so keep the agent's own permission settings strict.
+The reviewer's limits: in Cursor it runs with `readonly: true`; in Claude Code it has no edit tools, and its shell runs under the session's permission rules; in Codex, Gemini CLI, OpenCode, Devin CLI and Kimi Code (where it runs as Kimi's `coder`) it stays read-only by its instructions only, so keep the agent's own permission settings strict.
 
 ### Skills without a plugin
 
