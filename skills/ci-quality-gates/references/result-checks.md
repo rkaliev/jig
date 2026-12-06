@@ -85,7 +85,7 @@ husky with `lint-staged` (Node), the pre-commit framework (Python and polyglot),
 
 A count that may only go down, checked in the code gate, for a risk the compiler can't see: raw SQL outside the query layer, a bundle size budget, dead code (`knip`, `vulture`, `deadcode`), files that belong in Git LFS. Coverage is the exception: measure it on a schedule, never as a merge blocker (ci-quality-gates). Pick only the ones this project needs.
 
-To turn a new lint rule on in old code, use the tool's own baseline so only new code must pass: ESLint bulk suppressions, detekt and Android Lint baselines, SwiftLint's baseline, golangci-lint's `new-from-merge-base`, Ruff's `--add-noqa`. Check the option at the tool's docs for the pinned version.
+To turn a new lint rule on in old code, use the tool's own baseline so only new code must pass: ESLint bulk suppressions, detekt and Android Lint baselines, SwiftLint's baseline, golangci-lint's `new-from-merge-base`, Ruff's `--add-noqa` with a reason (`--add-noqa="baseline: existing code"` writes it after the codes, so no suppression lacks one). Check the option at the tool's docs for the pinned version.
 
 ## 10. The process's own rules
 
