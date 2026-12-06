@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Every supported agent loads `using-skills` at session start: Cursor through a session-start hook plus an always-on rule with the process, Gemini CLI by importing the skill in the extension's `GEMINI.md`. One bootstrap script serves Claude Code, Cursor and Devin CLI.
+- Kimi Code and Devin CLI plugins: install with `/plugins install https://github.com/rkaliev/jig` or `devin plugins install rkaliev/jig`.
+- using-skills: tool maps for Codex and Gemini CLI; Kimi's is in its manifest.
+- onboarding-existing-codebase: in an OpenCode project, offers to load `using-skills` in every session through `instructions` in `opencode.json`.
+
 ## [0.5.2] - 2026-12-06
 
 ### Fixed

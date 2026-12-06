@@ -96,13 +96,13 @@ flowchart LR
 
 ## Упаковка
 
-| Часть | Claude Code | Codex | Gemini CLI | Cursor | Остальные |
-|---|---|---|---|---|---|
-| Скиллы | плагин | плагин | extension | плагин | `.agents/skills/` |
-| reviewer, implementer | плагин (`adapters/claude/agents`) | `.codex/agents` (копируются) | extension (`agents/`) | плагин (`adapters/cursor/agents`) | OpenCode: `.opencode/agents` (копируются) |
-| Блок процесса в начале сессии | bootstrap при старте сессии (`adapters/claude`) и AGENTS.md проекта | AGENTS.md | `GEMINI.md` | AGENTS.md | AGENTS.md |
+| Часть | Claude Code | Codex | Gemini CLI | Cursor | Kimi Code | Devin CLI | Остальные |
+|---|---|---|---|---|---|---|---|
+| Скиллы | плагин | плагин | extension | плагин | плагин (`jig:<skill>`) | плагин | `.agents/skills/` |
+| reviewer, implementer | плагин (`adapters/claude/agents`) | `.codex/agents` (копируются) | extension (`agents/`) | плагин (`adapters/cursor/agents`) | свои агенты Kimi: `coder`, `explore`, `plan` | плагин (`agents/`) | OpenCode: `.opencode/agents` (копируются) |
+| Процесс в начале сессии | хук bootstrap (`adapters/claude/hooks.json`) | AGENTS.md проекта | `GEMINI.md` подключает `using-skills` и карту инструментов Gemini | хук bootstrap (`adapters/cursor/hooks.json`) и правило, которое загружается всегда (`adapters/cursor/rules/jig.mdc`) | поле манифеста `sessionStart.skill` | хук bootstrap (корневой `hooks.json`) | AGENTS.md проекта; в OpenCode можно добавить `using-skills` в `instructions` в `opencode.json` |
 
-Bootstrap читает `skills/using-skills/SKILL.md` и добавляет его в контекст. Он только добавляет этот текст. Остальные скрипты плагина не являются хуками: сборщик документов в `publishing-documents`; `guide-check` в `product-docs` и `rulebook-check` в `review-rulebook`, которые проект копирует в свой CI как собственные проверки; и watcher PR/MR в `git-workflow`, который агент запускает из папки скилла после push.
+Bootstrap (`adapters/bootstrap.mjs`) читает `skills/using-skills/SKILL.md` и печатает его в том виде, который читает агент: `claude` для Claude Code и Devin CLI, `cursor` для Cursor. Он печатает только одно поле с контекстом, потому что Claude Code читает оба. Он только добавляет этот текст. Правило Cursor повторяет блок процесса из AGENTS.md, потому что контекст старта сессии в Cursor не всегда доходит до модели. Codex может тоже запустить корневой `hooks.json`, и это лишь добавит тот же текст. Скиллы называют действия, а не инструменты; `skills/using-skills/references/` сопоставляет их с инструментами Codex и Gemini CLI, а карта для Kimi лежит в его манифесте. Остальные скрипты плагина не являются хуками: сборщик документов в `publishing-documents`; `guide-check` в `product-docs` и `rulebook-check` в `review-rulebook`, которые проект копирует в свой CI как собственные проверки; и watcher PR/MR в `git-workflow`, который агент запускает из папки скилла после push.
 
 ## Как менять jig
 

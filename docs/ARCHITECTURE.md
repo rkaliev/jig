@@ -69,13 +69,13 @@ Besides the engineering docs in `docs/`, a project can keep docs for the people 
 
 ## Packaging
 
-| Part | Claude Code | Codex | Gemini CLI | Cursor | Others |
-|---|---|---|---|---|---|
-| Skills | plugin | plugin | extension | plugin | `.agents/skills/` |
-| Reviewer, implementer | plugin (`adapters/claude/agents`) | `.codex/agents` (copied) | extension (`agents/`) | plugin (`adapters/cursor/agents`) | OpenCode: `.opencode/agents` (copied) |
-| Process block at start | session-start bootstrap (`adapters/claude`) and the project's AGENTS.md | AGENTS.md | `GEMINI.md` | AGENTS.md | AGENTS.md |
+| Part | Claude Code | Codex | Gemini CLI | Cursor | Kimi Code | Devin CLI | Others |
+|---|---|---|---|---|---|---|---|
+| Skills | plugin | plugin | extension | plugin | plugin (`jig:<skill>`) | plugin | `.agents/skills/` |
+| Reviewer, implementer | plugin (`adapters/claude/agents`) | `.codex/agents` (copied) | extension (`agents/`) | plugin (`adapters/cursor/agents`) | Kimi's own `coder`, `explore`, `plan` | plugin (`agents/`) | OpenCode: `.opencode/agents` (copied) |
+| Process at session start | bootstrap hook (`adapters/claude/hooks.json`) | the project's AGENTS.md | `GEMINI.md` imports `using-skills` and the Gemini tool map | bootstrap hook (`adapters/cursor/hooks.json`) and an always-on rule (`adapters/cursor/rules/jig.mdc`) | manifest `sessionStart.skill` | bootstrap hook (root `hooks.json`) | the project's AGENTS.md; OpenCode can add `using-skills` to `instructions` in `opencode.json` |
 
-The session-start bootstrap reads `skills/using-skills/SKILL.md` and adds it to the context. It only adds that text. The plugin's other scripts run in projects, not as hooks: the document builder in `publishing-documents`; `guide-check` in `product-docs` and `rulebook-check` in `review-rulebook`, which a project copies into its CI as its own checks; and the PR/MR watcher in `git-workflow`, which the agent runs from the skill's folder after a push.
+The session-start bootstrap (`adapters/bootstrap.mjs`) reads `skills/using-skills/SKILL.md` and prints it in the shape the agent reads: `claude` for Claude Code and Devin CLI, `cursor` for Cursor. It prints one context field only, because Claude Code reads both. It only adds that text. The Cursor rule repeats the AGENTS.md process block, because Cursor's session-start context doesn't always reach the model. Codex may also run the root `hooks.json`, which only adds the same text. Skills name actions, not tools; `skills/using-skills/references/` maps them to Codex and Gemini CLI tools, and Kimi's map is in its manifest. The plugin's other scripts run in projects, not as hooks: the document builder in `publishing-documents`; `guide-check` in `product-docs` and `rulebook-check` in `review-rulebook`, which a project copies into its CI as its own checks; and the PR/MR watcher in `git-workflow`, which the agent runs from the skill's folder after a push.
 
 ## Changing jig
 

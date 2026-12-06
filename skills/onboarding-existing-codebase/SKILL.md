@@ -32,6 +32,8 @@ Create or update `AGENTS.md` from `references/agents-md-template.md`. Claude Cod
 - the boundaries (don't touch, ask first);
 - the Definition of Done.
 
+If the project uses OpenCode and jig's skills sit in `.agents/skills/`, offer to add `"instructions": [".agents/skills/using-skills/SKILL.md"]` to its `opencode.json`, so every session starts with the process; OpenCode V2 doesn't apply `instructions` yet, and there the AGENTS.md block is what it reads.
+
 Keep it under about 150 lines: it loads in every session. Link to docs instead of copying them, and fill its Docs section: the index, a task map, which source wins. In a monorepo, a short nested `AGENTS.md` per package holds that package's facts; agents load nested files differently (Codex reads the ones on the path to the working folder; Claude Code reads nested `CLAUDE.md` files, so give a package one that imports its `AGENTS.md`). Rules for one area go into the agent's path-scoped rules (in Claude Code, `.claude/rules/*.md` with `paths:` frontmatter), so they load only for matching files.
 
 Fill the `## Commands` section of AGENTS.md from the template with the fast, reliable checks, and propose the result checks the project lacks (see `../ci-quality-gates/references/result-checks.md`). Recommend that the project configure its agent's own permission settings to deny reading secrets, force pushes and hook bypasses.
