@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/adapters/claude/bootstrap.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/adapters/bootstrap.mjs\" claude",
             "timeout": 10
           }
         ]
