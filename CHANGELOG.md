@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- brainstorming asks only what changes the result and states the rest as calls you can correct; process calls are its own. When the request doesn't say why, that comes first, as an open question with no options or examples; a choice it can name comes with options, trade-offs and a recommendation; when nothing is open, its first reply is the short design for approval. On the Architectural path a builder check (`brainstorming/references/builder-check.md`) has a fresh subagent read the task file as its implementer before you review it.
+- using-skills: written requirements (spec, task file, ticket) route to test-driven-development; a change described only in chat goes through brainstorming.
+
 ### Added
 
 - Claude Code, Cursor, Gemini CLI, Kimi Code and Devin CLI load `using-skills` at session start: Cursor through a session-start hook plus an always-on rule with the process, Gemini CLI by importing the skill in the extension's `GEMINI.md`. One bootstrap script serves Claude Code, Cursor and Devin CLI. Codex and other agents still start from the project's AGENTS.md block.
