@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-06
+
 ### Added
 
 - ci-quality-gates: result checks propose the stack's own complexity lint rules (cyclomatic or cognitive complexity, nesting depth, function length, nested ternaries) as errors in the code gate, with the limits chosen with the user, off for tests and, in an existing project, on new code only through the tool's baseline. `choosing-a-stack` proposes them for a new project.
@@ -69,7 +71,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/rkaliev/jig/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/rkaliev/jig/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/rkaliev/jig/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/rkaliev/jig/compare/v0.2.0...v0.3.0
