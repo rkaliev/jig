@@ -29,6 +29,25 @@ The stack's linter and formatter, with the project's rules, in pre-commit on sta
 | C# / .NET | `dotnet format`, Roslyn analyzers with warnings as errors |
 | Rust | `cargo fmt`, `cargo clippy -- -D warnings` |
 
+**Complexity limits.** Keep agent-written code simple with the linter's own complexity rules, as errors in the code gate, not as advice:
+
+| Stack | Rules |
+|---|---|
+| TypeScript / JavaScript | ESLint `complexity`, `max-depth`, `max-lines-per-function`, `no-nested-ternary`; Biome `noExcessiveCognitiveComplexity`, `noNestedTernary` |
+| Python | Ruff `C901`, `PLR0912`, `PLR0915` |
+| Go | golangci-lint `gocyclo` or `gocognit`, `nestif`, `funlen` |
+| Kotlin | detekt `CyclomaticComplexMethod`, `NestedBlockDepth`, `LongMethod` |
+| Java | Checkstyle `CyclomaticComplexity`, `NestedIfDepth`, `MethodLength` |
+| Swift | SwiftLint `cyclomatic_complexity`, `function_body_length` |
+| C# / .NET | Roslyn `CA1502` with a threshold in `CodeMetricsConfig.txt` |
+| Rust | Clippy `too_many_lines` |
+
+- Most of these are off by default: turn them on explicitly and check their options in the docs of the pinned version.
+- Pick the limits with the user. Limits so strict that code gets split into functions only to pass the count make it harder to read, not easier; start near what most of the current code already meets and tighten later.
+- Turn them off for tests, where a long scenario is normal.
+- In old code they apply to new code only, through the tool's baseline (§9).
+- These rules catch shape only. Reuse of existing code, duplication and abstractions nobody needs are review's job (the reviewer checklist).
+
 ## 4. Rules for agent-written code
 
 Lint rules that catch what agents tend to leave behind, on new code. Write them as the linter's own rules where it allows custom rules (ESLint, detekt, Roslyn analyzers, golangci-lint plugins); elsewhere a small CI script that reads only the added lines of the diff.
