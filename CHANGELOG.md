@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- ci-quality-gates: result checks propose the stack's own complexity lint rules (cyclomatic or cognitive complexity, nesting depth, function length, nested ternaries) as errors in the code gate, with the limits chosen with the user, off for tests and, in an existing project, on new code only through the tool's baseline. choosing-a-stack proposes them for a new project.
+- ci-quality-gates: result checks propose the stack's own complexity lint rules (cyclomatic or cognitive complexity, nesting depth, function length, nested ternaries) as errors in the code gate, with the limits chosen with the user, off for tests and, in an existing project, on new code only through the tool's baseline. `choosing-a-stack` proposes them for a new project.
 
 ## [0.5.0] - 2026-12-05
 
