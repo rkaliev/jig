@@ -81,12 +81,12 @@ For a project with UI. In order of cost; propose only what the project needs.
    | Angular | angular-eslint template accessibility rules |
    | Android | Android Lint's Accessibility checks |
 
-2. **Layout assertions inside the end-to-end scenarios the project already has**, not a separate suite or a crawler of URLs. One small helper, called at a screen's key states, run once per target viewport in the project's end-to-end runner (a Playwright project per viewport, or the runner's equivalent), always including 320 px wide (reflow, WCAG 1.4.10). It fails when:
+2. **Layout assertions inside the end-to-end scenarios the project already has**, not a separate suite or a crawler of URLs. One small helper, called at a screen's key states, run once per target viewport in the project's end-to-end runner (a Playwright project per viewport, or the runner's equivalent), including 320 px wide (reflow, WCAG 1.4.10) unless the UI runs only on a fixed screen (a POS terminal, a kiosk), where the product's screen sizes are the targets. It fails when:
    - the page scrolls sideways: `document.documentElement.scrollWidth > document.documentElement.clientWidth`;
-   - an interactive element is covered: for each visible one, scrolled into view, the element at its centre (`document.elementFromPoint`) is neither the element nor inside it; a visually hidden input is checked through its label.
+   - an interactive element is covered: for each visible one, scrolled to the middle of the viewport, the element at its centre (`document.elementFromPoint`) is neither the element nor inside it. A visually hidden input is checked through its label; another visually hidden control (a skip link) is skipped while hidden. The helper puts the scroll position back when it is done.
 
    A screen's own geometry rule ("the row doesn't move when edited") is a normal step assertion.
-3. **axe only when the product needs it** (public pages, an accessibility requirement or audit): `@axe-core/playwright` in the same helper, failing on `serious` and `critical`; disabled rules sit in one list, each with a reason, and the list may only shrink.
+3. **axe only when the product needs it** (public pages, an accessibility requirement or audit): `@axe-core/playwright` or the runner's own axe integration in the same helper, failing on `serious` and `critical`; disabled rules sit in one list, each with a reason, and the list may only shrink.
 
 As a ratchet: new and touched screens call the helper, old screens join when touched. It runs in the existing end-to-end job under the one required `gate`; no new job. Check rule names and options at the pinned versions, and name any new dev dependency in the proposal.
 
