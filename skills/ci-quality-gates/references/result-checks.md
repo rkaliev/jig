@@ -81,9 +81,9 @@ For a project with UI. In order of cost; propose only what the project needs.
    | Angular | angular-eslint template accessibility rules |
    | Android | Android Lint's Accessibility checks |
 
-2. **Layout assertions inside the end-to-end scenarios the project already has**, not a separate suite or a crawler of URLs. One small helper, called at a screen's key states, run in one Playwright project per target viewport (from the project's targets; 320 px wide if it supports phones). It fails when:
+2. **Layout assertions inside the end-to-end scenarios the project already has**, not a separate suite or a crawler of URLs. One small helper, called at a screen's key states, run once per target viewport in the project's end-to-end runner (a Playwright project per viewport, or the runner's equivalent), always including 320 px wide (reflow, WCAG 1.4.10). It fails when:
    - the page scrolls sideways: `document.documentElement.scrollWidth > document.documentElement.clientWidth`;
-   - an interactive element is covered: for a visible one, `document.elementFromPoint` at its centre is neither the element nor inside it.
+   - an interactive element is covered: for each visible one, scrolled into view, the element at its centre (`document.elementFromPoint`) is neither the element nor inside it; a visually hidden input is checked through its label.
 
    A screen's own geometry rule ("the row doesn't move when edited") is a normal step assertion.
 3. **axe only when the product needs it** (public pages, an accessibility requirement or audit): `@axe-core/playwright` in the same helper, failing on `serious` and `critical`; disabled rules sit in one list, each with a reason, and the list may only shrink.

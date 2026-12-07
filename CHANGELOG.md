@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- web-frontend (`references/design-system.md`): before new UI in a project with no `design.md`, settle the design context: with no UI yet, a short brief and 2–3 named directions for the user to pick, then a short `design.md`; with existing UI, no new direction: the current look written down in a `design.md`, with the user's yes. brainstorming points there while designing new UI; mobile-development and desktop-development point there too.
+- web-frontend (`references/design-system.md`): before new UI in a project with no `design.md` or design-system docs, settle the design context: with no UI yet, a short brief and 2–3 named directions for the user to pick, then a short `design.md`; with existing UI, no new direction: the current look written down in a `design.md`, with the user's yes. brainstorming points there while designing new UI; mobile-development and desktop-development point there too.
 - web-frontend: visual honesty: no invented reviews, figures, addresses or phone numbers presented as real (placeholders are marked), no decoration that hides the product, no emoji as icons, no gradient or accent colour by habit.
 - ci-quality-gates (`references/result-checks.md` §6): a UI layout and accessibility check to propose: the stack's accessibility lint rules, two layout assertions (no sideways scroll, no covered control) inside the project's existing end-to-end scenarios per target viewport, and axe only when the product needs it.
 

@@ -26,12 +26,12 @@ A web UI runs on browsers and devices you don't control, for people and browser 
 - Logical headings (one `h1`, no skipped levels for styling) and landmarks (`header`, `nav`, `main`).
 - `alt` text for meaningful images; empty `alt` for decorative ones.
 - Browser and AI agents act through the accessibility tree too. Native semantics first; ARIA only for a concrete benefit.
-- **Thresholds** (WCAG 2.2; level AA unless marked):
+- **Thresholds** (WCAG 2.2; required at AA unless marked):
   - text contrast 4.5:1, large text and UI parts 3:1, in every theme the app ships (1.4.3, 1.4.11);
   - no horizontal page scroll at 320 CSS px (1.4.10); text in `rem`, zoom never disabled (1.4.4);
   - a visible label on every field, never a placeholder alone (3.3.2); nothing reachable only by hover (2.1.1);
   - targets at least 24×24 CSS px or spaced so 24 px circles don't overlap (2.5.8); 44×44 on touch viewports (2.5.5, AAA; as mobile-development), grown with padding;
-  - CLS under 0.1 where load matters (Core Web Vitals "good").
+  - CLS at most 0.1 where load matters (Core Web Vitals "good").
 
 ## Standard interaction patterns
 

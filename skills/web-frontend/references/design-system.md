@@ -26,7 +26,7 @@ These rules hold for any UI stack (CSS, Compose, SwiftUI, XAML). Follow the proj
 When the task is new UI (a screen, a page, an app, not an edit of an existing screen) and the project has no `design.md` or design-system docs, settle the design context before the code:
 
 - **No UI yet:** write a short brief (product, users, where and how long they use it, information density, brand assets the user already has), propose 2–3 named directions with their trade-offs and your recommendation, and let the user pick. Then write a short `design.md` (key tokens, intent, what not to do) and build from it.
-- **Existing UI:** don't propose a new direction; the built screens already set it. Describe the current look as the code shows it (tokens or raw values, components, fonts, intent) in a short `design.md`, with the user's yes, and follow it. Raw values without tokens are written down as they are; moving them to tokens is a separate decision, not done along the way.
+- **Existing UI:** don't propose a new direction; the built screens already set it. Describe the current look as the code shows it (tokens or raw values, components, fonts, intent) in a short `design.md`, with the user's yes, and follow it. Raw values without tokens are written down as they are; moving them to tokens is a separate decision, not done along the way; until then, new code reuses the recorded values and the third-occurrence rule waits for that decision.
 - Operational UIs (POS, back office) start from the platform's system look (see Type).
 
 Directions are described in words for this product. No catalogs of styles, palettes or fonts.
