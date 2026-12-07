@@ -28,7 +28,7 @@ When in doubt, take the heavier path. Hidden complexity found mid-task moves you
 3. **Ask only what changes the result:** a question whose answer changes what gets built and that neither the request nor the repo answers. Otherwise state your call and reason as a proposal the user can correct. Process calls are yours (file locations, documents, whether to read further): make them and say so. Purpose, users, constraints and success criteria are ground to cover, not a questionnaire. If the request doesn't say why, ask that first, openly, with no options or examples. Once the why is known, a choice you can name gets options, their trade-offs and your recommendation. Ask **one question per message**, saying what the answer changes. A stack the user hands you is your call: choose and say so (choosing-a-stack).
 4. Write back your understanding (outcome, constraints, success criteria), separating what the user said from your assumptions. Invite correction.
 
-Also settle what is expensive to change later: for money, currency, rounding and idempotency; for POS, offline mode and fiscal law; for mobile and desktop, OS versions and distribution. Load the matching platform or domain skill.
+Also settle what is expensive to change later: for money, currency, rounding and idempotency; for POS, offline mode and fiscal law; for mobile and desktop, OS versions and distribution; for new UI with no `design.md`, the design context (web-frontend `references/design-system.md`, "No design context yet": directions to choose from, or the existing look written down). Load the matching platform or domain skill.
 
 ## 3. Design
 
