@@ -11,7 +11,7 @@ A web UI runs on browsers and devices you don't control, for people and browser 
 
 - **Follow the project's architecture.** Keep its layering (for example FSD), its state manager and data-fetching layer, and its component library and design tokens. A new screen copies an existing screen's structure. Don't introduce a second state or styling approach.
 - **Browser targets come from the project** (`browserslist`, CONTRIBUTING, AGENTS.md), not from memory. Features outside them need a fallback or the user's agreement.
-- **Read the design context first** (`design.md` or design-system docs). Tokens, component variants, fonts and destructive-action copy: `references/design-system.md`. State, optimistic updates, placeholders, time zones and the client/server boundary: `references/state-and-data.md`. Animation and gestures: **ui-motion**.
+- **Read the design context first** (`design.md` or design-system docs); none yet for new UI: `references/design-system.md`, "No design context yet". Tokens, component variants, fonts and destructive-action copy: `references/design-system.md`. State, optimistic updates, placeholders, time zones and the client/server boundary: `references/state-and-data.md`. Animation and gestures: **ui-motion**.
 - **Docs for users and support**, with screenshots and videos taken by scenarios: **product-docs**.
 
 ## Semantics and accessibility: the practical minimum
@@ -26,6 +26,12 @@ A web UI runs on browsers and devices you don't control, for people and browser 
 - Logical headings (one `h1`, no skipped levels for styling) and landmarks (`header`, `nav`, `main`).
 - `alt` text for meaningful images; empty `alt` for decorative ones.
 - Browser and AI agents act through the accessibility tree too. Native semantics first; ARIA only for a concrete benefit.
+- **Thresholds** (WCAG 2.2; level AA unless marked):
+  - text contrast 4.5:1, large text and UI parts 3:1, in every theme the app ships (1.4.3, 1.4.11);
+  - no horizontal page scroll at 320 CSS px (1.4.10); text in `rem`, zoom never disabled (1.4.4);
+  - a visible label on every field, never a placeholder alone (3.3.2); nothing reachable only by hover (2.1.1);
+  - targets at least 24×24 CSS px or spaced so 24 px circles don't overlap (2.5.8); 44×44 on touch viewports (2.5.5, AAA; as mobile-development), grown with padding;
+  - CLS under 0.1 where load matters (Core Web Vitals "good").
 
 ## Standard interaction patterns
 
@@ -61,20 +67,21 @@ A web UI runs on browsers and devices you don't control, for people and browser 
 Report which rungs you actually ran:
 1. Unit tests for logic, and component tests that query by role and label (Testing Library style). This also checks accessible names.
 2. Typecheck, lint (including a11y lint rules if the project has them), and a production build.
-3. End-to-end tests (Playwright or the project's tool) for critical flows, including keyboard-only paths.
-4. Manual check in the target browsers and viewport sizes, with screenshots for UI changes. Name the browsers you used.
+3. End-to-end tests (Playwright or the project's tool) for critical flows, including keyboard-only paths, and the project's layout and accessibility check (none: propose it, `../ci-quality-gates/references/result-checks.md` §6).
+4. Manual check in the target browsers and viewport sizes, for what a check can't judge (does it look right), with screenshots for UI changes. Name the browsers you used.
 
 ## Review points
 
 Add these to code review for UI diffs:
 - Clickable non-controls.
-- Missing labels or names.
+- Missing labels or names; placeholder-only labels; hover-only actions.
 - Hidden error states.
 - Broken keyboard access or focus.
 - Missing loading, empty or error states.
 - Shortcuts that hijack text editing.
 - Stale-result races, missing cleanup, double submit.
 - Unsanitized HTML.
+- Invented content presented as real; raw colours outside tokens (`references/design-system.md`).
 - PII in analytics.
 - Unjustified bundle growth.
 - Motion on frequent or keyboard actions (ui-motion), optimistic payments, silent rollbacks.
