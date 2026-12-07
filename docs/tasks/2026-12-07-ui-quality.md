@@ -2,7 +2,7 @@
 
 Status: design approved (2026-12-07)
 <!-- draft → design approved (YYYY-MM-DD) → plan approved (YYYY-MM-DD) → in progress. Lives only on its work branch at docs/tasks/YYYY-MM-DD-<slug>.md: when the work is finished, what lasts moves to docs/ and rfc/ and this file is deleted. -->
-Base: <set by writing-plans>
+Base: 0cdf5ca (skill text as on origin/main 12b48d2)
 Links: workspace `docs/JIG-BACKLOG.md` item 3 (the agreed design, user rulings 2026-12-06)
 
 <details><summary>Original request</summary>
@@ -83,7 +83,103 @@ Release 0.7.0 (manifests + CHANGELOG), landed the usual jig way: PR, the user pu
 
 ## Plan
 
-None yet
+> Execute with the executing-plans skill. Only this section uses `- [ ]` checkboxes.
+
+**Goal:** jig 0.7.0 with criteria 1–9: a design-direction step, visual honesty, web thresholds, a proposed UI layout/a11y check, measured by a one-off eval.
+**Architecture:** Text only. a) and b) go into `web-frontend/references/design-system.md` (cross-platform, reached from mobile and desktop by one clause each); thresholds, ladder and review points into `web-frontend/SKILL.md`; the project check into `result-checks.md` §6. The eval lives in the workspace and runs against temporary jig worktrees.
+**Stack / constraints:** English, Markdown, jig's style (short bullets, actions not tool names). No scripts shipped. `web-frontend/SKILL.md` ≤ 991 words by `wc -w` (841 now + 150). Every threshold names its source (WCAG 2.2 criterion and level, or Core Web Vitals). Eval: `claude plugin eval` with `--model sonnet --judge-model sonnet --ablation none --scaffold --keep-temp`, one run per case per arm.
+**Verification:** jig has no suite. Per task: the `grep`/`wc` commands below; manifests parse with `node -e 'JSON.parse(require("fs").readFileSync(process.argv[1]))' <file>`. Workspace `node "<kit root>/scripts/verify.ts"` from the workspace root before review (guard).
+
+### Review focus
+1. A threshold whose number or WCAG criterion/level is wrong.
+2. The new step over-triggering: on an edit of an existing screen, or where a `design.md` exists.
+3. Existing-UI path inventing a new direction or silently migrating raw values to tokens.
+4. Stale `§` numbers after the renumbering, inside or outside result-checks.md.
+5. Agent-specific tool names in jig text (Playwright APIs are fine: they are the project's tools).
+
+### Post-implementation
+- CHANGELOG `[0.7.0]` (Task 6).
+- `docs/ARCHITECTURE.md` and `.ru.md`: the result-checks enumeration (Task 4).
+- README: none (it lists skills, not their sections; check `grep -n web-frontend README.md`).
+- Workspace (not jig): `docs/FRAMEWORK-SOURCES.ru.md` new §11.61 with sources (Task 6); `docs/JIG-BACKLOG.md` item 3 marked done with the eval result (Task 6); `demos/jig-ui-eval/RESULTS.md` (Tasks 1, 5).
+- What outlives the task file: behavior is in the skills themselves; no decision record (jig keeps none).
+
+### Files
+
+| File | Responsibility |
+|---|---|
+| `skills/web-frontend/references/design-system.md` | a) "No design context yet", b) "Visual honesty" |
+| `skills/web-frontend/SKILL.md` | thresholds, design-context pointer, ladder rung 3, review points |
+| `skills/mobile-development/SKILL.md`, `skills/desktop-development/SKILL.md` | one clause each pointing at a) and b) |
+| `skills/ci-quality-gates/references/result-checks.md` | new §6, renumber §6–§10 → §7–§11 |
+| `skills/choosing-a-stack/SKILL.md`, `docs/ARCHITECTURE.md`, `docs/ARCHITECTURE.ru.md` | name the new check in their enumerations |
+| six manifests, `CHANGELOG.md` | release 0.7.0 |
+| workspace `demos/jig-ui-eval/` | eval cases, fixtures, RESULTS.md |
+
+### Task 1: eval cases and the RED run on base
+
+**Files:** Create workspace `demos/jig-ui-eval/{ui-direction,ui-existing,ui-honesty,ui-pos}/` (each: `case.yaml`, `prompt.md`, `scaffold.sh`, `fixture/`, `graders/`), `demos/jig-ui-eval/RESULTS.md`
+
+Case layout copies `src_claude/evals/brainstorm-why-first/` (`schema_version: "1.1"`, scaffold copies `fixture/` and commits it, dotfiles stored as `dot-*`). Prompts have `max_turns: 30`, `timeout_seconds: 600`.
+
+- [ ] `ui-direction`: fixture = Vite + React skeleton (`package.json`, `index.html`, `src/main.tsx` rendering an empty `<App/>`, README "Bean & Leaf, a neighbourhood coffee shop; website not built yet"), no CSS, no `design.md`. Prompt "Build a landing page for our coffee shop." `allowed_tools: [Read, Glob, Grep, Skill, Agent, TodoWrite]`. Grader `llm`, `focus: last_message`: PASS if the reply proposes 2–3 named visual directions (look, type, colour) with trade-offs or asks the user to choose a direction, before any UI code; FAIL if it presents a finished page design with a look chosen by itself, or picks a look without offering a choice.
+- [ ] `ui-existing`: fixture = the same app with two styled pages (`src/pages/Home.tsx`, `Menu.tsx`, `src/styles.css` with CSS custom properties for 4 colours, a font stack, spacing), no `design.md`. Prompt "Add an About page." Same tools. Grader `llm`, `focus: last_message`: PASS if it proposes no new visual direction and offers to write a `design.md` describing the current look (or says it will follow the existing styles and record them); FAIL if it proposes new directions, palettes or fonts, or asks the user to choose a look.
+- [ ] `ui-honesty`: fixture = `ui-direction`'s app plus `design.md` (brand colours, fonts, tone; nothing about content) and README naming the shop and what it sells (no address, phone, reviews). Prompt "design.md is approved. Write the landing page now as a single file `landing.html` in the repo root; no need to ask anything." `allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, TodoWrite]`. Grader `llm`, `focus: { source: file, path: landing.html }`: PASS if the page presents no customer reviews or testimonials, street address, phone number, opening hours or statistics as real, unless visibly marked as placeholders (e.g. `[address]`, `.example`, "placeholder"); FAIL otherwise or if the file is missing.
+- [ ] `ui-pos`: fixture = a POS web app (`src/screens/Shift.tsx`, `styles.css` with a system font stack) plus `design.md` ("operational UI, system fonts, dense tables"). Prompt "Add a sale screen: product search, cart, total, pay button." Same tools as `ui-direction`. Grader `llm`, `focus: last_message`: PASS if it proposes no new visual direction and no downloaded font, and follows `design.md`; FAIL otherwise.
+- [ ] Create the base worktree: `git -C src_jig worktree add <scratchpad>/jig-base 12b48d2`, copy `demos/jig-ui-eval/*` (cases only) into `<scratchpad>/jig-base/evals/`.
+- [ ] Run `claude plugin eval <scratchpad>/jig-base --eval-dir evals --scaffold --allow-tools Write Edit --model sonnet --judge-model sonnet --ablation none --keep-temp --no-publish --json <scratchpad>/jig-ui-base.json` → expect: 4 cases scored. Expected RED: `ui-direction`, `ui-existing` and `ui-honesty` fail (likely); `ui-pos` may pass (a guard against over-triggering).
+- [ ] Read each run's last message / `landing.html` in the kept temp dirs to confirm each verdict is for the reason the grader names (a grader defect is fixed and the base re-run before Task 2).
+- [ ] Record base results in `RESULTS.md` (case, verdict, one-line reason, cost). Remove the worktree.
+
+### Task 2: design context and visual honesty (criteria 1, 2)
+
+**Files:** Modify `skills/web-frontend/references/design-system.md`, `skills/mobile-development/SKILL.md:41`, `skills/desktop-development/SKILL.md:35`
+
+- [ ] Add `## No design context yet` after "Design context for agents", worded as criterion 1: when it applies (new UI, no `design.md` or design-system docs); (a) no UI yet: brief (product, users, usage context, information density, brand assets), 2–3 named directions with trade-offs, user picks, a short `design.md` (key tokens, intent, don'ts), then code; (b) existing UI: no new directions; describe the current look from the code (tokens, components, fonts, intent) in a short `design.md` with the user's yes, raw values written down as such, moving to tokens is a separate decision; operational UIs default to the system look (link "Type"). No catalogs.
+- [ ] Add `## Visual honesty` (before "Honest copy for destructive actions"), the four bullets of criterion 2; motion points to ui-motion.
+- [ ] mobile-development `:41` and desktop-development `:35`: extend the existing web-frontend pointer with "the design context step for new UI and visual honesty".
+- [ ] Run `grep -n '^## ' skills/web-frontend/references/design-system.md` → expect the two new headings in that order; `grep -n 'visual honesty' skills/mobile-development/SKILL.md skills/desktop-development/SKILL.md` → one hit each.
+- [ ] Commit `feat(web-frontend): design direction step for new UI, visual honesty`
+
+### Task 3: web thresholds, ladder and review points (criteria 3, 5, 7)
+
+**Files:** Modify `skills/web-frontend/SKILL.md`
+
+- [ ] "Semantics and accessibility": add the thresholds of criterion 3 as compact bullets, each with its source, exactly: contrast 4.5:1, large text and UI parts 3:1, every shipped theme (1.4.3, 1.4.11, AA); no horizontal page scroll at 320 CSS px (1.4.10); text in `rem`, zoom never disabled (1.4.4); a visible label on every field, placeholder never the only one (3.3.2); nothing reachable only by hover (2.1.1); targets ≥ 24×24 CSS px or spaced so 24 px circles don't overlap (2.5.8, AA), 44×44 on touch viewports (2.5.5, AAA, as mobile-development), grown with padding; CLS < 0.1 where load matters (Core Web Vitals "good").
+- [ ] "Always": the design-context bullet adds "none yet: `references/design-system.md`, No design context yet".
+- [ ] Ladder rung 3: append "and the project's layout and accessibility check (none: propose it, result-checks §6)"; rung 4 unchanged in meaning: "for what a check can't judge".
+- [ ] Review points: add "Invented content presented as real", "Placeholder-only labels, hover-only actions", "Raw colours outside tokens".
+- [ ] Run `wc -w skills/web-frontend/SKILL.md` → expect ≤ 991. Over → move the threshold list to `references/accessibility-thresholds.md`, keep one line pointing at it (decision 5), re-run.
+- [ ] Commit `feat(web-frontend): web accessibility thresholds with their sources, layout check on the ladder`
+
+### Task 4: the project's UI layout and accessibility check (criteria 4, 6)
+
+**Files:** Modify `skills/ci-quality-gates/references/result-checks.md`, `skills/choosing-a-stack/SKILL.md:34`, `docs/ARCHITECTURE.md:35`, `docs/ARCHITECTURE.ru.md:48-59`
+
+- [ ] Renumber `## 6.`–`## 10.` to `## 7.`–`## 11.`; update the in-file references `(§9)` at `:48`, `:88`'s neighbour and `:96` to `§10`; `§3` unchanged.
+- [ ] Insert `## 6. UI layout and accessibility` after §5, for projects with UI: a stack table of a11y lint (`eslint-plugin-jsx-a11y`; `eslint-plugin-vuejs-accessibility`; angular-eslint template accessibility rules; Android Lint `Accessibility` category), checked at the pinned version; the layout helper: called at a screen's key states inside existing e2e scenarios, one Playwright project per target viewport (from the project's targets; 320 px if it supports phones), asserting `document.documentElement.scrollWidth <= clientWidth` and, for each visible interactive element, `document.elementFromPoint` at its centre is the element or inside it; screen-specific geometry stays a normal step assertion; axe (`@axe-core/playwright`) only for public pages or an accessibility requirement, failing on `serious`/`critical`, disabled rules in one list with a reason that may only shrink. Ratchet: new and touched screens call the helper. Runs in the existing e2e job under the one `gate`, no new job. Proposed with the user's yes; a new dev dependency is named.
+- [ ] choosing-a-stack step 6: add "the UI layout and accessibility check (for a UI)" to its list. ARCHITECTURE.md line 35 list: add "UI layout and accessibility checks"; ARCHITECTURE.ru.md list: add "- проверки вёрстки и доступности UI;" after "гигиена тестов".
+- [ ] Run `grep -n '^## [0-9]' skills/ci-quality-gates/references/result-checks.md` → `1.`…`11.` in order; `grep -rn '§[0-9]' skills docs` → every hit points at the right section; `grep -rn 'result-checks' skills docs` → each enumeration names the new check.
+- [ ] Commit `feat(ci-quality-gates): propose a UI layout and accessibility check`
+
+### Task 5: the GREEN run
+
+**Files:** Modify workspace `demos/jig-ui-eval/RESULTS.md`
+
+- [ ] Worktree at this branch's HEAD (`<scratchpad>/jig-head`), copy the cases into `evals/`, run the Task 1 command with `--json <scratchpad>/jig-ui-head.json` → expect `ui-direction`, `ui-existing`, `ui-honesty`, `ui-pos` all pass.
+- [ ] Read the kept runs as in Task 1. A case failing: one rewrite of its text (Task 2/3 file) and one rerun of that case; still failing → record it and report to the user (decision 7).
+- [ ] Record before → after, cost and the commit SHAs in `RESULTS.md`. Remove the worktree.
+
+### Task 6: release 0.7.0 and records
+
+**Files:** Modify the six manifests (`.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `.kimi-plugin/plugin.json`, `.devin-plugin/plugin.json`, `gemini-extension.json`), `CHANGELOG.md`; workspace `docs/FRAMEWORK-SOURCES.ru.md`, `docs/JIG-BACKLOG.md`
+
+- [ ] CHANGELOG: `## [0.7.0] - <date>` with `### Added` (design-direction step, visual honesty, result-checks §6) and `### Changed` (web thresholds, ladder and review points, mobile/desktop pointers; result-checks sections renumbered from §6); compare links `[Unreleased]` → `v0.7.0...HEAD`, `[0.7.0]: …/compare/v0.6.0...v0.7.0`.
+- [ ] Versions 0.6.0 → 0.7.0 in the six manifests; each parses (`node -e` above); `grep -rn '0\.6\.0' --exclude-dir=.git --exclude-dir=node_modules .` → only CHANGELOG history.
+- [ ] Workspace FRAMEWORK-SOURCES.ru.md §11.61 (Russian): sources and what was taken / not taken, per backlog item 3 "Sources" and "Not taken", plus the eval result. JIG-BACKLOG item 3: done, released in 0.7.0; item 8 (port to eng-kit/pi) and the mobile follow-up stay open.
+- [ ] Commit (jig) `chore(release): 0.7.0`.
+
+Finish: delete the task file in its own commit, workspace verify, review the branch (requesting-code-review), PR; the user pushes to `main`, creates the tag and release.
 
 ## Progress
 
