@@ -32,7 +32,7 @@ Platform details:
   - keyboard navigation;
   - screen reader names;
   - high-contrast and DPI scaling;
-  - the system's "reduce animations" setting, and hover effects only with a precise pointer (ui-motion for animation; the web-frontend references for design tokens, state and copy).
+  - the system's "reduce animations" setting, and hover effects only with a precise pointer (ui-motion for animation; the web-frontend references for design tokens, state and copy, the design context step for new UI and visual honesty).
 
 ## Verification
 

@@ -38,7 +38,7 @@ Platform details:
   - respond on touch-down (a pressed state at once), commit on touch-up;
   - touch targets at least 44×44 pt (iOS) and 48×48 dp (Android), enlarged with padding rather than a bigger visual;
   - content respects system insets and safe areas (status and navigation bars, notches, the keyboard); overlays, sheets and toasts don't slide under them;
-  - animation, gestures and haptics follow ui-motion; data rules (optimistic updates, placeholders) and destructive-action copy follow the web-frontend references (`../web-frontend/references/`).
+  - animation, gestures and haptics follow ui-motion; data rules (optimistic updates, placeholders), destructive-action copy, the design context step for new UI and visual honesty follow the web-frontend references (`../web-frontend/references/`).
 - **Accessibility and i18n:**
   - content descriptions or labels;
   - dynamic type and font scaling;
