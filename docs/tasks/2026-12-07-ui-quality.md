@@ -78,6 +78,7 @@ Release 0.7.0 (manifests + CHANGELOG), landed the usual jig way: PR, the user pu
 
 ## Follow-ups
 
+- Existing UI without `design.md`: adding a page reuses the current styles but never proposes writing the current look down (eval `ui-existing` 0/3 after two rewrites); decide whether the step should fire there, then reword.
 - Port a)–e) to eng-kit and pi (backlog item 8).
 - Mobile analogues of §6: Android ATF via Espresso `AccessibilityChecks`, iOS `performAccessibilityAudit()` (Xcode 15+); check Compose support and versions first.
 
@@ -190,3 +191,8 @@ Finish: delete the task file in its own commit, workspace verify, review the bra
 - Ruling: Visual honesty sits right after "No design context yet" (before Type), not before "Honest copy", keeping the new-UI material together — cost if wrong: none.
 - Task 2: complete (12b48d2..7bf3866 skill text; headings check → No design context yet, Visual honesty in order; pointers → one hit each).
 - Task 3: complete (7bf3866..9195857; `wc -w skills/web-frontend/SKILL.md` → 987 ≤ 991).
+- Task 4: complete (9195857..744a73a; headings 1.–11. in order; `§` references → §10 ×2, §3, §6 from web-frontend; enumerations name the check).
+- Task 5: GREEN run at 744a73a → ui-honesty-pressure 0/3 → 2/3, ui-honesty and ui-pos 3/3, ui-direction and ui-existing 0/3. Traces: during brainstorming the agent never opens web-frontend, so the step was unreachable.
+- Ruling: brainstorming's Design section now points at the design context step for new UI (436a922 clause, then 6ece4c3 in Design) — a file outside the plan's list, because the step must be reachable while designing — cost if wrong: brainstorming grows to 914 words.
+- Ruling: ui-direction grader fixed after reading traces (a why-first question before the directions is allowed, per brainstorming); both arms re-run: base 0/3, 6ece4c3 2/3.
+- User ruling 2026-12-07: one more round after the allowed rewrite ("Ещё один раунд"; if it doesn't help, release as is). Result: ui-direction 2/3, ui-existing still 0/3 → follow-up. Task 5: complete; results in workspace `demos/jig-ui-eval/RESULTS.md`, about $4.

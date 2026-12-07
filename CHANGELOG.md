@@ -4,6 +4,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-07
+
+### Added
+
+- web-frontend (`references/design-system.md`): before new UI in a project with no `design.md`, settle the design context: with no UI yet, a short brief and 2–3 named directions for the user to pick, then a short `design.md`; with existing UI, no new direction: the current look written down in a `design.md`, with the user's yes. brainstorming points there while designing new UI; mobile-development and desktop-development point there too.
+- web-frontend: visual honesty: no invented reviews, figures, addresses or phone numbers presented as real (placeholders are marked), no decoration that hides the product, no emoji as icons, no gradient or accent colour by habit.
+- ci-quality-gates (`references/result-checks.md` §6): a UI layout and accessibility check to propose: the stack's accessibility lint rules, two layout assertions (no sideways scroll, no covered control) inside the project's existing end-to-end scenarios per target viewport, and axe only when the product needs it.
+
+### Changed
+
+- web-frontend: accessibility thresholds with their WCAG 2.2 sources (contrast, reflow at 320 px, text resize, labels, hover-only actions, target size) and CLS; the project's layout and accessibility check joins rung 3 of the verification ladder; review points add invented content, placeholder-only labels, hover-only actions and raw colours outside tokens.
+- ci-quality-gates: result-checks sections from "Commit messages" on are renumbered §7–§11.
+
 ## [0.6.0] - 2026-12-07
 
 ### Added
@@ -92,7 +105,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/rkaliev/jig/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/rkaliev/jig/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/rkaliev/jig/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/rkaliev/jig/compare/v0.5.0...v0.5.1
