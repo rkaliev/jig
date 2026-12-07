@@ -45,7 +45,7 @@ The stack's linter and formatter, with the project's rules, in pre-commit on sta
 - Most of these are off by default: turn them on explicitly and check their options in the docs of the pinned version.
 - Pick the limits with the user. Limits so strict that code gets split into functions only to pass the count make it harder to read, not easier. In a new project start from the tool's default limits; in an existing one, near what most of the current code already meets. Tighten later.
 - Turn them off for tests, where a long scenario is normal.
-- In an existing project they apply to new code only, through the tool's baseline (§9). Where the tool has no baseline, suppress each existing offender with a written reason and remove the suppression once that function meets the limit.
+- In an existing project they apply to new code only, through the tool's baseline (§10). Where the tool has no baseline, suppress each existing offender with a written reason and remove the suppression once that function meets the limit.
 - These rules catch shape only. Duplication, abstractions nobody needs and code that ignores an existing helper are review's job (`../../requesting-code-review/references/checklist.md`: ARC-01, ARC-02, SEV-30).
 
 ## 4. Rules for agent-written code
@@ -68,32 +68,54 @@ Tests that silently stop testing, caught in lint on added lines where the stack 
 
 Where the stack has no such rule (skips in pytest, JUnit or XCTest, sleeps in most stacks, deleted or weakened tests), review holds the line with the rules in `../../test-driven-development/references/test-standard.md`. Add a script for one of them only when the project keeps hitting it.
 
-## 6. Commit messages
+## 6. UI layout and accessibility
+
+For a project with UI. In order of cost; propose only what the project needs.
+
+1. **The stack's accessibility lint rules** in the code gate (names, labels, roles):
+
+   | Stack | Rules |
+   |---|---|
+   | React (JSX) | `eslint-plugin-jsx-a11y` |
+   | Vue | `eslint-plugin-vuejs-accessibility` |
+   | Angular | angular-eslint template accessibility rules |
+   | Android | Android Lint's Accessibility checks |
+
+2. **Layout assertions inside the end-to-end scenarios the project already has**, not a separate suite or a crawler of URLs. One small helper, called at a screen's key states, run in one Playwright project per target viewport (from the project's targets; 320 px wide if it supports phones). It fails when:
+   - the page scrolls sideways: `document.documentElement.scrollWidth > document.documentElement.clientWidth`;
+   - an interactive element is covered: for a visible one, `document.elementFromPoint` at its centre is neither the element nor inside it.
+
+   A screen's own geometry rule ("the row doesn't move when edited") is a normal step assertion.
+3. **axe only when the product needs it** (public pages, an accessibility requirement or audit): `@axe-core/playwright` in the same helper, failing on `serious` and `critical`; disabled rules sit in one list, each with a reason, and the list may only shrink.
+
+As a ratchet: new and touched screens call the helper, old screens join when touched. It runs in the existing end-to-end job under the one required `gate`; no new job. Check rule names and options at the pinned versions, and name any new dev dependency in the proposal.
+
+## 7. Commit messages
 
 Conventional Commits checked in the `commit-msg` hook: commitlint (Node projects), `conventional-pre-commit` (pre-commit framework), or a lefthook command. In CI, check the pull request title when the project squash-merges.
 
-## 7. Secrets
+## 8. Secrets
 
 - Server side first: GitHub secret scanning with push protection, or GitLab secret push protection.
 - gitleaks in the `pre-commit` hook on the staged change (`gitleaks git --pre-commit --staged`) and the gitleaks action in CI. Review `.gitleaks.toml` and `.gitleaksignore` like code: they can switch scanning off.
 
-## 8. Git hooks through the stack's tool
+## 9. Git hooks through the stack's tool
 
 husky with `lint-staged` (Node), the pre-commit framework (Python and polyglot), lefthook (any stack). Hooks are early feedback; CI is the authority. A small script that checks the hooks are installed in each clone (the hooks path exists and points at the project's hooks) catches the silent case where a fresh clone runs none.
 
-## 9. Ratchets for project risks
+## 10. Ratchets for project risks
 
 A count that may only go down, checked in the code gate, for a risk the compiler can't see: raw SQL outside the query layer, a bundle size budget, dead code (`knip`, `vulture`, `deadcode`), files that belong in Git LFS. Coverage is the exception: measure it on a schedule, never as a merge blocker (ci-quality-gates). Pick only the ones this project needs.
 
 To turn a new lint rule on in old code, use the tool's own baseline so only new code must pass: ESLint bulk suppressions, detekt and Android Lint baselines, SwiftLint's baseline, golangci-lint's `new-from-merge-base`, Ruff's `--add-noqa` with a reason (`--add-noqa="baseline: existing code"` writes it after the codes, so no suppression lacks one), with `RUF100` on in the code gate so a noqa that no longer suppresses anything fails and is removed (before turning it on, clear its existing hits once with `ruff check --select RUF100 --fix`, listing other linters' codes in `lint.external`). Check the option at the tool's docs for the pinned version; where the pinned version has no such option (for Ruff, a reason for `--add-noqa`), upgrade the tool with the user's agreement or use §3's no-baseline path.
 
-## 10. The process's own rules
+## 11. The process's own rules
 
 Task files (`docs/tasks/*.md`) live only on their work branch: a CI step on pull requests into the base fails when the head still has one.
 
 With RFCs (`rfc/`) or a `CODE_REVIEW.md`, the review-rulebook check (`.ci/rulebook-check.mts`, the `rulebook` job in `ci-templates.md`) fails when the generated rulebook is broken, cites the wrong sources or lags the RFCs a branch changed.
 
-The agent manifest loads in every session, so it stays small and its imports resolve: a CI step fails when `AGENTS.md` grows past its budget (about 150 lines, onboarding-existing-codebase) or imports a Markdown file that doesn't exist (`@path.md` outside code; personal `@~/` imports are skipped). In an existing project over the budget, start from its current size and lower it as detail moves to `docs/` (§9):
+The agent manifest loads in every session, so it stays small and its imports resolve: a CI step fails when `AGENTS.md` grows past its budget (about 150 lines, onboarding-existing-codebase) or imports a Markdown file that doesn't exist (`@path.md` outside code; personal `@~/` imports are skipped). In an existing project over the budget, start from its current size and lower it as detail moves to `docs/` (§10):
 
 ````sh
 lines=$(wc -l < AGENTS.md | tr -d ' ')

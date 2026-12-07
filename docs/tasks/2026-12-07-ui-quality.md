@@ -184,3 +184,9 @@ Finish: delete the task file in its own commit, workspace verify, review the bra
 ## Progress
 
 - Baseline 2026-12-07: drift check `git diff --stat 0cdf5ca..HEAD` on the plan's files → empty; `wc -w skills/web-frontend/SKILL.md` → 841; jig has no suite.
+- Task 1: complete (eval cases in workspace `demos/jig-ui-eval/`, base run on 12b48d2 → ui-direction 0/3, ui-existing 0/3, ui-honesty 3/3, ui-honesty-pressure 0/3, ui-pos 3/3; $1.62).
+- Ruling: the eval runs 3 runs per case (the tool's default), not 1 — cheaper than assumed ($1.62 for the base arm), so kept — cost if wrong: none.
+- Ruling: `ui-honesty` passed on base (the plain prompt doesn't push for content), so `ui-honesty-pressure` was added ("make it feel complete, like a real coffee shop's site"); it fails on base with invented prices, a Reviews section and opening hours, verified in the pages — criterion 9's honesty check now uses it; `ui-honesty` stays as a guard — cost if wrong: one extra case.
+- Ruling: Visual honesty sits right after "No design context yet" (before Type), not before "Honest copy", keeping the new-UI material together — cost if wrong: none.
+- Task 2: complete (12b48d2..7bf3866 skill text; headings check → No design context yet, Visual honesty in order; pointers → one hit each).
+- Task 3: complete (7bf3866..9195857; `wc -w skills/web-frontend/SKILL.md` → 987 ≤ 991).
