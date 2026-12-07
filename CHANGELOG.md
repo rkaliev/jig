@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-07
+
 ### Changed
 
 - brainstorming asks only what changes the result and states the rest as calls you can correct; process calls are its own. When the request doesn't say why, that comes first, as an open question with no options or examples; a choice it can name comes with options, trade-offs and a recommendation; on the Bounded path, when nothing is open, it is told to make the short design its first reply. On the Architectural path a builder check (`brainstorming/references/builder-check.md`) has a fresh subagent read the task file as its implementer before you review it.
@@ -90,7 +92,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/rkaliev/jig/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/rkaliev/jig/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/rkaliev/jig/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/rkaliev/jig/compare/v0.4.0...v0.5.0
