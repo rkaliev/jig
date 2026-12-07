@@ -38,7 +38,7 @@ Also settle what is expensive to change later: for money, currency, rounding and
   2. Present the design in sections sized to their complexity: architecture, components and interfaces, data flow, error handling, testing, rollout or migration. Confirm each section.
   3. Keep units small, with one purpose and clear interfaces; follow existing patterns, with only the refactors this goal needs.
   4. On a work branch (git-workflow), write the task file `docs/tasks/YYYY-MM-DD-<topic>.md` from `references/task-template.md`, keeping its exact headings: the user's request verbatim, then the description; Plan and Progress stay "None yet". A task file it replaces is deleted in the same commit; git keeps it.
-  5. **Builder check** (`references/builder-check.md`): a fresh general-purpose subagent (not the code `reviewer`) reads the file as its implementer. Write in what is answered, mark your minor calls **assumed**, and bring the user's questions in one message.
+  5. **Builder check** (`references/builder-check.md`): a fresh read-only subagent with no jig role (not the code `reviewer`) reads the file as its implementer. Write in what is answered, mark your minor calls **assumed**, and bring the user's questions in one message.
   6. Ask the user to review the file. Only the user approves: on their explicit yes, set `Status: design approved (YYYY-MM-DD)` and commit the task file. The next step is **writing-plans**. Invoke nothing else.
 
 Where the project has `guide/guide.json`, the design also names the product docs articles (type, audience) the change adds or changes (product-docs).

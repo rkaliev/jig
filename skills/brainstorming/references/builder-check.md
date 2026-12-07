@@ -4,7 +4,7 @@ Part of brainstorming, Architectural path, step 5. The task file's description i
 
 ## Dispatch
 
-A fresh general-purpose subagent, read-only, if your agent has subagents. Not the code `reviewer`: its instructions are for reviewing a diff. Fill the domain and the path:
+A fresh subagent with no jig role, told to stay read-only, if your agent has subagents. Not the code `reviewer`: its instructions are for reviewing a diff. Fill the domain and the path:
 
 ```
 You are a capable <domain, e.g. "backend engineer", "Android developer">. You have been handed the task file
@@ -17,7 +17,7 @@ and why the answer changes the plan. Rank them, most important first.
 Also report a criterion with no way to verify it, and more work than one plan holds (over about 300 lines
 or ten criteria). Skip what the file explicitly leaves to the implementer, what you could reasonably decide
 yourself, and wording nitpicks. If nothing important is left, say "nothing important left". Do not edit or
-create any file; reply with the questions only.
+create any file; reply with these items only.
 ```
 
 Without subagents, do the same read yourself in a separate pass: re-open the file cold and answer that prompt.

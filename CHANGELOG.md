@@ -6,18 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.6.0] - 2026-12-07
 
+### Added
+
+- Claude Code, Cursor, Gemini CLI, Kimi Code and Devin CLI load `using-skills` at session start: Cursor through a session-start hook plus an always-on rule with the process, Gemini CLI by importing the skill in the extension's `GEMINI.md`. One bootstrap script serves Claude Code, Cursor and Devin CLI (Devin: assuming it runs plugin hooks from the plugin's folder, which its docs don't say). Codex and other agents still start from the project's AGENTS.md block.
+- Kimi Code and Devin CLI plugins: install with `/plugins install https://github.com/rkaliev/jig` or `devin plugins install rkaliev/jig`.
+- using-skills: tool maps for Codex and Gemini CLI; Kimi's is in its manifest.
+- onboarding-existing-codebase: in an OpenCode project, offers to load `using-skills` in every session through `instructions` in `opencode.json`.
+
 ### Changed
 
 - brainstorming asks only what changes the result and states the rest as calls you can correct; process calls are its own. When the request doesn't say why, that comes first, as an open question with no options or examples; a choice it can name comes with options, trade-offs and a recommendation; on the Bounded path, when nothing is open, it is told to make the short design its first reply. On the Architectural path a builder check (`brainstorming/references/builder-check.md`) has a fresh subagent read the task file as its implementer before you review it.
 - using-skills: requirements in a file or ticket route to test-driven-development, so a change described only in chat is meant to go through brainstorming; a detailed chat request still reads as a spec and goes to test-driven-development (known gap).
 - choosing-a-stack: a stack choice the user hands over is the agent's call, stated as such.
-
-### Added
-
-- Claude Code, Cursor, Gemini CLI, Kimi Code and Devin CLI load `using-skills` at session start: Cursor through a session-start hook plus an always-on rule with the process, Gemini CLI by importing the skill in the extension's `GEMINI.md`. One bootstrap script serves Claude Code, Cursor and Devin CLI. Codex and other agents still start from the project's AGENTS.md block.
-- Kimi Code and Devin CLI plugins: install with `/plugins install https://github.com/rkaliev/jig` or `devin plugins install rkaliev/jig`.
-- using-skills: tool maps for Codex and Gemini CLI; Kimi's is in its manifest.
-- onboarding-existing-codebase: in an OpenCode project, offers to load `using-skills` in every session through `instructions` in `opencode.json`.
 
 ## [0.5.2] - 2026-12-06
 
