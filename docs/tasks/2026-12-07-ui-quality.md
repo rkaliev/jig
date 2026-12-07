@@ -1,6 +1,6 @@
 # UI quality: a design direction step, visual honesty and a layout check
 
-Status: plan approved (2026-12-07)
+Status: in progress
 <!-- draft → design approved (YYYY-MM-DD) → plan approved (YYYY-MM-DD) → in progress. Lives only on its work branch at docs/tasks/YYYY-MM-DD-<slug>.md: when the work is finished, what lasts moves to docs/ and rfc/ and this file is deleted. -->
 Base: 0cdf5ca (skill text as on origin/main 12b48d2)
 Links: workspace `docs/JIG-BACKLOG.md` item 3 (the agreed design, user rulings 2026-12-06)
@@ -183,4 +183,4 @@ Finish: delete the task file in its own commit, workspace verify, review the bra
 
 ## Progress
 
-None yet
+- Baseline 2026-12-07: drift check `git diff --stat 0cdf5ca..HEAD` on the plan's files → empty; `wc -w skills/web-frontend/SKILL.md` → 841; jig has no suite.
