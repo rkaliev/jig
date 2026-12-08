@@ -16,7 +16,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { detectPlatform, login, parseRemote, readGitHub, readGitLab } from "./pr-watch-readers.mts";
+import { authorKey, detectPlatform, login, parseRemote, readGitHub, readGitLab, sameReviewer } from "./pr-watch-readers.mts";
 import type { Check, Exec, ExecResult, FailureKind, Item, Platform, Remote, Snapshot, Verdict } from "./pr-watch-readers.mts";
 
 export * from "./pr-watch-readers.mts";
@@ -373,7 +373,8 @@ export function openItems(s: Snapshot): Item[] {
     if (i.kind === "thread") return !i.resolved && login(i.lastAuthor) !== viewer;
     if (login(i.author) === viewer) return false;
     const link = new RegExp(`#${escapeRegExp(i.anchor)}(?![\\w-])`);
-    return !s.viewerComments.some((c) => Date.parse(c.at) > Date.parse(i.at) && link.test(c.body));
+    const since = Math.max(Date.parse(i.at), i.editedAt === undefined ? 0 : Date.parse(i.editedAt));
+    return !s.viewerComments.some((c) => Date.parse(c.at) > since && link.test(c.body));
   });
 }
 
@@ -399,7 +400,7 @@ export function reviewerCheckStatus(s: Snapshot, c: ReviewConfig): Check["status
   if (named.some((ch) => ch.status === "failed" || ch.allowedFailure === true)) return "failed";
   if (named.some((ch) => ch.status === "pending")) return "pending";
   if (c.reviewer !== undefined) {
-    const own = named.filter((ch) => ch.source !== undefined && login(ch.source) === login(c.reviewer!));
+    const own = named.filter((ch) => ch.source !== undefined && sameReviewer(ch.source, c.reviewer!));
     return own.some((ch) => ch.status === "success") ? "success" : "skipped";
   }
   // Without a login, a pass counts over a skipped run only when one app or login set them all. That tells another app's
@@ -413,7 +414,7 @@ export function reviewerCheckStatus(s: Snapshot, c: ReviewConfig): Check["status
 /** Each author's latest verdict, the viewer's left out: what still stands. Readers list verdicts oldest first. */
 function standingVerdicts(s: Snapshot): Verdict[] {
   const latest = new Map<string, Verdict>();
-  for (const v of s.verdicts) if (login(v.author) !== login(s.viewer)) latest.set(login(v.author), v);
+  for (const v of s.verdicts) if (login(v.author) !== login(s.viewer)) latest.set(authorKey(v.author), v);
   return [...latest.values()];
 }
 
@@ -478,7 +479,7 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
   if (s.conflict !== false) return null;
   if (s.problems.length > 0) return blocked(`partial: ${s.problems.join("; ")}`);
   if (changes.length > 0) return null;
-  const byLogin = c.reviewer !== undefined && standing.some((v) => login(v.author) === login(c.reviewer!) && v.kind === "approved" && v.commit === s.head);
+  const byLogin = c.reviewer !== undefined && standing.some((v) => sameReviewer(v.author, c.reviewer!) && v.kind === "approved" && v.commit === s.head);
   const byCheck = reviewerStatus === "success";
   if (!byLogin && !byCheck) return null;
   const verdict = byLogin ? `approved by ${c.reviewer} on ${short(s.head)}` : `check ${c.check} passed on ${short(s.head)}`;

@@ -13,6 +13,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - web-frontend (`references/design-system.md`) and brainstorming: new UI in a project with existing UI follows the look the built screens set; a `design.md` is written only when the user asks. 0.7.0 proposed recording the current look, and in the eval the agent never did.
 - web-frontend and result-checks §6: a web UI on a device with a fixed screen and zoom locked (POS, kiosk) is checked at that device's viewports and gets a large-text mode instead of zoom (EN 301 549 §5.1.4); 320 px stays for every web UI the user can zoom. Skipping 320 px on such a device is jig's choice: where EN 301 549 conformance is required, its §9.1.4.10 still asks for reflow at 320 px.
 - result-checks §6: a disabled control is one with `disabled` or `aria-disabled="true"`, stated once.
+- git-workflow PR/MR watcher (`pr-watch.mts`):
+  - on GitHub, `reviewer: X[bot]` counts only the app, not a user account named X (a plain `X` matches either, as before); app check sources are spelled `X[bot]`;
+  - a review body or comment that a person edits after the agent's answer opens again; a bot's edit doesn't (GitHub only for now);
+  - GitHub pull requests with more than 100 reviews (every thread reply is one) are read back page by page, up to 1,000, instead of ending `blocked partial`;
+  - an origin right under a two-label public suffix (`company.co.uk`, `corp.com.au`) no longer accepts a sibling host (`evil.co.uk`);
+  - a run from a subfolder reads the root AGENTS.md when the clone has no `origin/HEAD`, `origin/main` or `origin/master`;
+  - `head-moved` allows its own two minutes of push lag instead of reusing `--quiet`.
 
 ## [0.7.0] - 2026-12-07
 

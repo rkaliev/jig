@@ -16,6 +16,8 @@ export interface Item {
   lastAuthor: string;
   lastId: string;
   at: string;
+  /** When a person (not a bot) last edited a review body or comment; an answer older than that no longer covers it. */
+  editedAt?: string;
   anchor: string;
   excerpt: string;
 }
@@ -56,6 +58,18 @@ export interface Snapshot {
 
 /** A login as both platforms and both GitHub APIs spell it: no `[bot]` suffix, lower case. */
 export const login = (name: string): string => name.replace(/\[bot\]$/i, "").toLowerCase();
+
+const isBotName = (name: string): boolean => /\[bot\]$/i.test(name);
+
+/**
+ * Whether `author` is the configured `reviewer`. A reviewer written `X[bot]` is only the app (GitHub spells app authors
+ * `X[bot]`), so a user account named X can't stand in for it; a plain `X` matches either, as before.
+ */
+export const sameReviewer = (author: string, reviewer: string): boolean =>
+  login(author) === login(reviewer.replace(/^@/, "")) && (!isBotName(reviewer) || isBotName(author));
+
+/** The key that keeps a user X and an app X[bot] apart. */
+export const authorKey = (name: string): string => login(name) + (isBotName(name) ? "[bot]" : "");
 
 export type FailureKind = "cli-missing" | "auth" | "not-found" | "transient";
 export type ExecResult = { ok: true; stdout: string } | { ok: false; kind: FailureKind; error: string };
@@ -109,6 +123,22 @@ const GH_LOOKUP = `query($owner: String!, $name: String!, $branch: String!) {
   repository(owner: $owner, name: $name) { pullRequests(headRefName: $branch, states: OPEN, first: 20) { nodes { number isCrossRepository } } }
 }`;
 
+const GH_REVIEW = "id url state body author { login __typename } commit { oid } submittedAt lastEditedAt editor { login __typename }";
+
+/** Older reviews of a pull request, 100 before `before`: replies in review threads count as reviews too. */
+const GH_REVIEWS_BEFORE = `query($owner: String!, $name: String!, $number: Int!, $before: String!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviews(last: 100, before: $before) {
+        pageInfo { hasPreviousPage startCursor }
+        nodes { ${GH_REVIEW} }
+      }
+    }
+  }
+}`;
+/** At most this many review pages in all (1,000 reviews); past that the read is partial. */
+const GH_REVIEW_PAGES = 10;
+
 const GH_PR = `query($owner: String!, $name: String!, $number: Int!) {
   viewer { login }
   repository(owner: $owner, name: $name) {
@@ -118,29 +148,37 @@ const GH_PR = `query($owner: String!, $name: String!, $number: Int!) {
         pageInfo { hasNextPage }
         nodes {
           id isResolved path line
-          opening: comments(first: 1) { nodes { id url author { login } body createdAt } }
-          latest: comments(last: 1) { nodes { id author { login } } }
+          opening: comments(first: 1) { nodes { id url author { login __typename } body createdAt } }
+          latest: comments(last: 1) { nodes { id author { login __typename } } }
         }
       }
       reviews(last: 100) {
-        pageInfo { hasPreviousPage }
-        nodes { id url state body author { login } commit { oid } submittedAt lastEditedAt }
+        pageInfo { hasPreviousPage startCursor }
+        nodes { ${GH_REVIEW} }
       }
       comments(last: 100) {
         pageInfo { hasPreviousPage }
-        nodes { id url body author { login } createdAt lastEditedAt }
+        nodes { id url body author { login __typename } createdAt lastEditedAt editor { login __typename } }
       }
       commits(last: 1) {
         nodes { commit { oid statusCheckRollup { contexts(first: 100) {
           pageInfo { hasNextPage }
-          nodes { __typename ... on CheckRun { name status conclusion checkSuite { app { slug } } } ... on StatusContext { context state creator { login } } }
+          nodes { __typename ... on CheckRun { name status conclusion checkSuite { app { slug } } } ... on StatusContext { context state creator { login __typename } } }
         } } } }
       }
     }
   }
 }`;
 
-const ghLogin = (author: { login?: string } | null | undefined): string => author?.login ?? "ghost";
+/** An author as GitHub's REST API spells it: an app's bot is `X[bot]`, so it doesn't pass for a user named X. */
+const ghLogin = (author: { login?: string; __typename?: string } | null | undefined): string =>
+  author?.login === undefined ? "ghost" : author.__typename === "Bot" && !isBotName(author.login) ? `${author.login}[bot]` : author.login;
+
+/** A person's edit after the item was posted: a bot's edit (a coverage report on every push) doesn't count. */
+const ghEditedAt = (node: any): string | undefined =>
+  typeof node?.lastEditedAt === "string" && node.editor?.__typename === "User" ? node.lastEditedAt : undefined;
+
+const withEdit = (item: Item, editedAt: string | undefined): Item => (editedAt === undefined ? item : { ...item, editedAt });
 
 function ghCheck(node: any): Check | null {
   let check: Check | null = null;
@@ -149,13 +187,12 @@ function ghCheck(node: any): Check | null {
     const status = node.status !== "COMPLETED" ? "pending" : c === "SUCCESS" || c === "NEUTRAL" ? "success" : c === "SKIPPED" ? "skipped" : "failed";
     check = { name: node.name, status };
     const app = node.checkSuite?.app?.slug;
-    if (typeof app === "string") check.source = app;
+    if (typeof app === "string") check.source = `${app}[bot]`;
   } else if (node?.__typename === "StatusContext") {
     const st = node.state;
     const status = st === "SUCCESS" ? "success" : st === "PENDING" || st === "EXPECTED" ? "pending" : "failed";
     check = { name: node.context, status };
-    const creator = node.creator?.login;
-    if (typeof creator === "string") check.source = creator;
+    if (typeof node.creator?.login === "string") check.source = ghLogin(node.creator);
   }
   return check;
 }
@@ -208,8 +245,18 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
     items.push(it);
   }
 
-  if (p.reviews?.pageInfo?.hasPreviousPage) problems.push("reviews: more than 100");
-  for (const rv of p.reviews?.nodes ?? []) {
+  const reviews: any[] = [...(p.reviews?.nodes ?? [])];
+  let page = p.reviews?.pageInfo;
+  for (let n = 1; page?.hasPreviousPage === true && typeof page.startCursor === "string" && n < GH_REVIEW_PAGES; n++) {
+    const older = await readJson(exec, "gh", [...base, "-f", `query=${GH_REVIEWS_BEFORE}`, ...strings({ owner: owner!, name, before: page.startCursor }), "-F", `number=${number}`]);
+    if ("failure" in older) return older.failure;
+    const got = older.json?.data?.repository?.pullRequest?.reviews;
+    if (got === undefined || got === null) return transient("unexpected GraphQL response");
+    reviews.unshift(...(got.nodes ?? []));
+    page = got.pageInfo;
+  }
+  if (page?.hasPreviousPage) problems.push(`reviews: more than ${GH_REVIEW_PAGES * 100}`);
+  for (const rv of reviews) {
     if (rv.state === "PENDING" || rv.state === "DISMISSED") continue;
     const author = ghLogin(rv.author);
     if (rv.state === "APPROVED" || rv.state === "CHANGES_REQUESTED") {
@@ -218,7 +265,7 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
     const body = (rv.body ?? "").trim();
     if (body === "") continue;
     if (login(author) === login(viewer)) viewerComments.push({ body, at: rv.submittedAt });
-    else items.push({ id: rv.id, kind: "review", author, url: rv.url, resolved: false, lastAuthor: author, lastId: `${rv.id}:${rv.lastEditedAt ?? rv.submittedAt}`, at: rv.submittedAt, anchor: fragment(rv.url), excerpt: excerpt(body) });
+    else items.push(withEdit({ id: rv.id, kind: "review", author, url: rv.url, resolved: false, lastAuthor: author, lastId: `${rv.id}:${rv.lastEditedAt ?? rv.submittedAt}`, at: rv.submittedAt, anchor: fragment(rv.url), excerpt: excerpt(body) }, ghEditedAt(rv)));
   }
 
   if (p.comments?.pageInfo?.hasPreviousPage) problems.push("comments: more than 100");
@@ -226,7 +273,7 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
     const author = ghLogin(c.author);
     const body = c.body ?? "";
     if (login(author) === login(viewer)) viewerComments.push({ body, at: c.createdAt });
-    else items.push({ id: c.id, kind: "comment", author, url: c.url, resolved: false, lastAuthor: author, lastId: `${c.id}:${c.lastEditedAt ?? c.createdAt}`, at: c.createdAt, anchor: fragment(c.url), excerpt: excerpt(body) });
+    else items.push(withEdit({ id: c.id, kind: "comment", author, url: c.url, resolved: false, lastAuthor: author, lastId: `${c.id}:${c.lastEditedAt ?? c.createdAt}`, at: c.createdAt, anchor: fragment(c.url), excerpt: excerpt(body) }, ghEditedAt(c)));
   }
 
   const lastCommit = p.commits?.nodes?.[0]?.commit;

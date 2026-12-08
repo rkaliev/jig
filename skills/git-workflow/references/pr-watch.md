@@ -16,7 +16,7 @@ Without a `## Review` section nothing here applies: follow CI as git-workflow's 
 
 | Key | Meaning |
 |---|---|
-| `reviewer` | The reviewer's login. Its approval of the current head, or its changes-requested, is the verdict. A leading `@` and a `[bot]` suffix don't matter. |
+| `reviewer` | The reviewer's login. Its approval of the current head, or its changes-requested, is the verdict. A leading `@` doesn't matter. On GitHub write an app as `X[bot]`: then only the app counts, not a user account named X; a plain `X` matches either. |
 | `check` | A CI check (GitHub) or job or commit status (GitLab) whose result on the current head is the verdict: passed approves, failed requests changes. Every check of that name counts against the PR/MR (a failed or running one is never hidden by a passed one). With `reviewer` also set, a pass counts only when the platform shows that login set it (the GitHub app or the status's creator, the GitLab status's author); a GitLab job's pass then doesn't count, so such a reviewer approves under its login. With `check` alone, any check of that name on the head is the verdict, whoever set it: set `reviewer` to the app or bot login wherever the platform shows who set the check. |
 | `threads` | Who resolves review threads: `reviewer` (default: you reply, the reviewer resolves) or `agent` (you resolve what you fixed; what you declined stays open for the reviewer). |
 | `required-checks` | Checks that must appear on the head; a missing one blocks after the others finish. |
@@ -75,7 +75,7 @@ Every item ends fixed or answered (receiving-code-review). Write each reply with
 - **A thread** (inline finding): reply in the thread. With `threads: reviewer` don't resolve it; the reviewer does, or answers again. With `threads: agent`, resolve the threads you fixed and leave declined ones open. Never reply again to a thread whose last message is yours.
   - GitHub: `gh api graphql -f query='mutation($id: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $id, body: $body}) { comment { url } } }' -f id=<open[].id> -F body=@<reply file>`; resolve with `resolveReviewThread(input: {threadId: $id})`.
   - GitLab: `glab api -X POST projects/<url-encoded path>/merge_requests/<iid>/discussions/<open[].id>/notes -F body=@<reply file>`; resolve with `glab api -X PUT "projects/<url-encoded path>/merge_requests/<iid>/discussions/<open[].id>?resolved=true"`.
-- **A review body or a top-level comment**: one top-level reply that links the item's `url` (its `#…` part is how the watcher knows it is answered) and numbers its points in order. GitHub: `gh pr comment <n> --body-file <reply file>`; GitLab: `glab api -X POST projects/<url-encoded path>/merge_requests/<iid>/notes -F body=@<reply file>`.
+- **A review body or a top-level comment**: one top-level reply that links the item's `url` (its `#…` part is how the watcher knows it is answered) and numbers its points in order. If a person edits the item after your reply, it opens again; a bot's edit doesn't reopen it (GitHub; on GitLab an edit doesn't reopen it yet). GitHub: `gh pr comment <n> --body-file <reply file>`; GitLab: `glab api -X POST projects/<url-encoded path>/merge_requests/<iid>/notes -F body=@<reply file>`.
 
 ## The external reviewer's contract
 
