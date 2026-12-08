@@ -65,7 +65,7 @@ Tests that silently stop testing, caught in lint on added lines where the stack 
 - focused tests (`.only`, `fit`, `@focus`): `no-focused-tests` in `eslint-plugin-jest` or `@vitest/eslint-plugin`, `no-focused-test` in `eslint-plugin-playwright`, golangci-lint's `ginkgolinter` with `forbid-focus-container` enabled;
 - skipped tests: `no-disabled-tests` / `no-skipped-test` in the same plugins;
 - fixed sleeps: `no-wait-for-timeout` in `eslint-plugin-playwright`; retries set to 0 in the runner config;
-- assertions that check nothing: a test without an assertion (`expect-expect`), an `expect` without a matcher or an unawaited async one (`valid-expect`), an assertion outside any test (`no-standalone-expect`), and snapshots too large to review (`no-large-snapshots`), in the same plugins.
+- assertions that check nothing: a test without an assertion (`expect-expect`), an `expect` without a matcher or an unawaited async one (`valid-expect`), an assertion outside any test (`no-standalone-expect`), and snapshots too large to review (`no-large-snapshots`), in the Jest and Vitest plugins; in Playwright, an unawaited web-first assertion (`missing-playwright-await` in `eslint-plugin-playwright`).
 
 Where the stack has no such rule (skips in pytest, JUnit or XCTest, sleeps in most stacks, deleted or weakened tests), review holds the line with the rules in `../../test-driven-development/references/test-standard.md`. Add a script for one of them only when the project keeps hitting it.
 

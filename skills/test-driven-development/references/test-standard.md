@@ -8,7 +8,7 @@ Load this when writing, changing or reviewing tests. It is the single source of 
 - Never derive an expected value by running the code and copying its output, and never recompute it in the test with the same algorithm the code uses. Either way the test proves only that the code does what it does.
 - **The one exception is characterization tests** (pinning legacy behavior before a change, see changing-legacy-code). Name them `*.char.test.*` (or the stack's equivalent: a `characterization` tag or describe block). They pass on first run by design, and they don't count as coverage of new behavior.
 - **Porting** to a new system is different: expected values taken from the old system's outputs (golden data) are acceptance tests of the new code. They fail first like any other test and are not marked as characterization.
-- **Every new test is seen failing first** for the right reason, except a characterization test. "Seen failing" in a plan, a report or a PR body always means this rule, and is written one line per test: `Seen red: <test name> → <the failure message it showed>` (a characterization test: `Characterization: <test name>`).
+- **Every new test is seen failing first** for the right reason, except a characterization test. "Seen failing" in a plan, a report or a PR body always means this rule. A report or a PR body records it one line per new test, after the run: `Seen red: <test name> → <the failure message it showed>`, or `Characterization: <test name>`; a plan only names the failure it expects.
 - Give a test generator the spec and the criteria, not only the code.
 
 ## A test earns its keep

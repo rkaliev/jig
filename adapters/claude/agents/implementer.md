@@ -18,6 +18,6 @@ If something is missing or contradictory, stop and ask for the information rathe
 
 Finish with one status line, `DONE`, `DONE_WITH_CONCERNS`, `NEEDS_CONTEXT` or `BLOCKED`, then:
 - **Changed:** files, one line each.
-- **Tests:** the new or changed tests, and that you saw each one fail first (characterization tests excepted, test-standard).
+- **Tests:** the new or changed tests, with test-standard's line for each: `Seen red: <test name> → <the failure message it showed>`, or `Characterization: <test name>`.
 - **Checks run:** command → result (only what you ran).
 - **Concerns / questions:** anything the caller must decide.

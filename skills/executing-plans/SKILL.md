@@ -31,7 +31,7 @@ The plan already did the thinking. Execute it exactly, prove each step with a te
    - the full suite is green;
    - every `Expected` was compared;
    - every deviation has a ruling.
-   Then, in one edit, tick the task's checkboxes in the Plan and add `Task N: complete (BASE..HEAD, <command> → <result>)` to Progress.
+   Then, in one edit, tick the task's checkboxes in the Plan and add `Task N: complete (BASE..HEAD, <command> → <result>)` to Progress, followed by the task's `Seen red:` and `Characterization:` lines (test-standard): the PR body takes them from there.
 
 **Rulings, not stalls.** Don't pause between tasks to ask "should I continue?". Stop and ask only for an irreversible, destructive or security-sensitive action, a side effect outside this worktree (push to a shared branch, publish, deploy, a migration on a shared database, a real payment), or a plan so broken that every way forward is a guess.
 

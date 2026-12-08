@@ -41,7 +41,7 @@ In a project with a `CODE_REVIEW.md`, before you request a review or call the wo
 The final message lists:
 - **Changed:** files, one line each.
 - **Checks run:** command → result, only those actually run in this session.
-- **Criteria:** each requirement or criterion → how it was verified: the test name, or the agreed manual step from the task file and that it ran.
+- **Criteria:** each requirement or criterion → how it was verified: the test name, or the agreed manual step from the task file and that it ran; for each new test, test-standard's `Seen red:` or `Characterization:` line.
 - **Docs:** the docs updated in this change, or "none affected" and why.
 - **Review rules:** the rulebook files you checked the diff against, when the project has `CODE_REVIEW.md`.
 - **Not verified:** anything skipped or impossible here, and why. Examples: no emulator, no credentials, a production-only integration.
