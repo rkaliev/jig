@@ -16,7 +16,7 @@ export interface Item {
   lastAuthor: string;
   lastId: string;
   at: string;
-  /** When a person (not a bot) last edited a review body or comment; an answer older than that no longer covers it. */
+  /** When someone other than a bot or the viewer last edited a review body or comment; an older answer no longer covers it. */
   editedAt?: string;
   anchor: string;
   excerpt: string;
@@ -124,7 +124,8 @@ const GH_LOOKUP = `query($owner: String!, $name: String!, $branch: String!) {
   repository(owner: $owner, name: $name) { pullRequests(headRefName: $branch, states: OPEN, first: 20) { nodes { number isCrossRepository } } }
 }`;
 
-const GH_REVIEW = "id url state body author { login __typename } commit { oid } submittedAt lastEditedAt editor { login __typename }";
+const GH_EDITS = "userContentEdits(last: 10) { nodes { editedAt editor { login __typename } } }";
+const GH_REVIEW = `id url state body author { login __typename } commit { oid } submittedAt lastEditedAt ${GH_EDITS}`;
 
 /** Older reviews of a pull request, 100 before `before`: replies in review threads count as reviews too. */
 const GH_REVIEWS_BEFORE = `query($owner: String!, $name: String!, $number: Int!, $before: String!) {
@@ -159,7 +160,7 @@ const GH_PR = `query($owner: String!, $name: String!, $number: Int!) {
       }
       comments(last: 100) {
         pageInfo { hasPreviousPage }
-        nodes { id url body author { login __typename } createdAt lastEditedAt editor { login __typename } }
+        nodes { id url body author { login __typename } createdAt lastEditedAt ${GH_EDITS} }
       }
       commits(last: 1) {
         nodes { commit { oid statusCheckRollup { contexts(first: 100) {
@@ -176,11 +177,15 @@ const ghLogin = (author: { login?: string; __typename?: string } | null | undefi
   author?.login === undefined ? "ghost" : author.__typename === "Bot" && !isBotName(author.login) ? `${author.login}[bot]` : author.login;
 
 /**
- * A person's edit after the item was posted. A bot's edit (a coverage report on every push) doesn't count, nor does the
- * viewer's own (ticking a box in a reviewer's comment).
+ * The newest edit by someone other than a bot or the viewer, from the item's edit history (the last 10 edits), so a
+ * later edit by a bot or by the viewer (ticking a box) doesn't hide it. A missing history means no such edit.
  */
-const ghEditedAt = (node: any, viewer: string): string | undefined =>
-  typeof node?.lastEditedAt === "string" && node.editor?.__typename === "User" && login(node.editor.login ?? "") !== login(viewer) ? node.lastEditedAt : undefined;
+const ghEditedAt = (node: any, viewer: string): string | undefined => {
+  const byPeople = ((node?.userContentEdits?.nodes ?? []) as any[]).filter(
+    (e) => typeof e?.editedAt === "string" && e.editor?.__typename === "User" && login(e.editor.login ?? "") !== login(viewer),
+  );
+  return byPeople.map((e) => e.editedAt as string).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
+};
 
 const withEdit = (item: Item, editedAt: string | undefined): Item => (editedAt === undefined ? item : { ...item, editedAt });
 
