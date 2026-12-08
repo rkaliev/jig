@@ -219,9 +219,11 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
   const configError = (where: string, error: string) => ({ stdout: "", stderr: `pr-watch: AGENTS.md ${error} (${where})\n`, code: 2 });
 
   // The approval rules come from the base branch, so a branch never sets the rules it is judged by.
-  let treeMd = ""; // the branch's AGENTS.md: from HEAD when git can read it, else the file
+  let treeMd = ""; // the branch's AGENTS.md: from HEAD when git can read it, else the file at the repository root
+  const top = await git("rev-parse", "--show-toplevel");
+  const root = top.ok && top.stdout.trim() !== "" ? top.stdout.trim() : options.repoDir;
   try {
-    treeMd = readFileSync(join(options.repoDir, "AGENTS.md"), "utf8");
+    treeMd = readFileSync(join(root, "AGENTS.md"), "utf8");
   } catch {
     // no AGENTS.md on this branch
   }
@@ -336,6 +338,13 @@ function noKeysWarning(md: string): string | undefined {
 /** ssh over port 443 lands on another name than the web host. */
 const SSH_443: Record<string, string> = { "ssh.github.com": "github.com", "altssh.gitlab.com": "gitlab.com" };
 
+/**
+ * Common public suffixes of two labels under a country code (`co.uk`, `com.au`, `ac.jp`, `or.jp`): an origin right under
+ * one is an apex, and its parent is no one's domain. A short list instead of the Public Suffix List, which is large and
+ * goes stale; under a rarer one (`gv.at`) a sibling of the apex is still accepted.
+ */
+const TWO_LABEL_SUFFIX = /^(?:co|com|net|org|ac|gov|edu|ltd|plc|ne|or|go)\.[a-z]{2}$/;
+
 /** `host` may be origin's own host, or a host under origin's parent domain (`ssh.gitlab.co.uk` → `gitlab.co.uk`). */
 export function hostAllowed(host: string, originHost: string): boolean {
   const bare = (h: string) => h.replace(/:\d+$/, "").toLowerCase();
@@ -347,6 +356,7 @@ export function hostAllowed(host: string, originHost: string): boolean {
   const parent = o.split(".").slice(1);
   if (parent.length < 2) return false;
   const p = parent.join(".");
+  if (TWO_LABEL_SUFFIX.test(p)) return false;
   return h === p || h.endsWith(`.${p}`);
 }
 
@@ -574,6 +584,8 @@ export interface WatchDeps {
 }
 /** Waits after the 1st and 2nd transient error in a row; the 3rd ends the watch. */
 const BACKOFF_MS = [30_000, 60_000];
+/** How long the PR/MR may still show an older head than the commit just pushed before that counts as a moved head. */
+const PUSH_LAG_MS = 120_000;
 
 /** True when the PR/MR would be approved but for the reviewer's verdict: none given, none against it. */
 function onlyVerdictMissing(s: Snapshot, c: ReviewConfig): boolean {
@@ -645,8 +657,8 @@ export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEven
       const expected = opts.pushed !== undefined && s.branch === opts.pushed.branch ? opts.pushed.head : undefined;
       if (expected !== undefined && s.head !== expected && s.state === "open") {
         mismatchSince ??= deps.now();
-        // Longer than the quiet period is no lag: the head moved without this clone (Update branch, a bot, another machine).
-        if (deps.now() - mismatchSince >= opts.quietMs) {
+        // Longer than a push takes to show is no lag: the head moved without this clone (Update branch, a bot, another machine).
+        if (deps.now() - mismatchSince >= PUSH_LAG_MS) {
           return blocked(`head-moved: ${short(s.head)} on the PR/MR, ${short(expected)} on origin/${s.branch || opts.branch}`);
         }
         save();
