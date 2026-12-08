@@ -356,7 +356,8 @@ export function hostAllowed(host: string, originHost: string): boolean {
   if (h === o) return true;
   const ip = /^\d{1,3}(?:\.\d{1,3}){3}$/;
   if (ip.test(h) || ip.test(o)) return false;
-  if (h.endsWith(`.${o}`)) return true;
+  // Under origin's own name only when that name is a registrable domain: not a single label (`dev`) or a bare suffix (`co.uk`).
+  if (o.includes(".") && !TWO_LABEL_SUFFIX.test(o) && h.endsWith(`.${o}`)) return true;
   const parent = o.split(".").slice(1);
   if (parent.length < 2) return false;
   const p = parent.join(".");
