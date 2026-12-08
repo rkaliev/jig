@@ -54,7 +54,7 @@ These don't move with the author's arguments or with how common the pattern is i
 
 ## Tests
 Check the diff against `../../test-driven-development/references/test-standard.md`, the single source of the test rules; the fixed severities above rate what it finds. In particular:
-- TST-01 each criterion is verified as "Criteria and levels" says, and its new tests were seen failing first as the standard defines it (the PR or report says how);
+- TST-01 each criterion is verified as "Criteria and levels" says, and its new tests were seen failing first as the standard defines it (the PR or report has a `Seen red:` line for each);
 - TST-02 layers don't repeat each other: a unit test asserting the user-level outcome a scenario already proves (the same journey, the same entry point) is a finding; unit tests of a unit's own contract are not, even on the happy path;
 - TST-03 determinism and isolation: controlled clock and randomness, own data per test, cleanup registered where data is created, no shared mutable state;
 - TST-04 with BDD, each scenario-verified criterion of the task has exactly one scenario tagged with it among the scenarios the branch adds, and no new tag lacks a criterion (`bdd.md`);

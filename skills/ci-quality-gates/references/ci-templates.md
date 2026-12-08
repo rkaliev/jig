@@ -43,6 +43,7 @@ jobs:
           leaks=$(git ls-files 'docs/tasks/*.md')
           test -z "$leaks" || { echo "::error::Delete task files before merge; move what lasts into docs/ and rfc/: $leaks"; exit 1; }
   e2e:                                       # only when the project has end-to-end or BDD tests
+    needs: [verify]                          # verify is the code gate: the expensive jobs (e2e, AI review) wait for it
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -102,6 +103,7 @@ working-docs:
       test -z "$leaks" || { echo "Delete task files before merge; move what lasts into docs/ and rfc/: $leaks"; exit 1; }
 e2e:                                         # only when the project has end-to-end or BDD tests
   stage: verify
+  needs: [verify]                            # verify is the code gate: the expensive jobs (e2e, AI review) wait for it
   image: <the project's e2e image>@sha256:<digest>
   script:                                    # after_script can't fail a job, so the count check runs in script
     - status=0; <the project's e2e command, retries off, JUnit to test-results/> || status=$?
@@ -186,7 +188,7 @@ JUnit reports by stack (each must write a file, not print to the console): Playw
 
 | Stack | Test hygiene | Dependency audit | Notes |
 |---|---|---|---|
-| JS/TS | eslint-plugin-vitest or eslint-plugin-jest (`no-focused-tests`, `no-disabled-tests`, `expect-expect`, `no-conditional-expect`); Playwright `forbidOnly: true`, `retries: 0` | `npm audit`, osv-scanner | `tsc --noEmit` as its own step |
+| JS/TS | `@vitest/eslint-plugin` or `eslint-plugin-jest` (`no-focused-tests`, `no-disabled-tests`, `expect-expect`, `valid-expect`, `no-standalone-expect`, `no-conditional-expect`, `no-large-snapshots`); Playwright `forbidOnly: true`, `retries: 0` | `npm audit`, osv-scanner | `tsc --noEmit` as its own step |
 | JVM / Kotlin / Android | detekt or ktlint; JUnit `@Disabled` needs a reason | OWASP dependency-check, osv-scanner | `./gradlew check`; Android: `assembleRelease`, lint, instrumented tests on an emulator |
 | Swift / iOS | SwiftLint | osv-scanner (SwiftPM) | `xcodebuild test` on a simulator; signing from CI secrets |
 | Go | `go vet`, staticcheck | `govulncheck` | `go test -race ./...` |
@@ -199,4 +201,4 @@ Measure the built, compressed artifact itself (for example the `.br` or `.gz` fi
 
 ## Test-count check
 
-The count check compares the declared test count in the JUnit reports with the cases that ran and fails on an empty report. With shards, also check that their manifests are disjoint and together cover every test found, so a crashed shard can't pass silently.
+The count check compares the declared test count in the JUnit reports with the cases that ran and fails on an empty report. The expected number comes from the runner's own listing, not from the report it checks: `npx playwright test --list`, `vitest list`, `pytest --collect-only -q`, `go test -list . ./...`. It fails unless the executed count equals the expected one and nothing was skipped, except tests on a committed allow list, each with its reason. With shards, also check that their manifests are disjoint and together cover every test found, so a crashed shard can't pass silently.

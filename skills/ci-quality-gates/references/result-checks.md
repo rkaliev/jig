@@ -64,7 +64,8 @@ Tests that silently stop testing, caught in lint on added lines where the stack 
 
 - focused tests (`.only`, `fit`, `@focus`): `no-focused-tests` in `eslint-plugin-jest` or `@vitest/eslint-plugin`, `no-focused-test` in `eslint-plugin-playwright`, golangci-lint's `ginkgolinter` with `forbid-focus-container` enabled;
 - skipped tests: `no-disabled-tests` / `no-skipped-test` in the same plugins;
-- fixed sleeps: `no-wait-for-timeout` in `eslint-plugin-playwright`; retries set to 0 in the runner config.
+- fixed sleeps: `no-wait-for-timeout` in `eslint-plugin-playwright`; retries set to 0 in the runner config;
+- assertions that check nothing: a test without an assertion (`expect-expect`), an `expect` without a matcher or an unawaited async one (`valid-expect`), an assertion outside any test (`no-standalone-expect`), and snapshots too large to review (`no-large-snapshots`), in the same plugins.
 
 Where the stack has no such rule (skips in pytest, JUnit or XCTest, sleeps in most stacks, deleted or weakened tests), review holds the line with the rules in `../../test-driven-development/references/test-standard.md`. Add a script for one of them only when the project keeps hitting it.
 
@@ -81,7 +82,7 @@ For a project with UI. In order of cost; propose only what the project needs.
    | Angular | angular-eslint template accessibility rules |
    | Android | Android Lint's Accessibility checks |
 
-2. **Layout assertions inside the end-to-end scenarios the project already has**, not a separate suite or a crawler of URLs. One small helper, called at a screen's key states, run once per target viewport in the project's end-to-end runner (a Playwright project per viewport, or the runner's equivalent), always including 320 px wide (reflow, WCAG 1.4.10). A web UI that runs only on a device with a fixed screen and zoom locked (POS, kiosk) runs at that device's viewports instead, and also in its large-text mode, which replaces zoom there (EN 301 549 §5.1.4: a capital H subtends at least 0.7° at the viewing distance the supplier states). It fails when:
+2. **Layout assertions inside the end-to-end scenarios the project already has**, not a separate suite or a crawler of URLs. One small helper, called at a screen's key states, run once per target viewport in the project's end-to-end runner (a Playwright project per viewport, or the runner's equivalent), always including 320 px wide (reflow, WCAG 1.4.10). A web UI that runs only on a device with a fixed screen and zoom locked (POS, kiosk) runs at that device's viewports instead, and also in its large-text mode, which replaces zoom there (EN 301 549 §5.1.4: a capital H subtends at least 0.7° at the viewing distance the supplier states); where EN 301 549 conformance is required, its §9.1.4.10 still asks for 320 px reflow. It fails when:
    - the page scrolls sideways: `document.documentElement.scrollWidth > document.documentElement.clientWidth`;
    - an interactive element is covered: for each visible, enabled one (neither `disabled` nor `aria-disabled="true"`), scrolled instantly to the middle of the viewport, the element at its centre (`document.elementFromPoint`) is neither the element nor inside it. A visually hidden input is checked through its label; another visually hidden control (a skip link) is skipped while hidden. The helper puts back every scroll position it changed: the page's and each scrolled container's.
 

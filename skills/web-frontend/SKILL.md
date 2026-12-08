@@ -67,7 +67,7 @@ A web UI runs on browsers and devices you don't control, for people and browser 
 Report which rungs you actually ran:
 1. Unit tests for logic, and component tests that query by role and label (Testing Library style). This also checks accessible names.
 2. Typecheck, lint (including a11y lint rules if the project has them), and a production build.
-3. End-to-end tests (Playwright or the project's tool) for critical flows, including keyboard-only paths, and the project's layout and accessibility check (none: propose it, `../ci-quality-gates/references/result-checks.md` §6, unless AGENTS.md lists it as `Not wanted:`; when the user declines it for the project, add that line to AGENTS.md `## Rules` with the date and reason).
+3. End-to-end tests (Playwright or the project's tool) for critical flows, including keyboard-only paths, and the project's layout and accessibility check (none: propose it, `../ci-quality-gates/references/result-checks.md` §6, unless AGENTS.md lists it as `Not wanted:`; when the user declines it for the project, add that line to AGENTS.md `## Rules` with the date and reason, and remove it when they take the check later).
 4. Manual check in the target browsers and viewport sizes, for what a check can't judge (does it look right), with screenshots for UI changes. Name the browsers you used.
 
 ## Review points
