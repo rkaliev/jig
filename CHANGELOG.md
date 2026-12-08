@@ -4,11 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-08
+
 ### Changed
 
 - ci-quality-gates: assertion lint rules for JS/TS (`valid-expect`, `no-standalone-expect`, `no-large-snapshots` next to `expect-expect` and `no-conditional-expect`; Playwright's `missing-playwright-await`), with a line on assertions that check nothing in result-checks §5; the Vitest plugin is named `@vitest/eslint-plugin`.
 - ci-quality-gates templates: the `e2e` job waits for `verify`, the code gate, as result-checks §2 describes (GitHub Actions and GitLab CI).
-- ci-quality-gates: the test-count check takes its expected number from the runner's own listing (Go: top-level tests, fuzz targets and examples with output) and fails on a skip that isn't on a committed allow list; an entry is added in the skip's own commit, with its reason and the user's agreement.
+- ci-quality-gates: the test-count check takes its expected number from the runner's own listing (Go: top-level tests, fuzz targets and examples with output) and fails on a skip that isn't on a committed allow list; an entry is added only in the skip's own commit, with its reason and the user's agreement, and removed with the skip.
 - test-driven-development (test-standard), git-workflow's PR body and the review checklist (TST-01): a new test's red is reported as one line, `Seen red: <test name> → <the failure message it showed>` (or `Characterization: <test name>`); the implementer's report, executing-plans' Progress and the verification report carry these lines, so the PR body has them.
 - AGENTS.md template: a `Not wanted:` line is for a check declined for the project; web-frontend: the line is removed when the user takes the check later; result-checks §6: the EN 301 549 §9.1.4.10 note for fixed-screen devices, as in web-frontend.
 
@@ -132,7 +134,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/rkaliev/jig/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/rkaliev/jig/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/rkaliev/jig/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/rkaliev/jig/compare/v0.5.2...v0.6.0
