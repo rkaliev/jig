@@ -25,7 +25,7 @@ export interface Item {
 export interface Check {
   name: string;
   status: "pending" | "success" | "failed" | "skipped";
-  /** Who set it, when the platform says: a GitHub app slug or status creator, a GitLab status author. */
+  /** Who set it, when the platform says: a GitHub app's bot login (`<slug>[bot]`) or status creator, a GitLab status author. */
   source?: string;
   /** A GitLab job that failed but may fail (`allow_failure`): `skipped` for the pipeline, a rejection for a reviewer. */
   allowedFailure?: true;
@@ -62,11 +62,12 @@ export const login = (name: string): string => name.replace(/\[bot\]$/i, "").toL
 const isBotName = (name: string): boolean => /\[bot\]$/i.test(name);
 
 /**
- * Whether `author` is the configured `reviewer`. A reviewer written `X[bot]` is only the app (GitHub spells app authors
- * `X[bot]`), so a user account named X can't stand in for it; a plain `X` matches either, as before.
+ * Whether `author` is the configured `reviewer`. On GitHub a reviewer written `X[bot]` is only the app (the reader spells
+ * app authors `X[bot]`), so a user account named X can't stand in for it; a plain `X` matches either, as before. GitLab
+ * logins carry no `[bot]`, so there the suffix doesn't matter.
  */
-export const sameReviewer = (author: string, reviewer: string): boolean =>
-  login(author) === login(reviewer.replace(/^@/, "")) && (!isBotName(reviewer) || isBotName(author));
+export const sameReviewer = (author: string, reviewer: string, platform: Platform): boolean =>
+  login(author) === login(reviewer.replace(/^@/, "")) && (platform !== "github" || !isBotName(reviewer) || isBotName(author));
 
 /** The key that keeps a user X and an app X[bot] apart. */
 export const authorKey = (name: string): string => login(name) + (isBotName(name) ? "[bot]" : "");
@@ -174,9 +175,12 @@ const GH_PR = `query($owner: String!, $name: String!, $number: Int!) {
 const ghLogin = (author: { login?: string; __typename?: string } | null | undefined): string =>
   author?.login === undefined ? "ghost" : author.__typename === "Bot" && !isBotName(author.login) ? `${author.login}[bot]` : author.login;
 
-/** A person's edit after the item was posted: a bot's edit (a coverage report on every push) doesn't count. */
-const ghEditedAt = (node: any): string | undefined =>
-  typeof node?.lastEditedAt === "string" && node.editor?.__typename === "User" ? node.lastEditedAt : undefined;
+/**
+ * A person's edit after the item was posted. A bot's edit (a coverage report on every push) doesn't count, nor does the
+ * viewer's own (ticking a box in a reviewer's comment).
+ */
+const ghEditedAt = (node: any, viewer: string): string | undefined =>
+  typeof node?.lastEditedAt === "string" && node.editor?.__typename === "User" && login(node.editor.login ?? "") !== login(viewer) ? node.lastEditedAt : undefined;
 
 const withEdit = (item: Item, editedAt: string | undefined): Item => (editedAt === undefined ? item : { ...item, editedAt });
 
@@ -265,7 +269,7 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
     const body = (rv.body ?? "").trim();
     if (body === "") continue;
     if (login(author) === login(viewer)) viewerComments.push({ body, at: rv.submittedAt });
-    else items.push(withEdit({ id: rv.id, kind: "review", author, url: rv.url, resolved: false, lastAuthor: author, lastId: `${rv.id}:${rv.lastEditedAt ?? rv.submittedAt}`, at: rv.submittedAt, anchor: fragment(rv.url), excerpt: excerpt(body) }, ghEditedAt(rv)));
+    else items.push(withEdit({ id: rv.id, kind: "review", author, url: rv.url, resolved: false, lastAuthor: author, lastId: `${rv.id}:${rv.lastEditedAt ?? rv.submittedAt}`, at: rv.submittedAt, anchor: fragment(rv.url), excerpt: excerpt(body) }, ghEditedAt(rv, viewer)));
   }
 
   if (p.comments?.pageInfo?.hasPreviousPage) problems.push("comments: more than 100");
@@ -273,7 +277,7 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
     const author = ghLogin(c.author);
     const body = c.body ?? "";
     if (login(author) === login(viewer)) viewerComments.push({ body, at: c.createdAt });
-    else items.push(withEdit({ id: c.id, kind: "comment", author, url: c.url, resolved: false, lastAuthor: author, lastId: `${c.id}:${c.lastEditedAt ?? c.createdAt}`, at: c.createdAt, anchor: fragment(c.url), excerpt: excerpt(body) }, ghEditedAt(c)));
+    else items.push(withEdit({ id: c.id, kind: "comment", author, url: c.url, resolved: false, lastAuthor: author, lastId: `${c.id}:${c.lastEditedAt ?? c.createdAt}`, at: c.createdAt, anchor: fragment(c.url), excerpt: excerpt(body) }, ghEditedAt(c, viewer)));
   }
 
   const lastCommit = p.commits?.nodes?.[0]?.commit;

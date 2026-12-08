@@ -254,10 +254,10 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
     const real = resolved.ok ? /^hostname\s+(\S+)$/m.exec(resolved.stdout)?.[1]?.toLowerCase() : undefined;
     if (real !== undefined) remote.host = SSH_443[real] ?? real;
   }
-  // `host` sends the user's token to that host: only origin's own host or a host under its parent domain.
+  // `host` sends the user's token to that host: only origin's own host, a host under it, or under its parent domain.
   if (config.host !== undefined) {
     if (!hostAllowed(config.host, remote.host)) {
-      return configError(base, `## Review: host "${config.host}" is neither origin's host "${remote.host}" nor under its parent domain`);
+      return configError(base, `## Review: host "${config.host}" is neither origin's host "${remote.host}", nor under it, nor under its parent domain (an origin right under a public suffix such as co.uk has none)`);
     }
     remote.host = config.host;
   }
@@ -345,14 +345,18 @@ const SSH_443: Record<string, string> = { "ssh.github.com": "github.com", "altss
  */
 const TWO_LABEL_SUFFIX = /^(?:co|com|net|org|ac|gov|edu|ltd|plc|ne|or|go)\.[a-z]{2}$/;
 
-/** `host` may be origin's own host, or a host under origin's parent domain (`ssh.gitlab.co.uk` → `gitlab.co.uk`). */
+/**
+ * `host` may be origin's own host, a host under it, or a host under origin's parent domain (`ssh.gitlab.co.uk` →
+ * `gitlab.co.uk`); an origin right under a public suffix (`company.co.uk`) has no parent to share.
+ */
 export function hostAllowed(host: string, originHost: string): boolean {
-  const bare = (h: string) => h.replace(/:\d+$/, "").toLowerCase();
+  const bare = (h: string) => h.replace(/:\d+$/, "").replace(/\.$/, "").toLowerCase();
   const h = bare(host);
   const o = bare(originHost);
   if (h === o) return true;
   const ip = /^\d{1,3}(?:\.\d{1,3}){3}$/;
   if (ip.test(h) || ip.test(o)) return false;
+  if (h.endsWith(`.${o}`)) return true;
   const parent = o.split(".").slice(1);
   if (parent.length < 2) return false;
   const p = parent.join(".");
@@ -400,7 +404,7 @@ export function reviewerCheckStatus(s: Snapshot, c: ReviewConfig): Check["status
   if (named.some((ch) => ch.status === "failed" || ch.allowedFailure === true)) return "failed";
   if (named.some((ch) => ch.status === "pending")) return "pending";
   if (c.reviewer !== undefined) {
-    const own = named.filter((ch) => ch.source !== undefined && sameReviewer(ch.source, c.reviewer!));
+    const own = named.filter((ch) => ch.source !== undefined && sameReviewer(ch.source, c.reviewer!, s.platform));
     return own.some((ch) => ch.status === "success") ? "success" : "skipped";
   }
   // Without a login, a pass counts over a skipped run only when one app or login set them all. That tells another app's
@@ -479,7 +483,7 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
   if (s.conflict !== false) return null;
   if (s.problems.length > 0) return blocked(`partial: ${s.problems.join("; ")}`);
   if (changes.length > 0) return null;
-  const byLogin = c.reviewer !== undefined && standing.some((v) => sameReviewer(v.author, c.reviewer!) && v.kind === "approved" && v.commit === s.head);
+  const byLogin = c.reviewer !== undefined && standing.some((v) => sameReviewer(v.author, c.reviewer!, s.platform) && v.kind === "approved" && v.commit === s.head);
   const byCheck = reviewerStatus === "success";
   if (!byLogin && !byCheck) return null;
   const verdict = byLogin ? `approved by ${c.reviewer} on ${short(s.head)}` : `check ${c.check} passed on ${short(s.head)}`;
