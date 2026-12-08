@@ -124,7 +124,7 @@ const GH_LOOKUP = `query($owner: String!, $name: String!, $branch: String!) {
   repository(owner: $owner, name: $name) { pullRequests(headRefName: $branch, states: OPEN, first: 20) { nodes { number isCrossRepository } } }
 }`;
 
-const GH_EDITS = "userContentEdits(last: 10) { nodes { editedAt editor { login __typename } } }";
+const GH_EDITS = "editor { login __typename } userContentEdits(last: 10) { nodes { editedAt editor { login __typename } } }";
 const GH_REVIEW = `id url state body author { login __typename } commit { oid } submittedAt lastEditedAt ${GH_EDITS}`;
 
 /** Older reviews of a pull request, 100 before `before`: replies in review threads count as reviews too. */
@@ -177,14 +177,14 @@ const ghLogin = (author: { login?: string; __typename?: string } | null | undefi
   author?.login === undefined ? "ghost" : author.__typename === "Bot" && !isBotName(author.login) ? `${author.login}[bot]` : author.login;
 
 /**
- * The newest edit by someone other than a bot or the viewer, from the item's edit history (the last 10 edits), so a
- * later edit by a bot or by the viewer (ticking a box) doesn't hide it. A missing history means no such edit.
+ * The newest edit by someone other than a bot or the viewer: from the item's edit history (10 edits) and, as a floor
+ * whatever order GitHub pages that history in, from its last edit (`lastEditedAt` + `editor`). A later edit by a bot or
+ * by the viewer (ticking a box) doesn't hide a person's edit that the history shows. Missing fields mean no such edit.
  */
 const ghEditedAt = (node: any, viewer: string): string | undefined => {
-  const byPeople = ((node?.userContentEdits?.nodes ?? []) as any[]).filter(
-    (e) => typeof e?.editedAt === "string" && e.editor?.__typename === "User" && login(e.editor.login ?? "") !== login(viewer),
-  );
-  return byPeople.map((e) => e.editedAt as string).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
+  const byPerson = (e: any) => typeof e?.editedAt === "string" && e.editor?.__typename === "User" && login(e.editor.login ?? "") !== login(viewer);
+  const edits = [...((node?.userContentEdits?.nodes ?? []) as any[]), { editedAt: node?.lastEditedAt, editor: node?.editor }];
+  return edits.filter(byPerson).map((e) => e.editedAt as string).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
 };
 
 const withEdit = (item: Item, editedAt: string | undefined): Item => (editedAt === undefined ? item : { ...item, editedAt });
