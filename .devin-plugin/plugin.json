@@ -1,6 +1,6 @@
 {
   "name": "jig",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "description": "A disciplined engineering workflow for AI coding agents: design, plan, test first, review and ship, on web, mobile, desktop and backend.",
   "license": "MIT",
   "skills": "./skills/"
