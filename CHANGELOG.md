@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- ci-quality-gates (`references/result-checks.md`): a check the user declines is recorded in AGENTS.md `## Rules` as `Not wanted: <check> (<date>; <reason>)` and not proposed again until the user asks or the reason stops holding; the AGENTS.md template and web-frontend's layout-check step say the same.
+
+### Changed
+
+- web-frontend (`references/design-system.md`) and brainstorming: new UI in a project with existing UI follows the look the built screens set; a `design.md` is written only when the user asks. 0.7.0 proposed recording the current look, and in the eval the agent never did.
+- web-frontend and result-checks §6: a web UI on a device with a fixed screen and zoom locked (POS, kiosk) is checked at that device's viewports and gets a large-text mode instead of zoom (EN 301 549 §5.1.4); 320 px stays for every web UI the user can zoom.
+- result-checks §6: a disabled control is one with `disabled` or `aria-disabled="true"`, stated once.
+
 ## [0.7.0] - 2026-12-07
 
 ### Added
