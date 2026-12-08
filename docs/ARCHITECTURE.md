@@ -32,7 +32,7 @@ flowchart TD
 
 ## Where the checks come from
 
-At stack choice (`choosing-a-stack`), onboarding (`onboarding-existing-codebase`) and CI work (`ci-quality-gates`), the agent compares the project with `result-checks.md` and proposes what is missing, one item at a time: the Commands, one required CI gate, lint and format with complexity limits, rules for agent-written code, test hygiene, UI layout and accessibility checks, commit messages, secret scanning, git hooks through the stack's tool, ratchets for project risks, the task-file rule, and the agent manifest's size budget. In existing code each check starts as a ratchet so old code never blocks work.
+At stack choice (`choosing-a-stack`), onboarding (`onboarding-existing-codebase`) and CI work (`ci-quality-gates`), the agent compares the project with `result-checks.md` and proposes what is missing, one item at a time: the Commands, one required CI gate, lint and format with complexity limits, rules for agent-written code, test hygiene, UI layout and accessibility checks, commit messages, secret scanning, git hooks through the stack's tool, ratchets for project risks, the task-file rule, and the agent manifest's size budget. In existing code each check starts as a ratchet so old code never blocks work. A check the user declines goes into AGENTS.md `## Rules` as a `Not wanted:` line with its date and reason, and is not proposed again until the user asks or the reason stops holding.
 
 ## Standards and the review rulebook
 
