@@ -49,6 +49,7 @@ Run exactly these; they mirror CI.
 - Money: <integer minor units | Decimal>; see the payments-and-money skill.
 - UI text language: <ru | en | …>.
 - Commits: <Conventional Commits | house style>. <Any trailer or issue-ID rules.>
+- <Not wanted: <a check the user declined> (<date>; <reason>). Not proposed again unless the user asks or the reason stops holding.>
 
 ## Boundaries
 - Ask first: <migrations, public API changes, payment/fiscal flows, release config, …>

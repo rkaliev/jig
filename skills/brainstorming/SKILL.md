@@ -32,7 +32,7 @@ Also settle what is expensive to change later: for money, currency, rounding and
 
 ## 3. Design
 
-**New UI (a screen, page or app) in a project with no `design.md` or design-system docs:** the design includes the design context (web-frontend `references/design-system.md`, "No design context yet"). With no UI yet, it offers 2–3 named visual directions for the user to pick. With existing UI, it proposes writing the current look down in a short `design.md` and following it. An edit of an existing screen needs neither.
+**New UI (a screen, page or app) in a project with no `design.md` or design-system docs:** the design includes the design context (web-frontend `references/design-system.md`, "No design context yet"). With no UI yet, it offers 2–3 named visual directions for the user to pick. With existing UI, it follows the look the built screens set and proposes no new direction.
 
 - **Bounded:** present a short design: the approach, the files touched, how each criterion will be tested. Then **stop and wait for an explicit yes**. Presenting and starting in the same message skips the gate. If the context leaves nothing open, this design is your first reply.
 - **Architectural:**
