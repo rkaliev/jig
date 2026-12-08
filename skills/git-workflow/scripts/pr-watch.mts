@@ -254,10 +254,16 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
     const real = resolved.ok ? /^hostname\s+(\S+)$/m.exec(resolved.stdout)?.[1]?.toLowerCase() : undefined;
     if (real !== undefined) remote.host = SSH_443[real] ?? real;
   }
-  // `host` sends the user's token to that host: only origin's own host, a host under it, or under its parent domain.
+  // `host` sends the user's token to that host: origin's own host or a host under it, or one the user confirmed in git config.
   if (config.host !== undefined) {
     if (!hostAllowed(config.host, remote.host)) {
-      return configError(base, `## Review: host "${config.host}" is neither origin's host "${remote.host}", nor under it, nor under its parent domain (an origin right under a public suffix such as co.uk has none)`);
+      const confirmed = await git("config", "--get", CONFIRM_KEY);
+      if (!confirmed.ok || normHost(confirmed.stdout.trim()) !== normHost(config.host)) {
+        return configError(
+          base,
+          `## Review: host "${config.host}" is not origin's host "${remote.host}" or under it. Your token would go there: if you trust that host, confirm it once in this clone: git config ${CONFIRM_KEY} ${config.host}`,
+        );
+      }
     }
     remote.host = config.host;
   }
@@ -339,15 +345,22 @@ function noKeysWarning(md: string): string | undefined {
 const SSH_443: Record<string, string> = { "ssh.github.com": "github.com", "altssh.gitlab.com": "gitlab.com" };
 
 /**
- * Common public suffixes of two labels under a country code (`co.uk`, `com.au`, `ac.jp`, `or.jp`): an origin right under
- * one is an apex, and its parent is no one's domain. A short list instead of the Public Suffix List, which is large and
- * goes stale; under a rarer one (`gv.at`) a sibling of the apex is still accepted.
+ * Common public suffixes of two labels under a country code (`co.uk`, `com.au`, `ac.jp`, `or.jp`): an origin that is one
+ * of them (never a real git host) gets nothing under it. A short list instead of the Public Suffix List.
  */
 const TWO_LABEL_SUFFIX = /^(?:co|com|net|org|ac|gov|edu|ltd|plc|ne|or|go)\.[a-z]{2}$/;
 
+/** The git config key in which the user confirms a `host` outside origin's name; one value per clone (or global). */
+const CONFIRM_KEY = "jig.pr-watch.host";
+
+/** A host as compared with the user's confirmation: lower case, one trailing dot dropped; a port stays part of it. */
+const normHost = (h: string): string => h.toLowerCase().replace(/\.(?=(?::\d+)?$)/, "");
+
 /**
- * `host` may be origin's own host, a host under it, or a host under origin's parent domain (`ssh.gitlab.co.uk` →
- * `gitlab.co.uk`); an origin right under a public suffix (`company.co.uk`) has no parent to share.
+ * Whether `host` may be used without the user's confirmation: origin's own host, or a host under origin's own
+ * registrable name (`gitlab.corp.com` under `corp.com`). Anything else, origin's parent or a sibling included
+ * (`ssh.gitlab.corp.com` → `gitlab.corp.com`), needs `git config jig.pr-watch.host` (see `run`): a parent domain can be
+ * shared by strangers (`*.cloudapp.azure.com`), and the token goes to that host.
  */
 export function hostAllowed(host: string, originHost: string): boolean {
   const bare = (h: string) => h.replace(/:\d+$/, "").replace(/\.$/, "").toLowerCase();
@@ -357,14 +370,8 @@ export function hostAllowed(host: string, originHost: string): boolean {
   const ip = /^\d{1,3}(?:\.\d{1,3}){3}$/;
   if (ip.test(h) || ip.test(o)) return false;
   // Under origin's own name only when that name is a registrable domain: not a single label (`dev`) or a bare suffix (`co.uk`).
-  if (o.includes(".") && !TWO_LABEL_SUFFIX.test(o) && h.endsWith(`.${o}`)) return true;
-  const parent = o.split(".").slice(1);
-  if (parent.length < 2) return false;
-  const p = parent.join(".");
-  if (TWO_LABEL_SUFFIX.test(p)) return false;
-  return h === p || h.endsWith(`.${p}`);
+  return o.includes(".") && !TWO_LABEL_SUFFIX.test(o) && h.endsWith(`.${o}`);
 }
-
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
