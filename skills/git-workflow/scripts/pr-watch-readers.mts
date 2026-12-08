@@ -206,6 +206,27 @@ function ghCheck(node: any): Check | null {
   return check;
 }
 
+/**
+ * A pull request's reviews, oldest first: the newest page from the main query, then up to `GH_REVIEW_PAGES - 1` older
+ * pages read with `readPage(before)`. `partial` when older reviews remain after that.
+ */
+async function readAllReviews(
+  readPage: (before: string) => Promise<{ json: any } | { failure: ReadResult }>,
+  newest: { nodes?: any[]; pageInfo?: { hasPreviousPage?: boolean; startCursor?: string } } | undefined,
+): Promise<{ reviews: any[]; partial: boolean } | ReadResult> {
+  const reviews: any[] = [...(newest?.nodes ?? [])];
+  let page = newest?.pageInfo;
+  for (let n = 1; page?.hasPreviousPage === true && typeof page.startCursor === "string" && n < GH_REVIEW_PAGES; n++) {
+    const older = await readPage(page.startCursor);
+    if ("failure" in older) return older.failure;
+    const got = older.json?.data?.repository?.pullRequest?.reviews;
+    if (got === undefined || got === null) return transient("unexpected GraphQL response");
+    reviews.unshift(...(got.nodes ?? []));
+    page = got.pageInfo;
+  }
+  return { reviews, partial: page?.hasPreviousPage === true };
+}
+
 /** Reads a GitHub pull request (by number, or the open one of `branch`) into a snapshot. Read-only GraphQL. */
 export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefined, branch: string): Promise<ReadResult> {
   const [owner, ...rest] = remote.path.split("/");
@@ -254,18 +275,10 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
     items.push(it);
   }
 
-  const reviews: any[] = [...(p.reviews?.nodes ?? [])];
-  let page = p.reviews?.pageInfo;
-  for (let n = 1; page?.hasPreviousPage === true && typeof page.startCursor === "string" && n < GH_REVIEW_PAGES; n++) {
-    const older = await readJson(exec, "gh", [...base, "-f", `query=${GH_REVIEWS_BEFORE}`, ...strings({ owner: owner!, name, before: page.startCursor }), "-F", `number=${number}`]);
-    if ("failure" in older) return older.failure;
-    const got = older.json?.data?.repository?.pullRequest?.reviews;
-    if (got === undefined || got === null) return transient("unexpected GraphQL response");
-    reviews.unshift(...(got.nodes ?? []));
-    page = got.pageInfo;
-  }
-  if (page?.hasPreviousPage) problems.push(`reviews: more than ${GH_REVIEW_PAGES * 100}`);
-  for (const rv of reviews) {
+  const all = await readAllReviews((before) => readJson(exec, "gh", [...base, "-f", `query=${GH_REVIEWS_BEFORE}`, ...strings({ owner: owner!, name, before }), "-F", `number=${number}`]), p.reviews);
+  if (!("reviews" in all)) return all;
+  if (all.partial) problems.push(`reviews: more than ${GH_REVIEW_PAGES * 100}`);
+  for (const rv of all.reviews) {
     if (rv.state === "PENDING" || rv.state === "DISMISSED") continue;
     const author = ghLogin(rv.author);
     if (rv.state === "APPROVED" || rv.state === "CHANGES_REQUESTED") {
