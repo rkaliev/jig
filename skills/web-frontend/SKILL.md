@@ -28,7 +28,7 @@ A web UI runs on browsers and devices you don't control, for people and browser 
 - Browser and AI agents act through the accessibility tree too. Native semantics first; ARIA only for a concrete benefit.
 - **Thresholds** (WCAG 2.2; required at AA unless marked):
   - text contrast 4.5:1, large text and UI parts 3:1, in every theme the app ships (1.4.3, 1.4.11);
-  - no horizontal page scroll at 320 CSS px (1.4.10); text in `rem`, zoom never disabled (1.4.4); a device with a fixed screen and zoom locked (POS, kiosk) is checked at its own viewports and gets a large-text mode instead (EN 301 549 §5.1.4);
+  - no horizontal page scroll at 320 CSS px (1.4.10); text in `rem`, zoom never disabled (1.4.4); a device with a fixed screen and zoom locked (POS, kiosk) is checked at its own viewports and gets a large-text mode instead (EN 301 549 §5.1.4; where EN 301 549 conformance is required, §9.1.4.10 still asks for 320 px reflow);
   - a visible label on every field, never a placeholder alone (3.3.2); nothing reachable only by hover (2.1.1);
   - targets at least 24×24 CSS px or spaced so 24 px circles don't overlap (2.5.8); 44×44 on touch viewports (2.5.5, AAA; as mobile-development), grown with padding;
   - CLS at most 0.1 where load matters (Core Web Vitals "good").
@@ -67,7 +67,7 @@ A web UI runs on browsers and devices you don't control, for people and browser 
 Report which rungs you actually ran:
 1. Unit tests for logic, and component tests that query by role and label (Testing Library style). This also checks accessible names.
 2. Typecheck, lint (including a11y lint rules if the project has them), and a production build.
-3. End-to-end tests (Playwright or the project's tool) for critical flows, including keyboard-only paths, and the project's layout and accessibility check (none: propose it, `../ci-quality-gates/references/result-checks.md` §6, unless AGENTS.md lists it as `Not wanted:`; when the user declines it, add that line to AGENTS.md `## Rules` with the date and reason).
+3. End-to-end tests (Playwright or the project's tool) for critical flows, including keyboard-only paths, and the project's layout and accessibility check (none: propose it, `../ci-quality-gates/references/result-checks.md` §6, unless AGENTS.md lists it as `Not wanted:`; when the user declines it for the project, add that line to AGENTS.md `## Rules` with the date and reason).
 4. Manual check in the target browsers and viewport sizes, for what a check can't judge (does it look right), with screenshots for UI changes. Name the browsers you used.
 
 ## Review points
