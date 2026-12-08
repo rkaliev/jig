@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking**, git-workflow PR/MR watcher: a `host` in `## Review` that is not origin's host or under it (origin's parent or a sibling, such as `ssh.gitlab.corp.com` → `gitlab.corp.com`) is no longer accepted by itself, because the user's token goes there and a parent domain can be shared by strangers (`*.cloudapp.azure.com`, `*.amazonaws.com`). The watcher stops with exit code 2 and prints the fix: the user confirms the host once in the clone with `git config jig.pr-watch.host <host>`. The public-suffix list no longer decides anything beyond hosts under origin.
+- PR/MR watcher, GitHub: an answered item reopens on an edit by someone other than a bot or the user, read from the item's last 10 edits, so a later edit by a bot or the user no longer hides it.
+
 ## [0.7.2] - 2026-12-08
 
 ### Changed

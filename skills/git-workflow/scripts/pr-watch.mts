@@ -359,8 +359,8 @@ const normHost = (h: string): string => h.toLowerCase().replace(/\.(?=(?::\d+)?$
 /**
  * Whether `host` may be used without the user's confirmation: origin's own host, or a host under origin's own
  * registrable name (`gitlab.corp.com` under `corp.com`). Anything else, origin's parent or a sibling included
- * (`ssh.gitlab.corp.com` → `gitlab.corp.com`), needs `git config jig.pr-watch.host` (see `run`): a parent domain can be
- * shared by strangers (`*.cloudapp.azure.com`), and the token goes to that host.
+ * (`ssh.gitlab.corp.com` → `gitlab.corp.com`), needs `git config jig.pr-watch.host` (see `run`): a domain above origin can
+ * be shared by strangers (`*.cloudapp.azure.com`), and the token goes to that host.
  */
 export function hostAllowed(host: string, originHost: string): boolean {
   const bare = (h: string) => h.replace(/:\d+$/, "").replace(/\.$/, "").toLowerCase();
