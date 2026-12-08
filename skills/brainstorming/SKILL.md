@@ -34,6 +34,8 @@ Also settle what is expensive to change later: for money, currency, rounding and
 
 **New UI (a screen, page or app) in a project with no `design.md` or design-system docs:** the design includes the design context (web-frontend `references/design-system.md`, "No design context yet"). With no UI yet, it offers 2–3 named visual directions for the user to pick. With existing UI, it follows the look the built screens set and proposes no new direction.
 
+**The user rules out a check for the whole project** ("we don't want that in this project"): the design includes adding `- Not wanted: <check> (<date>; <reason>)` to AGENTS.md `## Rules`, so later sessions don't propose it again (ci-quality-gates `references/result-checks.md`).
+
 - **Bounded:** present a short design: the approach, the files touched, how each criterion will be tested. Then **stop and wait for an explicit yes**. Presenting and starting in the same message skips the gate. If the context leaves nothing open, this design is your first reply.
 - **Architectural:**
   1. Propose 2–3 approaches with trade-offs, recommended one first. Apply YAGNI to every option.
