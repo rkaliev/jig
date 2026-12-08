@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-08
+
 ### Added
 
 - ci-quality-gates (`references/result-checks.md`): a check the user declines is recorded in AGENTS.md `## Rules` as `Not wanted: <check> (<date>; <reason>)` and not proposed again until the user asks or the reason stops holding; brainstorming (when the user rules a check out while designing), the AGENTS.md template and web-frontend's layout-check step say the same.
@@ -15,9 +17,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - result-checks §6: a disabled control is one with `disabled` or `aria-disabled="true"`, stated once.
 - git-workflow PR/MR watcher (`pr-watch.mts`):
   - on GitHub, `reviewer: X[bot]` counts only the app, not a user account named X (a plain `X` matches either, as before; on GitLab the suffix still doesn't matter); app check sources are spelled `X[bot]`;
-  - a review body or comment that someone else edits after the agent's answer opens again; an edit by a bot or by the user's own login doesn't (GitHub only for now);
+  - a review body or comment that someone else edits after the agent's answer opens again; an edit by a bot or by the user's own login doesn't, and GitHub shows only the last edit, so a later one of those hides an earlier person's edit (GitHub only for now);
   - GitHub pull requests with more than 100 reviews (every thread reply is one) are read back page by page, up to 1,000, instead of ending `blocked partial`;
-  - `host`: an origin right under a two-label public suffix (`company.co.uk`, `corp.com.au`) no longer accepts a sibling host (`evil.co.uk`); a host under origin's own name (`gitlab.company.co.uk`) is accepted; a trailing dot is ignored;
+  - `host`: an origin right under a two-label public suffix (`company.co.uk`, `corp.com.au`) no longer accepts a sibling host (`evil.co.uk`); a host under origin's own name (`gitlab.company.co.uk`) is accepted, except under a single-label origin, which allows only itself; a trailing dot is ignored;
   - a run from a subfolder reads the root AGENTS.md when the clone has no `origin/HEAD`, `origin/main` or `origin/master`;
   - `head-moved` allows its own two minutes of push lag instead of reusing `--quiet`.
 
@@ -122,7 +124,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/rkaliev/jig/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/rkaliev/jig/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/rkaliev/jig/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/rkaliev/jig/compare/v0.5.1...v0.5.2
