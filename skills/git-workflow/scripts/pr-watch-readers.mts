@@ -124,7 +124,9 @@ const GH_LOOKUP = `query($owner: String!, $name: String!, $branch: String!) {
   repository(owner: $owner, name: $name) { pullRequests(headRefName: $branch, states: OPEN, first: 20) { nodes { number isCrossRepository } } }
 }`;
 
-const GH_EDITS = "editor { login __typename } userContentEdits(last: 10) { nodes { editedAt editor { login __typename } } }";
+const GH_EDIT_NODES = "nodes { editedAt editor { login __typename } }";
+/** Both ends of the edit history, so the newest edits are read whichever order GitHub pages it in. */
+const GH_EDITS = `editor { login __typename } userContentEdits(last: 10) { ${GH_EDIT_NODES} } editsFirst: userContentEdits(first: 10) { ${GH_EDIT_NODES} }`;
 const GH_REVIEW = `id url state body author { login __typename } commit { oid } submittedAt lastEditedAt ${GH_EDITS}`;
 
 /** Older reviews of a pull request, 100 before `before`: replies in review threads count as reviews too. */
@@ -177,13 +179,13 @@ const ghLogin = (author: { login?: string; __typename?: string } | null | undefi
   author?.login === undefined ? "ghost" : author.__typename === "Bot" && !isBotName(author.login) ? `${author.login}[bot]` : author.login;
 
 /**
- * The newest edit by someone other than a bot or the viewer: from the item's edit history (10 edits) and, as a floor
- * whatever order GitHub pages that history in, from its last edit (`lastEditedAt` + `editor`). A later edit by a bot or
+ * The newest edit by someone other than a bot or the viewer: from both ends of the item's edit history (10 edits each)
+ * and from its last edit (`lastEditedAt` + `editor`). A later edit by a bot or
  * by the viewer (ticking a box) doesn't hide a person's edit that the history shows. Missing fields mean no such edit.
  */
 const ghEditedAt = (node: any, viewer: string): string | undefined => {
   const byPerson = (e: any) => typeof e?.editedAt === "string" && e.editor?.__typename === "User" && login(e.editor.login ?? "") !== login(viewer);
-  const edits = [...((node?.userContentEdits?.nodes ?? []) as any[]), { editedAt: node?.lastEditedAt, editor: node?.editor }];
+  const edits = [...((node?.userContentEdits?.nodes ?? []) as any[]), ...((node?.editsFirst?.nodes ?? []) as any[]), { editedAt: node?.lastEditedAt, editor: node?.editor }];
   return edits.filter(byPerson).map((e) => e.editedAt as string).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
 };
 
