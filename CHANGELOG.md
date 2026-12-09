@@ -4,6 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- PR/MR watcher: a `rereview: mention` key in `## Review` (needs `reviewer`) for a reviewer that re-reviews an unchanged head when mentioned. When its changes-requested verdict stands and everything is answered, the event is `blocked` with reason `rereview-ask`: the agent mentions the reviewer once in a top-level comment, and the watcher waits for its reaction, told by time: a new refusal newer than the mention gives `verdict-stands`, an approval `approved`, new findings `review_action_required`; no answer until the timeout gives `verdict-stands` with "no answer to the re-review request".
+- PR/MR watcher: verdicts and checks carry the time they happened (GitHub review `submittedAt`, check run `completedAt`/`startedAt`, status `createdAt`; GitLab approval note, job and status `finished_at`/`started_at`/`created_at`).
+
+### Changed
+
+- PR/MR watcher: a changes-requested verdict standing on the head with nothing left to fix ends in `blocked verdict-stands` (the agent reports and the user decides), instead of a silent wait until `deadline`; the `changes_requested` step no longer says to reply asking what blocks.
+- The external reviewer's contract: a verdict also when the reviewer can't vouch for a head (never silence), numbered findings in a review body or summary, and re-review on a mention when declared.
+- receiving-code-review and the watcher's Replying: a reply to a review body or summary numbers its points as the reviewer numbered its findings, one point per finding.
+
 ## [0.8.1] - 2026-12-09
 
 ### Fixed

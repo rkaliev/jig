@@ -483,7 +483,8 @@ export function rereviewState(s: Snapshot, c: ReviewConfig, seenAt: number): { s
  * checks (the reviewer's check excluded), changes requested (a standing verdict on the head or without a commit, or
  * the reviewer's check failed), open review items; the first whose id is not acked wins, a terminal one always does.
  * Nothing else is settled before the head was seen for `quietMs`. Then: `blocked` for acked feedback still open once
- * the checks finished, for no checks, for a missing required check, for a partial read or for a project whose reviewer
+ * the checks finished, for an acked refusal with nothing left to fix (`verdict-stands` or `rereview-ask`, see
+ * `rereviewState`), for no checks, for a missing required check, for a partial read or for a project whose reviewer
  * has no signal the watcher can read. When every check passed, nothing is open or standing against the PR, and the
  * reviewer approved this head or its check passed on it: `blocked threads-unresolved` if the platform says unresolved
  * threads hold the merge (GitLab), else `approved`, with a `warning` listing unresolved threads on GitHub.
