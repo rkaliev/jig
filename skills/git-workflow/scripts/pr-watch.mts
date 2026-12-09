@@ -39,6 +39,8 @@ export interface ReviewConfig {
   platform?: Platform;
   /** The API host when it differs from the remote's (an ssh-only host name); may carry a port. */
   host?: string;
+  /** `mention`: the reviewer re-reviews an unchanged head when the agent mentions it. */
+  rereview?: "mention";
 }
 
 export interface Options {
@@ -55,7 +57,7 @@ export class UsageError extends Error {}
 export const USAGE =
   "usage: node pr-watch.mts [--pr <n>] [--ack <token>] [--timeout <s>] [--interval <s>] [--quiet <s>] [<repo-dir>]";
 
-const CONFIG_KEYS = new Set(["reviewer", "check", "threads", "required-checks", "platform", "host"]);
+const CONFIG_KEYS = new Set(["reviewer", "check", "threads", "required-checks", "platform", "host", "rereview"]);
 
 /** Reads the `## Review` section. `config: null, error: null` means the project declares no external reviewer. */
 export function readReviewConfig(agentsMd: string): { config: ReviewConfig | null; error: string | null } {
@@ -93,6 +95,9 @@ export function readReviewConfig(agentsMd: string): { config: ReviewConfig | nul
   const reviewer = values.get("reviewer")?.replace(/^@/, "");
   const check = values.get("check");
   if (reviewer === undefined && check === undefined) return { config: null, error: null };
+  const rereview = values.get("rereview");
+  if (rereview !== undefined && rereview !== "mention") return { config: null, error: `## Review: rereview must be mention, not "${rereview}"` };
+  if (rereview !== undefined && reviewer === undefined) return { config: null, error: "## Review: rereview needs reviewer (the login to mention)" };
   const config: ReviewConfig = {
     threads,
     requiredChecks: (values.get("required-checks") ?? "").split(",").map((c) => c.trim()).filter(Boolean),
@@ -101,6 +106,7 @@ export function readReviewConfig(agentsMd: string): { config: ReviewConfig | nul
   if (check !== undefined) config.check = check;
   if (platform !== undefined) config.platform = platform;
   if (host !== undefined) config.host = host.toLowerCase();
+  if (rereview !== undefined) config.rereview = rereview;
   return { config, error: null };
 }
 
