@@ -48,6 +48,8 @@ export interface Snapshot {
   author: string;
   viewer: string;
   conflict: boolean | null;
+  /** The platform says unresolved threads hold the merge (GitLab `blocking_discussions_resolved: false`); null: unknown. */
+  threadsBlockMerge: boolean | null;
   checks: Check[];
   items: Item[];
   viewerComments: { body: string; at: string }[];
@@ -317,6 +319,8 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
       author: ghLogin(p.author),
       viewer,
       conflict: p.mergeable === "CONFLICTING" ? true : p.mergeable === "MERGEABLE" ? false : null,
+      // GitHub shows conversation resolution only in branch protection or rulesets, which need more than read access.
+      threadsBlockMerge: null,
       checks,
       items,
       viewerComments,
@@ -524,6 +528,7 @@ export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefi
       author: m.json.author?.username ?? "ghost",
       viewer,
       conflict: glConflict(m.json),
+      threadsBlockMerge: typeof m.json.blocking_discussions_resolved === "boolean" ? !m.json.blocking_discussions_resolved : null,
       checks: glChecks(jobs, statuses.json, reviewerCheck, headPipelineId),
       items,
       viewerComments,

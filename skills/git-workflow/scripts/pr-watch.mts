@@ -212,7 +212,8 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ stdout: stri
   const exec = deps.exec ?? realExec();
   const git = (...args: string[]) => exec("git", ["-C", options.repoDir, ...args]);
   const emit = (event: WatchEvent, warning?: string) => {
-    if (warning !== undefined) event.warning = warning;
+    // The event's own warning (unresolved threads) first, then the watcher's setup warning.
+    if (warning !== undefined) event.warning = event.warning === undefined ? warning : `${event.warning}; ${warning}`;
     return { stdout: `${JSON.stringify(event)}\n`, stderr: "", code: 0 };
   };
   const notFound = (why: string) => emit(makeEvent("blocked", `not-found\n${why}`, `not-found: ${why}`, options.ack, null));
@@ -483,7 +484,7 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
   for (const e of candidates) if (TERMINAL.has(e.event) || !acked.includes(e.eventId)) return e;
 
   if (ctx.now - ctx.headSeenAt < ctx.quietMs) return null;
-  const blocked = (reason: string, detail: string | null = null) => event("blocked", `${reason}\n${s.head}`, reason, open, detail);
+  const blocked = (reason: string, detail: string | null = null, items: Item[] = open) => event("blocked", `${reason}\n${s.head}`, reason, items, detail);
   const running = s.checks.some((ch) => ch.status === "pending");
   if (candidates.length > 0) {
     return open.length > 0 && !running && failed.length === 0 ? blocked("feedback-unanswered") : null;
@@ -500,7 +501,15 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
   const byCheck = reviewerStatus === "success";
   if (!byLogin && !byCheck) return null;
   const verdict = byLogin ? `approved by ${c.reviewer} on ${short(s.head)}` : `check ${c.check} passed on ${short(s.head)}`;
-  return event("approved", s.head, verdict, [], verdict);
+  // Threads nobody waits on the agent for (answered, declined) may still hold the merge.
+  const unresolved = s.items.filter((i) => i.kind === "thread" && !i.resolved);
+  if (s.threadsBlockMerge === true && unresolved.length > 0) return blocked("threads-unresolved", verdict, unresolved);
+  const approved = event("approved", s.head, verdict, [], verdict);
+  if (s.platform === "github" && unresolved.length > 0) {
+    const n = unresolved.length;
+    approved.warning = `${n} review thread${n === 1 ? " is" : "s are"} unresolved (${unresolved.map((i) => i.url).join(", ")}): a merge rule may require resolving them`;
+  }
+  return approved;
 }
 
 export interface WatchState {
