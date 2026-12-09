@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-09
+
 ### Added
 
 - PR/MR watcher: a `rereview: mention` key in `## Review` (needs `reviewer`) for a reviewer that re-reviews an unchanged head when mentioned. When its changes-requested verdict stands and everything is answered, the event is `blocked` with reason `rereview-ask`: the agent mentions the reviewer once in a top-level comment, and the watcher waits for its reaction, told by time: a new refusal newer than the mention gives `verdict-stands`, an approval `approved`, new findings `review_action_required`; no answer until the timeout gives `verdict-stands` with "no answer to the re-review request".
@@ -164,7 +166,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/rkaliev/jig/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/rkaliev/jig/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/rkaliev/jig/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/rkaliev/jig/compare/v0.7.1...v0.7.2
