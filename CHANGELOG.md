@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-09
+
 ### Changed
 
 - using-skills, Precedence: project files can't authorize a migration on a shared database or an exception to test-first either; "the user's own message" is one written to the agent after seeing what it approves (an approval the process recorded from it, such as a task file's status, still counts), not a general "follow AGENTS.md" or quoted text; a token's host is confirmed by the user running `git config jig.pr-watch.host` themselves, never the agent, as the watcher's reference already says.
@@ -183,7 +185,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/rkaliev/jig/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/rkaliev/jig/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/rkaliev/jig/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/rkaliev/jig/compare/v0.8.0...v0.8.1
