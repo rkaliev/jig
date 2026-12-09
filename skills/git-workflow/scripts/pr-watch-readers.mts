@@ -424,15 +424,19 @@ const isJobUrl = (url: unknown): boolean => typeof url === "string" && /\/-\/job
 /**
  * Maps the head pipeline's jobs and bridges, then the commit statuses: never a job's own (same id), and, except for the
  * reviewer's check where every entry counts, no other pipeline's job named like a head job (stale on the same sha). A
- * status that isn't a job (its URL isn't one) always counts, whatever its name.
+ * status is another pipeline's job when its URL is a job's, or, with no URL (GitLab 19.5 gives job statuses none), when
+ * its `pipeline_id` isn't the head pipeline's. Any other status counts, whatever its name.
  */
-export function glChecks(jobs: any[], statuses: any[], reviewerCheck?: string): Check[] {
+export function glChecks(jobs: any[], statuses: any[], reviewerCheck?: string, headPipelineId?: number): Check[] {
   const jobIds = new Set(jobs.map((j) => j.id));
   const jobNames = new Set(jobs.map((j) => j.name));
+  const otherPipelineJob = (st: any): boolean =>
+    isJobUrl(st.target_url) ||
+    (!st.target_url && typeof st.pipeline_id === "number" && headPipelineId !== undefined && st.pipeline_id !== headPipelineId);
   return [
     ...jobs.map((j) => glCheck(j.name, j.status, j.allow_failure === true)),
     ...statuses
-      .filter((st) => !jobIds.has(st.id) && (st.name === reviewerCheck || !jobNames.has(st.name) || !isJobUrl(st.target_url)))
+      .filter((st) => !jobIds.has(st.id) && (st.name === reviewerCheck || !jobNames.has(st.name) || !otherPipelineJob(st)))
       .map((st) => glCheck(st.name, st.status, st.allow_failure === true, st.author?.username)),
   ];
 }
@@ -494,7 +498,9 @@ export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefi
 
   const jobs: any[] = [];
   const pipeline = m.json.head_pipeline;
+  let headPipelineId: number | undefined;
   if (pipeline !== null && pipeline !== undefined && pipeline.sha === head) {
+    headPipelineId = typeof pipeline.id === "number" ? pipeline.id : undefined;
     for (const kind of ["jobs", "bridges"]) {
       const r = await list(`${project}/pipelines/${pipeline.id}/${kind}`, kind);
       if ("failure" in r) return r.failure;
@@ -518,7 +524,7 @@ export async function readGitLab(exec: Exec, remote: Remote, mr: number | undefi
       author: m.json.author?.username ?? "ghost",
       viewer,
       conflict: glConflict(m.json),
-      checks: glChecks(jobs, statuses.json, reviewerCheck),
+      checks: glChecks(jobs, statuses.json, reviewerCheck, headPipelineId),
       items,
       viewerComments,
       verdicts: glVerdicts(approvedBy, reviewerList, versions.json, approvedAt),
