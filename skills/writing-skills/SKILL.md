@@ -57,4 +57,6 @@ An agent is a role with its own context, tools and report; write one when isolat
 
 Also check that the description triggers: ask for the task in plain words and see whether the skill loads.
 
-Read the transcripts yourself: the proof is the changed behavior you saw. Before shipping, check that `name` matches the folder, the description starts with "Use when", the body stays within its word budget and every relative link resolves.
+Run each scenario at least three times in each arm, five when comparing wordings: a single run proves nothing. Read every run yourself, hits and misses: a quoted example or an echo of the template looks like a hit. Watch the spread too: wording that binds makes the runs converge on one shape; runs that each read it differently need a tighter form, not more words.
+
+The proof is the changed behavior you saw. Before shipping, check that `name` matches the folder, the description starts with "Use when", the body stays within its word budget and every relative link resolves.
