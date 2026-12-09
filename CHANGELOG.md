@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- writing-skills, "Test it like code": run each scenario at least three times in each arm (five when comparing wordings), read every run yourself, hits and misses, and treat runs that diverge as wording that needs a tighter form. The eval behind it: the agent's test plan for a skill ran each scenario once in 2 of 3 runs before, in 0 of 3 after.
+
 ## [0.9.2] - 2026-12-09
 
 ### Changed
