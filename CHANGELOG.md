@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-09
+
 ### Changed
 
 - writing-skills, "Test it like code": run each scenario at least three times without the skill and three with it (five per wording when comparing wordings), read every run's transcript yourself (hits and misses), and treat runs that diverge as wording that needs a tighter form, not more emphasis. The eval behind it: the agent's test plan for a skill ran each scenario once in 2 of 3 runs before, in 0 of 3 after.
@@ -189,7 +191,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.9.3...HEAD
+[0.9.3]: https://github.com/rkaliev/jig/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/rkaliev/jig/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/rkaliev/jig/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/rkaliev/jig/compare/v0.8.1...v0.9.0
