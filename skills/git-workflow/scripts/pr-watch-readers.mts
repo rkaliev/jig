@@ -29,12 +29,16 @@ export interface Check {
   source?: string;
   /** A GitLab job that failed but may fail (`allow_failure`): `skipped` for the pipeline, a rejection for a reviewer. */
   allowedFailure?: true;
+  /** When it finished, or started while it runs (ISO 8601), when the platform says. */
+  at?: string;
 }
 
 export interface Verdict {
   author: string;
   kind: "approved" | "changes_requested";
   commit: string | null;
+  /** When it was given (ISO 8601), when the platform says: a GitLab request for changes carries no time. */
+  at?: string;
 }
 
 export interface Snapshot {
@@ -169,7 +173,7 @@ const GH_PR = `query($owner: String!, $name: String!, $number: Int!) {
       commits(last: 1) {
         nodes { commit { oid statusCheckRollup { contexts(first: 100) {
           pageInfo { hasNextPage }
-          nodes { __typename ... on CheckRun { name status conclusion checkSuite { app { slug } } } ... on StatusContext { context state creator { login __typename } } }
+          nodes { __typename ... on CheckRun { name status conclusion startedAt completedAt checkSuite { app { slug } } } ... on StatusContext { context state createdAt creator { login __typename } } }
         } } } }
       }
     }
@@ -201,11 +205,14 @@ function ghCheck(node: any): Check | null {
     check = { name: node.name, status };
     const app = node.checkSuite?.app?.slug;
     if (typeof app === "string") check.source = `${app}[bot]`;
+    const at = node.completedAt ?? node.startedAt;
+    if (typeof at === "string") check.at = at;
   } else if (node?.__typename === "StatusContext") {
     const st = node.state;
     const status = st === "SUCCESS" ? "success" : st === "PENDING" || st === "EXPECTED" ? "pending" : "failed";
     check = { name: node.context, status };
     if (typeof node.creator?.login === "string") check.source = ghLogin(node.creator);
+    if (typeof node.createdAt === "string") check.at = node.createdAt;
   }
   return check;
 }
@@ -286,7 +293,9 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
     if (rv.state === "PENDING" || rv.state === "DISMISSED") continue;
     const author = ghLogin(rv.author);
     if (rv.state === "APPROVED" || rv.state === "CHANGES_REQUESTED") {
-      verdicts.push({ author, kind: rv.state === "APPROVED" ? "approved" : "changes_requested", commit: rv.commit?.oid ?? null });
+      const verdict: Verdict = { author, kind: rv.state === "APPROVED" ? "approved" : "changes_requested", commit: rv.commit?.oid ?? null };
+      if (typeof rv.submittedAt === "string") verdict.at = rv.submittedAt;
+      verdicts.push(verdict);
     }
     const body = (rv.body ?? "").trim();
     if (body === "") continue;
@@ -334,7 +343,7 @@ export async function readGitHub(exec: Exec, remote: Remote, pr: number | undefi
 const GL_PAGES = 5;
 const GL_PER_PAGE = 100;
 
-function glCheck(name: string, status: string, allowFailure: boolean, source?: unknown): Check {
+function glCheck(name: string, status: string, allowFailure: boolean, source?: unknown, at?: unknown): Check {
   const check: Check = { name, status: "pending" }; // created, waiting_for_resource, preparing, pending, running, scheduled, waiting_for_callback
   if (status === "success") check.status = "success";
   else if (status === "skipped") check.status = "skipped";
@@ -344,6 +353,7 @@ function glCheck(name: string, status: string, allowFailure: boolean, source?: u
   } else if (status === "failed" || status === "canceled" || status === "canceling") check.status = "failed";
   else if (status === "manual" && allowFailure) check.status = "skipped";
   if (typeof source === "string") check.source = source;
+  if (typeof at === "string") check.at = at;
   return check;
 }
 
@@ -404,7 +414,10 @@ export function glVerdicts(approvedBy: any[] | null, reviewers: any[] | null, ve
   const verdicts: Verdict[] = [];
   for (const a of approvedBy ?? []) {
     const who: string = a.user?.username ?? "ghost";
-    verdicts.push({ author: who, kind: "approved", commit: commitAt(approvedAt.get(login(who))) });
+    const at = approvedAt.get(login(who));
+    const verdict: Verdict = { author: who, kind: "approved", commit: commitAt(at) };
+    if (at !== undefined) verdict.at = at;
+    verdicts.push(verdict);
   }
   for (const r of reviewers ?? []) {
     if (r.state === "requested_changes") verdicts.push({ author: r.user?.username ?? "ghost", kind: "changes_requested", commit: null });
@@ -423,6 +436,9 @@ export function glConflict(mr: any): boolean | null {
   return status === undefined && typeof mr.has_conflicts !== "boolean" ? null : false;
 }
 
+/** A GitLab job's or status's time: when it finished, else started, else was created. */
+const glTime = (x: any): unknown => x?.finished_at ?? x?.started_at ?? x?.created_at;
+
 const isJobUrl = (url: unknown): boolean => typeof url === "string" && /\/-\/jobs\/\d+(?:[/?#]|$)/.test(url);
 
 /**
@@ -438,10 +454,10 @@ export function glChecks(jobs: any[], statuses: any[], reviewerCheck?: string, h
     isJobUrl(st.target_url) ||
     (!st.target_url && typeof st.pipeline_id === "number" && headPipelineId !== undefined && st.pipeline_id !== headPipelineId);
   return [
-    ...jobs.map((j) => glCheck(j.name, j.status, j.allow_failure === true)),
+    ...jobs.map((j) => glCheck(j.name, j.status, j.allow_failure === true, undefined, glTime(j))),
     ...statuses
       .filter((st) => !jobIds.has(st.id) && (st.name === reviewerCheck || !jobNames.has(st.name) || !otherPipelineJob(st)))
-      .map((st) => glCheck(st.name, st.status, st.allow_failure === true, st.author?.username)),
+      .map((st) => glCheck(st.name, st.status, st.allow_failure === true, st.author?.username, glTime(st))),
   ];
 }
 
