@@ -65,6 +65,10 @@ Copied the skills by hand instead? To update, first delete from `.agents/skills/
 | `adapters/cursor/rules/` | The always-on rule with the process for Cursor |
 | `.claude-plugin/`, `.codex-plugin/`, `.agents/plugins/`, `.cursor-plugin/`, `.kimi-plugin/`, `.devin-plugin/`, `gemini-extension.json`, `GEMINI.md` | Plugin and extension manifests |
 
+## Releasing
+
+The release steps, including the live check on each agent, are in [docs/RELEASING.md](docs/RELEASING.md).
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Third-party notices: [NOTICE.md](NOTICE.md).

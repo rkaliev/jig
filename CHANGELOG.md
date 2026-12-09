@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `docs/RELEASING.md`: the release steps — the six manifests that carry the version and a check for the old one, the changelog, a live check on each agent ("Let's make a react todo list" must start brainstorming before any code), publishing.
+
 ### Fixed
 
 - PR/MR watcher, GitLab: a refusal carried from an earlier head gives `verdict-stands` "no verdict seen on this head" only once the watcher has seen the new head for 30 minutes (kept across runs); a shorter run, such as a foreground run with a short `--timeout`, ends in `deadline`, so the reviewer gets time to review the new head.
