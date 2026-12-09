@@ -448,6 +448,8 @@ function standingVerdicts(s: Snapshot): Verdict[] {
   return [...latest.values()];
 }
 
+const NO_VERDICT_SEEN = "no verdict seen on this head";
+
 /** What stands against the head: the reviewer's check failed, and changes-requested verdicts on it or without a commit. */
 function negatives(s: Snapshot, c: ReviewConfig): { reviewerFailed: boolean; changesNow: Verdict[]; who: string[] } {
   const reviewerFailed = reviewerCheckStatus(s, c) === "failed";
@@ -477,12 +479,13 @@ export function rereviewState(
   if (s.state !== "open" || s.conflict === true || openItems(s).length > 0) return null;
   if (s.checks.some((ch) => ch.status === "pending" || (ch.name !== c.check && ch.status === "failed"))) return null;
   const carried = (v: Verdict) => {
-    const first = refusalHeads?.[authorKey(v.author)];
+    const key = authorKey(v.author);
+    const first = refusalHeads !== undefined && Object.hasOwn(refusalHeads, key) ? refusalHeads[key] : undefined;
     return v.commit === null && first !== undefined && first !== s.head;
   };
   const current = changesNow.filter((v) => !carried(v));
   if (!reviewerFailed && current.length === 0) {
-    return { state: "waiting", who: changesNow.map((v) => login(v.author)).join(", "), why: "no verdict seen on this head" };
+    return { state: "waiting", who: changesNow.map((v) => login(v.author)).join(", "), why: NO_VERDICT_SEEN };
   }
   const who = [...(reviewerFailed ? [`check ${c.check}`] : []), ...current.map((v) => login(v.author))].join(", ");
   const reviewer = c.reviewer;
@@ -687,6 +690,8 @@ export interface WatchDeps {
 }
 /** Waits after the 1st and 2nd transient error in a row; the 3rd ends the watch. */
 const BACKOFF_MS = [30_000, 60_000];
+/** How long the watcher must have seen a head before a refusal carried to it from an earlier head counts as standing. */
+const CARRIED_MIN_MS = 30 * 60_000;
 
 /** How long the PR/MR may still show an older head than the commit just pushed before that counts as a moved head. */
 const PUSH_LAG_MS = 120_000;
@@ -776,7 +781,8 @@ export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEven
         const against = negatives(s, opts.config);
         if (state.verdictSeenAt === undefined && (against.reviewerFailed || against.changesNow.length > 0)) state.verdictSeenAt = deps.now();
         const refusing = against.changesNow.filter((v) => v.commit === null).map((v) => authorKey(v.author));
-        const heads = Object.fromEntries(refusing.map((a) => [a, state.refusalHeads?.[a] ?? s.head]));
+        const known = state.refusalHeads ?? {};
+        const heads = Object.fromEntries(refusing.map((a) => [a, Object.hasOwn(known, a) ? known[a]! : s.head]));
         if (refusing.length > 0) state.refusalHeads = heads;
         else delete state.refusalHeads;
         const e = decide(s, opts.config, {
@@ -802,7 +808,12 @@ export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEven
       // Waiting for the reviewer (no answer to a re-review request, no verdict seen on this head): the verdict stands.
       // A refusal the run's pause held back is settled now: the run itself was the pause (--timeout ≤ --quiet).
       const rereview = rereviewState(last, opts.config, state.verdictSeenAt ?? state.headSeenAt ?? 0, state.refusalHeads);
-      if (rereview?.state === "waiting") return blocked("verdict-stands", `${rereview.who}: ${rereview.why}`);
+      if (rereview?.state === "waiting") {
+        // A refusal carried from an earlier head: give the reviewer time on this head first, across short runs too.
+        const seen = deps.now() - (state.headSeenAt ?? deps.now());
+        if (rereview.why === NO_VERDICT_SEEN && seen < CARRIED_MIN_MS) return blocked("deadline");
+        return blocked("verdict-stands", `${rereview.who}: ${rereview.why}`);
+      }
       // Reached only with the refusal's event acked: an unacked one is returned at once.
       if (rereview !== null) return blocked(rereview.state === "ask" ? "rereview-ask" : "verdict-stands", rereview.who);
       return blocked(onlyVerdictMissing(last, opts.config) ? "no-review" : "deadline");
