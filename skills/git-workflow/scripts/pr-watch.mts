@@ -405,6 +405,8 @@ export function openItems(s: Snapshot): Item[] {
 export interface DecideContext {
   acked: string[];
   headSeenAt: number;
+  /** When the watcher first saw a changes-requested verdict on this head; a re-review request counts from then. */
+  verdictSeenAt?: number;
   now: number;
   quietMs: number;
 }
@@ -442,6 +444,40 @@ function standingVerdicts(s: Snapshot): Verdict[] {
   return [...latest.values()];
 }
 
+/** What stands against the head: the reviewer's check failed, and changes-requested verdicts on it or without a commit. */
+function negatives(s: Snapshot, c: ReviewConfig): { reviewerFailed: boolean; changesNow: Verdict[]; who: string[] } {
+  const reviewerFailed = reviewerCheckStatus(s, c) === "failed";
+  const changesNow = standingVerdicts(s).filter((v) => v.kind === "changes_requested" && (v.commit === s.head || v.commit === null));
+  return { reviewerFailed, changesNow, who: [...(reviewerFailed ? [`check ${c.check}`] : []), ...changesNow.map((v) => login(v.author))] };
+}
+
+/**
+ * Where a changes-requested verdict stands on the head with nothing left to fix (nothing open, no check running, no
+ * other check failed, no conflict): `stands` without `rereview`, or when the reviewer isn't among those refusing; with
+ * `rereview: mention`, `ask` until a top-level comment of the viewer mentions the reviewer after the refusal, then
+ * `waiting` until the reviewer reacts: a failed check of its or a changes-requested verdict of its, newer than the
+ * mention, gives `stands`. Null otherwise. The refusal counts from its earliest known time, or from `seenAt` (when the
+ * watcher first saw it) when that is earlier or no time is known: a re-run replaces the first failed run in a snapshot.
+ */
+export function rereviewState(s: Snapshot, c: ReviewConfig, seenAt: number): { state: "ask" | "stands" | "waiting"; who: string } | null {
+  const { reviewerFailed, changesNow, who } = negatives(s, c);
+  if (!reviewerFailed && changesNow.length === 0) return null;
+  if (s.state !== "open" || s.conflict === true || openItems(s).length > 0) return null;
+  if (s.checks.some((ch) => ch.status === "pending" || (ch.name !== c.check && ch.status === "failed"))) return null;
+  const result = (state: "ask" | "stands" | "waiting") => ({ state, who: who.join(", ") });
+  const reviewer = c.reviewer;
+  const fromReviewer = changesNow.filter((v) => reviewer !== undefined && sameReviewer(v.author, reviewer, s.platform));
+  if (c.rereview !== "mention" || reviewer === undefined || (!reviewerFailed && fromReviewer.length === 0)) return result("stands");
+  const failedRuns = reviewerFailed ? s.checks.filter((ch) => ch.name === c.check && (ch.status === "failed" || ch.allowedFailure === true)) : [];
+  const refusals = [...failedRuns, ...fromReviewer].map((x) => (x.at === undefined ? NaN : Date.parse(x.at)));
+  const since = Math.min(seenAt, ...refusals.filter((t) => !Number.isNaN(t)));
+  const tag = new RegExp(`@${escapeRegExp(login(reviewer))}(?![\\w-])`, "i");
+  const mentions = s.viewerComments.map((m) => Date.parse(m.at)).filter((t, i) => t > since && tag.test(s.viewerComments[i]!.body));
+  if (mentions.length === 0) return result("ask");
+  const mentioned = Math.max(...mentions);
+  return refusals.some((t) => t > mentioned) ? result("stands") : result("waiting");
+}
+
 /**
  * The event a snapshot calls for, or null to keep waiting. Candidates in order: merged or closed, conflict, failed
  * checks (the reviewer's check excluded), changes requested (a standing verdict on the head or without a commit, or
@@ -460,7 +496,7 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
   const failed = others.filter((ch) => ch.status === "failed").map((ch) => ch.name);
   const standing = standingVerdicts(s);
   const changes = standing.filter((v) => v.kind === "changes_requested");
-  const changesNow = changes.filter((v) => v.commit === s.head || v.commit === null);
+  const { reviewerFailed, changesNow, who } = negatives(s, c);
   const event = (name: EventName, about: string, reason: string, items: Item[] = [], verdict: string | null = null) => {
     const e = makeEvent(name, about, reason, acked, s, items, verdict);
     e.checks.failed = e.checks.failed.filter((n) => n !== c.check);
@@ -475,13 +511,11 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
     const pending = others.filter((ch) => ch.status === "pending").length;
     candidates.push(event("checks_failed", `${s.head}\n${[...failed].sort().join("\n")}`, `failed: ${failed.join(", ")}; ${pending} still running`));
   }
-  const reviewerFailed = reviewerStatus === "failed";
   if (reviewerFailed || changesNow.length > 0) {
     const about = [
       ...(reviewerFailed ? [`check:${s.head}`] : []),
       ...changesNow.map((v) => `${v.commit ?? "none"}:${login(v.author)}`),
     ].sort();
-    const who = [...(reviewerFailed ? [`check ${c.check}`] : []), ...changesNow.map((v) => login(v.author))];
     candidates.push(event("changes_requested", about.join("\n"), `changes requested by ${who.join(", ")}`, open, who.join(", ")));
   }
   if (open.length > 0) {
@@ -494,7 +528,10 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
   const blocked = (reason: string, detail: string | null = null, items: Item[] = open) => event("blocked", `${reason}\n${s.head}`, reason, items, detail);
   const running = s.checks.some((ch) => ch.status === "pending");
   if (candidates.length > 0) {
-    return open.length > 0 && !running && failed.length === 0 ? blocked("feedback-unanswered") : null;
+    if (open.length > 0 && !running && failed.length === 0) return blocked("feedback-unanswered");
+    const rereview = rereviewState(s, c, ctx.verdictSeenAt ?? ctx.headSeenAt);
+    if (rereview === null || rereview.state === "waiting") return null;
+    return blocked(rereview.state === "ask" ? "rereview-ask" : "verdict-stands", rereview.who);
   }
   if (s.checks.length === 0) return blocked("no-checks");
   if (c.check === undefined && !s.verdictSignals.approval) return blocked("no-verdict-signal");
@@ -524,6 +561,8 @@ export interface WatchState {
   pending: WatchEvent | null;
   head: string | null;
   headSeenAt: number | null;
+  /** When a changes-requested verdict on `head` was first seen; absent until then. */
+  verdictSeenAt?: number;
 }
 
 /** Where a PR/MR's watch state lives: one file per host, project and number. */
@@ -546,6 +585,7 @@ export function loadState(file: string): WatchState {
       pending,
       head: typeof raw.head === "string" ? raw.head : null,
       headSeenAt: typeof raw.headSeenAt === "number" ? raw.headSeenAt : null,
+      ...(typeof raw.verdictSeenAt === "number" ? { verdictSeenAt: raw.verdictSeenAt } : {}),
     };
   } catch {
     return EMPTY_STATE();
@@ -701,8 +741,17 @@ export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEven
         if (state.head !== s.head || state.headSeenAt === null) {
           state.head = s.head;
           state.headSeenAt = deps.now();
+          delete state.verdictSeenAt;
         }
-        const e = decide(s, opts.config, { acked: state.acked, headSeenAt: state.headSeenAt, now: deps.now(), quietMs: opts.quietMs });
+        const against = negatives(s, opts.config);
+        if (state.verdictSeenAt === undefined && (against.reviewerFailed || against.changesNow.length > 0)) state.verdictSeenAt = deps.now();
+        const e = decide(s, opts.config, {
+          acked: state.acked,
+          headSeenAt: state.headSeenAt,
+          ...(state.verdictSeenAt === undefined ? {} : { verdictSeenAt: state.verdictSeenAt }),
+          now: deps.now(),
+          quietMs: opts.quietMs,
+        });
         if (e !== null) {
           state.pending = TERMINAL.has(e.event) ? null : e;
           save();
