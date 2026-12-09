@@ -694,9 +694,9 @@ export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEven
   const save = () => {
     if (file !== null) saveState(file, state);
   };
-  const blocked = (reason: string) => {
+  const blocked = (reason: string, verdict: string | null = null) => {
     save();
-    return makeEvent("blocked", `${reason}\n${last?.head ?? ""}`, redact(reason), state.acked, last);
+    return makeEvent("blocked", `${reason}\n${last?.head ?? ""}`, redact(reason), state.acked, last, [], verdict);
   };
   const read = (n: number | undefined) =>
     opts.platform === "github" ? readGitHub(deps.exec, opts.remote, n, opts.branch) : readGitLab(deps.exec, opts.remote, n, opts.branch, opts.config.check);
@@ -761,7 +761,13 @@ export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEven
       }
     }
     if (deps.cancelled()) return blocked("cancelled");
-    const timeout = () => blocked(last !== null && mismatchSince === undefined && onlyVerdictMissing(last, opts.config) ? "no-review" : "deadline");
+    const timeout = () => {
+      if (last === null || mismatchSince !== undefined) return blocked("deadline");
+      // Waiting on a re-review request that got no answer: the verdict stands.
+      const rereview = rereviewState(last, opts.config, state.verdictSeenAt ?? state.headSeenAt ?? 0);
+      if (rereview?.state === "waiting") return blocked("verdict-stands", `${rereview.who}: no answer to the re-review request`);
+      return blocked(onlyVerdictMissing(last, opts.config) ? "no-review" : "deadline");
+    };
     const left = opts.timeoutMs - (deps.now() - started);
     if (left <= 0) return timeout();
     await deps.sleep(Math.min(wait, left));
