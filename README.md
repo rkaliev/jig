@@ -39,7 +39,7 @@ The reviewer's limits: in Cursor it runs with `readonly: true`; in Claude Code i
 - **`node` on PATH.** The session-start bootstrap (Claude Code, Cursor, Devin CLI) and the PR/MR watcher run on it.
 - **For pull and merge requests: `gh` or `glab`, logged in once.** Run the login yourself, in your own terminal: `gh auth login` for GitHub, `glab auth login --hostname <your GitLab host>` for GitLab. An agent's shell (`!` in Claude Code) can't run the interactive login.
   - Why an ssh key isn't enough: it covers only push and pull. Opening a PR, reading review threads and checks, and replying go through the platform's API under your account.
-  - The token stays in your system keyring, and the agent never sees it. Never paste a token into the agent's chat.
+  - The token stays with `gh`/`glab` on your machine (in the system keyring where one is available); the agent works through them and never needs the token itself. Never paste a token into the agent's chat.
   - A self-hosted GitLab often has no OAuth application for `glab`, so `--web` fails there. Create a personal access token with scope `api` in your GitLab profile (Access Tokens) and enter it at the login prompt.
 
 ### Skills without a plugin

@@ -148,7 +148,7 @@ export interface WatchEvent {
   open: Item[];
   verdict: string | null;
   note: string;
-  /** Set when the run noticed something about its own setup the agent should tell the user. */
+  /** Something the agent should tell the user: the run's own setup, or unresolved threads on a GitHub `approved`. */
   warning?: string;
 }
 
@@ -442,8 +442,9 @@ function standingVerdicts(s: Snapshot): Verdict[] {
  * the reviewer's check failed), open review items; the first whose id is not acked wins, a terminal one always does.
  * Nothing else is settled before the head was seen for `quietMs`. Then: `blocked` for acked feedback still open once
  * the checks finished, for no checks, for a missing required check, for a partial read or for a project whose reviewer
- * has no signal the watcher can read; `approved` when every check passed, nothing is open or standing against the PR,
- * and the reviewer approved this head or its check passed on it.
+ * has no signal the watcher can read. When every check passed, nothing is open or standing against the PR, and the
+ * reviewer approved this head or its check passed on it: `blocked threads-unresolved` if the platform says unresolved
+ * threads hold the merge (GitLab), else `approved`, with a `warning` listing unresolved threads on GitHub.
  */
 export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchEvent | null {
   const { acked } = ctx;
