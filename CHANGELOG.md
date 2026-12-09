@@ -11,9 +11,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- PR/MR watcher: a changes-requested verdict standing on the head with nothing left to fix ends in `blocked verdict-stands` (the agent reports and the user decides), instead of a silent wait until `deadline`; the `changes_requested` step no longer says to reply asking what blocks.
+- PR/MR watcher: a changes-requested verdict standing on the head with nothing left to fix ends in `blocked verdict-stands` (the agent reports and the user decides), instead of a silent wait until `deadline`; each run with the ack first waits the quiet period, so the reviewer can answer the replies; a partial read says `partial`. On GitLab, a changes-requested verdict (it carries no commit) carried over from an earlier head waits for the reviewer's verdict on the new head, and at the timeout gives `verdict-stands` with "no new verdict on this head". The `changes_requested` step no longer says to reply asking what blocks.
 - The external reviewer's contract: a verdict also when the reviewer can't vouch for a head (never silence), numbered findings in a review body or summary, and re-review on a mention when declared.
-- receiving-code-review and the watcher's Replying: a reply to a review body or summary numbers its points as the reviewer numbered its findings, one point per finding.
+- receiving-code-review and the watcher's Replying: a reply to a review body or summary numbers its points as the reviewer numbered its findings, one point per finding, never as a bare `#N` (a link to issue or PR N).
 
 ## [0.8.1] - 2026-12-09
 
