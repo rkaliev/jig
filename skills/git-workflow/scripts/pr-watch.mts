@@ -407,8 +407,8 @@ export interface DecideContext {
   headSeenAt: number;
   /** When the watcher first saw a changes-requested verdict on this head; a re-review request counts from then. */
   verdictSeenAt?: number;
-  /** The head on which the watcher first saw a refusal without a commit (GitLab); on another head it is carried over. */
-  refusalHead?: string;
+  /** Per refusing author (`authorKey`), the head on which the watcher first saw its refusal without a commit (GitLab). */
+  refusalHeads?: Record<string, string>;
   /** When this run started: an acked refusal is settled only `quietMs` after it, so the reviewer can answer replies. */
   runStartedAt?: number;
   now: number;
@@ -460,8 +460,9 @@ function negatives(s: Snapshot, c: ReviewConfig): { reviewerFailed: boolean; cha
  * other check failed, no conflict): `stands` without `rereview`, or when the reviewer isn't among those refusing; with
  * `rereview: mention`, `ask` until a comment of the viewer mentions the reviewer after the refusal, then `waiting`
  * (`why`: no answer) until the reviewer reacts: a failed check of its or a changes-requested verdict of its, newer than
- * the mention, gives `stands`. A refusal without a commit (GitLab) first seen on another head (`refusalHead`) is
- * carried over, not a verdict on this head: alone, it gives `waiting` (`why`: no new verdict). Null otherwise. The
+ * the mention, gives `stands`. A refusal without a commit (GitLab) its author gave first on another head
+ * (`refusalHeads`) is carried over, not a verdict on this head: alone, it gives `waiting` (`why`: no verdict seen on
+ * this head; a repeated GitLab refusal is invisible). Null otherwise. The
  * refusal counts from its earliest known time, or from `seenAt` (when the watcher first saw it) when that is earlier or
  * no time is known: a re-run replaces the first failed run in a snapshot.
  */
@@ -469,16 +470,19 @@ export function rereviewState(
   s: Snapshot,
   c: ReviewConfig,
   seenAt: number,
-  refusalHead?: string,
+  refusalHeads?: Record<string, string>,
 ): { state: "ask" | "stands" | "waiting"; who: string; why?: string } | null {
   const { reviewerFailed, changesNow } = negatives(s, c);
   if (!reviewerFailed && changesNow.length === 0) return null;
   if (s.state !== "open" || s.conflict === true || openItems(s).length > 0) return null;
   if (s.checks.some((ch) => ch.status === "pending" || (ch.name !== c.check && ch.status === "failed"))) return null;
-  const carried = (v: Verdict) => v.commit === null && refusalHead !== undefined && refusalHead !== s.head;
+  const carried = (v: Verdict) => {
+    const first = refusalHeads?.[authorKey(v.author)];
+    return v.commit === null && first !== undefined && first !== s.head;
+  };
   const current = changesNow.filter((v) => !carried(v));
   if (!reviewerFailed && current.length === 0) {
-    return { state: "waiting", who: changesNow.map((v) => login(v.author)).join(", "), why: "no new verdict on this head" };
+    return { state: "waiting", who: changesNow.map((v) => login(v.author)).join(", "), why: "no verdict seen on this head" };
   }
   const who = [...(reviewerFailed ? [`check ${c.check}`] : []), ...current.map((v) => login(v.author))].join(", ");
   const reviewer = c.reviewer;
@@ -546,7 +550,7 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
   const running = s.checks.some((ch) => ch.status === "pending");
   if (candidates.length > 0) {
     if (open.length > 0 && !running && failed.length === 0) return blocked("feedback-unanswered");
-    const rereview = rereviewState(s, c, ctx.verdictSeenAt ?? ctx.headSeenAt, ctx.refusalHead);
+    const rereview = rereviewState(s, c, ctx.verdictSeenAt ?? ctx.headSeenAt, ctx.refusalHeads);
     if (rereview === null || rereview.state === "waiting") return null;
     if (ctx.runStartedAt !== undefined && ctx.now - ctx.runStartedAt < ctx.quietMs) return null;
     if (s.problems.length > 0) return blocked(`partial: ${s.problems.join("; ")}`);
@@ -582,8 +586,8 @@ export interface WatchState {
   headSeenAt: number | null;
   /** When a changes-requested verdict on `head` was first seen; absent until then. */
   verdictSeenAt?: number;
-  /** The head on which a refusal without a commit (GitLab) was first seen; kept across heads while it stands. */
-  refusalHead?: string;
+  /** Per refusing author, the head on which its refusal without a commit (GitLab) was first seen; kept while it stands. */
+  refusalHeads?: Record<string, string>;
 }
 
 /** Where a PR/MR's watch state lives: one file per host, project and number. */
@@ -593,6 +597,9 @@ export function stateFile(dir: string, remote: Remote, n: number): string {
 }
 
 const EMPTY_STATE = (): WatchState => ({ acked: [], pending: null, head: null, headSeenAt: null });
+
+const isHeadMap = (x: unknown): x is Record<string, string> =>
+  typeof x === "object" && x !== null && !Array.isArray(x) && Object.values(x).every((v) => typeof v === "string");
 
 /** Loads a state file; a missing, unreadable or malformed one is an empty state. */
 export function loadState(file: string): WatchState {
@@ -607,7 +614,7 @@ export function loadState(file: string): WatchState {
       head: typeof raw.head === "string" ? raw.head : null,
       headSeenAt: typeof raw.headSeenAt === "number" ? raw.headSeenAt : null,
       ...(typeof raw.verdictSeenAt === "number" ? { verdictSeenAt: raw.verdictSeenAt } : {}),
-      ...(typeof raw.refusalHead === "string" ? { refusalHead: raw.refusalHead } : {}),
+      ...(isHeadMap(raw.refusalHeads) ? { refusalHeads: raw.refusalHeads } : {}),
     };
   } catch {
     return EMPTY_STATE();
@@ -680,6 +687,7 @@ export interface WatchDeps {
 }
 /** Waits after the 1st and 2nd transient error in a row; the 3rd ends the watch. */
 const BACKOFF_MS = [30_000, 60_000];
+
 /** How long the PR/MR may still show an older head than the commit just pushed before that counts as a moved head. */
 const PUSH_LAG_MS = 120_000;
 
@@ -767,13 +775,15 @@ export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEven
         }
         const against = negatives(s, opts.config);
         if (state.verdictSeenAt === undefined && (against.reviewerFailed || against.changesNow.length > 0)) state.verdictSeenAt = deps.now();
-        if (!against.changesNow.some((v) => v.commit === null)) delete state.refusalHead;
-        else state.refusalHead ??= s.head;
+        const refusing = against.changesNow.filter((v) => v.commit === null).map((v) => authorKey(v.author));
+        const heads = Object.fromEntries(refusing.map((a) => [a, state.refusalHeads?.[a] ?? s.head]));
+        if (refusing.length > 0) state.refusalHeads = heads;
+        else delete state.refusalHeads;
         const e = decide(s, opts.config, {
           acked: state.acked,
           headSeenAt: state.headSeenAt,
           ...(state.verdictSeenAt === undefined ? {} : { verdictSeenAt: state.verdictSeenAt }),
-          ...(state.refusalHead === undefined ? {} : { refusalHead: state.refusalHead }),
+          ...(state.refusalHeads === undefined ? {} : { refusalHeads: state.refusalHeads }),
           runStartedAt: started,
           now: deps.now(),
           quietMs: opts.quietMs,
@@ -789,9 +799,12 @@ export async function watch(opts: WatchOpts, deps: WatchDeps): Promise<WatchEven
     if (deps.cancelled()) return blocked("cancelled");
     const timeout = () => {
       if (last === null || mismatchSince !== undefined || last.problems.length > 0) return blocked("deadline");
-      // Waiting for the reviewer (no answer to a re-review request, no new verdict on this head): the verdict stands.
-      const rereview = rereviewState(last, opts.config, state.verdictSeenAt ?? state.headSeenAt ?? 0, state.refusalHead);
+      // Waiting for the reviewer (no answer to a re-review request, no verdict seen on this head): the verdict stands.
+      // A refusal the run's pause held back is settled now: the run itself was the pause (--timeout ≤ --quiet).
+      const rereview = rereviewState(last, opts.config, state.verdictSeenAt ?? state.headSeenAt ?? 0, state.refusalHeads);
       if (rereview?.state === "waiting") return blocked("verdict-stands", `${rereview.who}: ${rereview.why}`);
+      // Reached only with the refusal's event acked: an unacked one is returned at once.
+      if (rereview !== null) return blocked(rereview.state === "ask" ? "rereview-ask" : "verdict-stands", rereview.who);
       return blocked(onlyVerdictMissing(last, opts.config) ? "no-review" : "deadline");
     };
     const left = opts.timeoutMs - (deps.now() - started);
