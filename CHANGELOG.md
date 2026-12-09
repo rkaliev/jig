@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-09
+
 ### Fixed
 
 - PR/MR watcher, GitLab: when the reviewer approved and every check passed but GitLab says unresolved threads hold the merge (`blocking_discussions_resolved: false`), the event is `blocked` with reason `threads-unresolved` and the threads in `open`, no longer `approved`. On GitHub, where this needs more than read access to see, `approved` carries a `warning` listing unresolved threads. Found on a live run against GitLab 19.5.3.
@@ -12,7 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - README: a Requirements section — `node`, and `gh` or `glab` logged in once in your own terminal, why an ssh key isn't enough, a personal access token with scope `api` for a self-hosted GitLab without glab's OAuth application. GETTING-STARTED (en, ru) points to it as step 0.
-- git-workflow: before opening a PR, a missing `gh`/`glab` login gets the user the login command to run themselves; the agent never asks for a token.
+- git-workflow: before opening a PR, a missing `gh`/`glab` login gets the user the login command to run themselves; the agent never asks for a token or prints one.
 
 ## [0.8.0] - 2026-12-08
 
@@ -151,7 +153,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/rkaliev/jig/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/rkaliev/jig/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/rkaliev/jig/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/rkaliev/jig/compare/v0.7.0...v0.7.1
