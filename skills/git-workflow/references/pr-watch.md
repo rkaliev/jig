@@ -72,7 +72,7 @@ Every push moves the head past the commit the kit's own review covered: run requ
 | `partial: …` | Part of the PR/MR couldn't be read (more than its page limit): read the rest yourself before you trust the state. |
 | `no-review` | Everything passed but the reviewer gave no verdict within the timeout: report; the user may nudge the reviewer. |
 | `threads-unresolved` | The reviewer approved and every check passed, but GitLab says unresolved threads hold the merge (`open` lists them, `verdict` the approval). With `threads: agent`, resolve the ones you fixed and run again; tell the user which remain: declined findings are the reviewer's or the user's to resolve. |
-| `deadline`, `cancelled` | Timed out with work still running, or stopped: run again when it makes sense. |
+| `deadline`, `cancelled` | Timed out with work still running, or with a GitLab refusal carried to this head that the watcher hasn't seen for 30 minutes yet (see `verdict-stands`), or stopped: run again when it makes sense. |
 
 ## Replying and resolving
 

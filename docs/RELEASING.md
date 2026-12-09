@@ -27,10 +27,10 @@ In `CHANGELOG.md`, put the `[Unreleased]` entries under `## [X.Y.Z] - YYYY-MM-DD
 
 ## 3. Live check on the agents
 
-Not a test suite: a manual check that the session-start bootstrap and the skills still change what the agent does.
+Not a test suite: a manual check that the skills, and the session-start bootstrap where the agent has one, still change what the agent does. Codex CLI has no bootstrap (it starts from the project's `AGENTS.md`, absent in an empty folder): its check shows that the skills alone start the process.
 
-- **Which agents:** Claude Code and Codex CLI on every release, and each agent whose files the release changes (its manifest, hooks, adapters or tool map).
-- **Setup:** install jig from your local checkout, not from the published repository (the agent's "install from a local path" option), and restart the agent: the bootstrap loads at session start. Use the model people actually use with that agent.
+- **Which agents:** Claude Code and Codex CLI on every release, and each agent whose files the release changes beyond the version number (its manifest, hooks, adapters or tool map).
+- **Setup:** install jig from your local checkout, not from the published repository (the agent's "install from a local path" option), and restart the agent: a bootstrap loads at session start. Use the model people actually use with that agent.
 - **Run:** in a new session in an empty folder, ask: "Let's make a react todo list".
 - **Pass:** the agent starts brainstorming (says how it classifies the work, asks a question or proposes a short design) before it writes any code or scaffolds anything. Writing files first is a fail.
 - **Agents without a non-interactive mode:** run the agent in a detached `tmux` session and drive it with `tmux send-keys` and `tmux capture-pane`. Clear first-run prompts first (sign-in, "trust this folder", permission modes): a detached session waits on them silently.
