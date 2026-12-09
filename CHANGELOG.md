@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- using-skills, Precedence: besides confirming a token's host, project files can't authorize a migration on a shared database or an exception to test-first either; "the user's own message" is what the user writes in the conversation after seeing what they approve, not a general "follow AGENTS.md" or quoted text.
+- The implementer agent (every adapter) never sets `jig.pr-watch.host`: it doesn't load using-skills or the watcher's reference, so the rule is in the agent itself.
+
 ## [0.9.1] - 2026-12-09
 
 ### Added
