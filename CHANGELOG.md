@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - PR/MR watcher, GitLab: a refusal carried from an earlier head gives `verdict-stands` "no verdict seen on this head" only once the watcher has seen the new head for 30 minutes (kept across runs); a shorter run, such as a foreground run with a short `--timeout`, ends in `deadline`, so the reviewer gets time to review the new head.
 - PR/MR watcher: a refusing login named like a built-in object key (`constructor`, `__proto__`) no longer counts as carried from an earlier head.
+- Claude Code: the session-start bootstrap no longer runs on `resume`, where the session's history already holds it (only `startup`, `clear` and `compact`).
 
 ## [0.9.0] - 2026-12-09
 
