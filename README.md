@@ -16,7 +16,7 @@ How it works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). First steps: [docs/G
 
 ## Install
 
-The session-start bootstrap (Claude Code, Cursor, Devin CLI) needs `node` on PATH. For the rows that copy files, clone the repository first (`git clone https://github.com/rkaliev/jig`).
+Check [Requirements](#requirements) first. For the rows that copy files, clone the repository first (`git clone https://github.com/rkaliev/jig`).
 
 | Agent | Install | Skills | Agents | Instructions |
 |---|---|---|---|---|
@@ -33,6 +33,14 @@ Then ask the agent to onboard the repository (`onboarding-existing-codebase`) or
 Only the Claude Code packaging has been tried live; the Cursor, Codex, Gemini CLI, OpenCode, Kimi Code and Devin CLI packaging follows each agent's documentation.
 
 The reviewer's limits: in Cursor it runs with `readonly: true`; in Claude Code it has no edit tools, and its shell runs under the session's permission rules; in Codex, Gemini CLI, OpenCode, Devin CLI and Kimi Code (where it runs as Kimi's `coder`) it stays read-only by its instructions only, so keep the agent's own permission settings strict.
+
+### Requirements
+
+- **`node` on PATH.** The session-start bootstrap (Claude Code, Cursor, Devin CLI) and the PR/MR watcher run on it.
+- **For pull and merge requests: `gh` or `glab`, logged in once.** Run the login yourself, in your own terminal: `gh auth login` for GitHub, `glab auth login --hostname <your GitLab host>` for GitLab. An agent's shell (`!` in Claude Code) can't run the interactive login.
+  - Why an ssh key isn't enough: it covers only push and pull. Opening a PR, reading review threads and checks, and replying go through the platform's API under your account.
+  - The token stays in your system keyring, and the agent never sees it. Never paste a token into the agent's chat.
+  - A self-hosted GitLab often has no OAuth application for `glab`, so `--web` fails there. Create a personal access token with scope `api` in your GitLab profile (Access Tokens) and enter it at the login prompt.
 
 ### Skills without a plugin
 

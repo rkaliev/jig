@@ -1,5 +1,6 @@
 # Getting started
 
+0. **Before you start:** `node` on PATH, and `gh` or `glab` logged in once in your own terminal, so the agent can open and follow pull requests ([README, Requirements](../README.md#requirements)).
 1. **Install jig** for your agent (README, Install).
 2. **Set the project up.**
    - Existing repository: ask "onboard this repository". The agent maps the code, proves the build and test commands, writes `AGENTS.md` (with the process block and `## Commands`) and lists the result checks the project lacks: lint rules, commit-message check, secret scanning, git hooks, the CI gate.
@@ -16,7 +17,7 @@
    Claude Code also has `/jig:implement <task>`, `/jig:new-task <request>`, `/jig:finish` and `/jig:docs`; in other agents, ask for them by name.
 4. **Land.** The agent opens the pull request and offers to follow CI and review comments. You approve and merge.
 
-   An external reviewer (a review bot or an AI review job): declare it once in AGENTS.md under `## Review`, with your yes. When you ask it to follow the PR, the agent then follows CI and the reviewer after each push until the reviewer approves the current head, fixing and replying on the way (`git-workflow`). It needs `gh` or `glab` logged in on your machine.
+   An external reviewer (a review bot or an AI review job): declare it once in AGENTS.md under `## Review`, with your yes. When you ask it to follow the PR, the agent then follows CI and the reviewer after each push until the reviewer approves the current head, fixing and replying on the way (`git-workflow`).
 
 ## When something goes wrong
 
