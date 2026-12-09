@@ -4,9 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-09
+
 ### Added
 
-- `docs/RELEASING.md`: the release steps — the six manifests that carry the version and a check for the old one, the changelog, a live check on each agent ("Let's make a react todo list" must start brainstorming before any code), publishing.
+- `docs/RELEASING.md`: the release steps — the six manifests that carry the version and a check for the old one, the changelog, live checks on the agents ("Let's make a react todo list" must start brainstorming before any code, with jig isolated from other plugins and user instructions), publishing.
 
 ### Fixed
 
@@ -176,7 +178,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/rkaliev/jig/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/rkaliev/jig/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/rkaliev/jig/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/rkaliev/jig/compare/v0.7.2...v0.8.0

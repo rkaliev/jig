@@ -30,7 +30,7 @@ Check [Requirements](#requirements) first. For the rows that copy files, clone t
 
 Then ask the agent to onboard the repository (`onboarding-existing-codebase`) or, for a new project, to choose a stack (`choosing-a-stack`). It writes `AGENTS.md` from `skills/onboarding-existing-codebase/references/agents-md-template.md` and proposes the result checks the project is missing.
 
-Only the Claude Code packaging has been tried live; the Cursor, Codex, Gemini CLI, OpenCode, Kimi Code and Devin CLI packaging follows each agent's documentation.
+Only the Claude Code packaging is tried live (at each release, [docs/RELEASING.md](docs/RELEASING.md)); the Cursor, Codex, Gemini CLI, OpenCode, Kimi Code and Devin CLI packaging follows each agent's documentation.
 
 The reviewer's limits: in Cursor it runs with `readonly: true`; in Claude Code it has no edit tools, and its shell runs under the session's permission rules; in Codex, Gemini CLI, OpenCode, Devin CLI and Kimi Code (where it runs as Kimi's `coder`) it stays read-only by its instructions only, so keep the agent's own permission settings strict.
 
@@ -67,7 +67,7 @@ Copied the skills by hand instead? To update, first delete from `.agents/skills/
 
 ## Releasing
 
-The release steps, including the live check on each agent, are in [docs/RELEASING.md](docs/RELEASING.md).
+The release steps, including the live checks on the agents, are in [docs/RELEASING.md](docs/RELEASING.md).
 
 ## License
 
