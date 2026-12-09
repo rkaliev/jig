@@ -35,7 +35,7 @@ Branch names follow the repo convention. Default: `<type>/<short-kebab-descripti
 2. Determine the base branch (`git merge-base HEAD main`, or ask).
 3. After a reviewer `Yes` on HEAD, do option 2 without asking, unless the user asked for another. The other options wait for the user's choice:
    1. **Merge locally** into the base branch with `--ff-only` after the rebase, so the reviewed commit lands as it is (if the base moved, rebase first), re-run the tests on the merged result, delete the branch.
-   2. **Push and open a PR** (the default). One concern per PR; if the diff is far over about 1000 meaningful lines, suggest splitting it. Write the body as [references/pr-body.md](references/pr-body.md) says.
+   2. **Push and open a PR** (the default). One concern per PR; if the diff is far over about 1000 meaningful lines, suggest splitting it. Write the body as [references/pr-body.md](references/pr-body.md) says. Opening it needs `gh` or `glab` logged in: if `gh auth status` or `glab auth status --hostname <host>` fails, give the user the login command to run in their own terminal (`gh auth login`, `glab auth login --hostname <host>`; jig's README, Requirements) and stop. Never ask for a token or accept one in the chat.
    3. **Keep the branch** as is for later.
    4. **Discard.** Require the user to type `discard`. Show what will be lost (commits, files) first.
 4. Remove only worktrees you created, and only after merge or discard. Never delete a worktree or branch with unpushed work that you didn't create.
