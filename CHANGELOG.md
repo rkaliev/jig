@@ -6,11 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- git-workflow's PR watcher reference and receiving-code-review: when the reviewer's last message in a thread you declined accepts your answer, you resolve the thread, whatever `threads` says, and don't reply again (an AI reviewer that agreed left the thread open with its own last note, so the agent would have answered again and the thread would have held the merge).
+- git-workflow's PR watcher reference and receiving-code-review: a thread you declined that ends with its author's message accepting your answer and asking for nothing more is yours to resolve, whatever `threads` says, without another reply; a later message or a request in the acceptance is a new item, and the report lists each thread resolved this way; the reviewer contract asks reviewers to accept a decline in so many words (an AI reviewer that agreed left the thread open with its own last note, so the agent would have answered again and the thread would have held the merge).
 
 ### Fixed
 
-- PR watcher: `blocked no-checks` names the reviewer's approval of the head in `verdict` (it said nothing about an approval when the head had no pipeline).
+- PR watcher: `blocked no-checks` names the reviewer's approval of the head in `verdict` when nothing else stands against the PR/MR (it said nothing about an approval when the head had no pipeline).
 
 ## [0.9.3] - 2026-12-09
 
