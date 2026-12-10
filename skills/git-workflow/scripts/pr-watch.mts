@@ -559,7 +559,8 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
     if (s.problems.length > 0) return blocked(`partial: ${s.problems.join("; ")}`);
     return blocked(rereview.state === "ask" ? "rereview-ask" : "verdict-stands", rereview.who);
   }
-  if (s.checks.length === 0) return blocked("no-checks");
+  const byLogin = c.reviewer !== undefined && standing.some((v) => sameReviewer(v.author, c.reviewer!, s.platform) && v.kind === "approved" && v.commit === s.head);
+  if (s.checks.length === 0) return blocked("no-checks", byLogin ? `approved by ${c.reviewer} on ${short(s.head)}` : null);
   if (c.check === undefined && !s.verdictSignals.approval) return blocked("no-verdict-signal");
   if (running) return null;
   const missing = c.requiredChecks.filter((name) => !s.checks.some((ch) => ch.name === name));
@@ -567,7 +568,6 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
   if (s.conflict !== false) return null;
   if (s.problems.length > 0) return blocked(`partial: ${s.problems.join("; ")}`);
   if (changes.length > 0) return null;
-  const byLogin = c.reviewer !== undefined && standing.some((v) => sameReviewer(v.author, c.reviewer!, s.platform) && v.kind === "approved" && v.commit === s.head);
   const byCheck = reviewerStatus === "success";
   if (!byLogin && !byCheck) return null;
   const verdict = byLogin ? `approved by ${c.reviewer} on ${short(s.head)}` : `check ${c.check} passed on ${short(s.head)}`;
