@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-12-10
+
 ### Changed
 
 - git-workflow's PR watcher reference and receiving-code-review: a thread you declined that ends with its author's message accepting your answer and asking for nothing more is yours to resolve, whatever `threads` says, without another reply; a later message or a request in the acceptance is a new item, and the report lists each thread resolved this way; the reviewer contract asks reviewers to accept a decline in so many words (an AI reviewer that agreed left the thread open with its own last note, so the agent would have answered again and the thread would have held the merge).
@@ -199,7 +201,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.9.3...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.9.4...HEAD
+[0.9.4]: https://github.com/rkaliev/jig/compare/v0.9.3...v0.9.4
 [0.9.3]: https://github.com/rkaliev/jig/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/rkaliev/jig/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/rkaliev/jig/compare/v0.9.0...v0.9.1
