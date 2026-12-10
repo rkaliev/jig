@@ -560,7 +560,8 @@ export function decide(s: Snapshot, c: ReviewConfig, ctx: DecideContext): WatchE
     return blocked(rereview.state === "ask" ? "rereview-ask" : "verdict-stands", rereview.who);
   }
   const byLogin = c.reviewer !== undefined && standing.some((v) => sameReviewer(v.author, c.reviewer!, s.platform) && v.kind === "approved" && v.commit === s.head);
-  if (s.checks.length === 0) return blocked("no-checks", byLogin ? `approved by ${c.reviewer} on ${short(s.head)}` : null);
+  const plainApproval = byLogin && s.problems.length === 0 && changes.length === 0;
+  if (s.checks.length === 0) return blocked("no-checks", plainApproval ? `approved by ${c.reviewer} on ${short(s.head)}` : null);
   if (c.check === undefined && !s.verdictSignals.approval) return blocked("no-verdict-signal");
   if (running) return null;
   const missing = c.requiredChecks.filter((name) => !s.checks.some((ch) => ch.name === name));
