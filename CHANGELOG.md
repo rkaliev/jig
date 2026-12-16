@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-16
+
 ### Added
 
 - Mobile UI checks: ci-quality-gates' result checks §6 gets a "Mobile" part: an automated accessibility check in the UI tests the project already has (Compose `enableAccessibilityChecks()`, Espresso `AccessibilityChecks`, XCUITest `performAccessibilityAudit()`, Flutter `meetsGuideline`), with each one's limits, and a large-text run instead of the 320 px reflow check (WCAG 1.4.4), with how to set the size and what fails per stack (Compose `FontScale(2f)` with `assertIsDisplayed` and `hasVisualOverflow`, Android Views' font scale with `isCompletelyDisplayed`, the ellipsis count and text taller than its area, iOS's largest accessibility content size with the `.dynamicType` and `.textClipped` audits, Flutter `TextScaler.linear(2)` with `takeException`, `didExceedMaxLines` and the intrinsic height), and what to propose when the UI tests can't host a check (Robolectric only with native graphics, no device UI tests, React Native); the lint table adds React Native (`eslint-plugin-react-native-a11y`, ESLint 8 and older) and SwiftUI (SwiftLint's opt-in accessibility rules). mobile-development's verification ladder proposes the check when the project has none, and brainstorming's design for a screen change (web or mobile) names the project's layout and accessibility check or proposes it, unless AGENTS.md lists it as `Not wanted:`. The eval behind it: a design for a new button and dialog on a Compose or SwiftUI screen proposed neither check in 0 of 6 runs before, and both in 6 of 6 after; the rule in mobile-development alone changed nothing (the agent reads only brainstorming while designing), and a brainstorming line without the named checks got the SwiftUI case to 1 of 5, against 5 of 5 with them.
@@ -211,7 +213,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.9.5...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/rkaliev/jig/compare/v0.9.5...v0.10.0
 [0.9.5]: https://github.com/rkaliev/jig/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/rkaliev/jig/compare/v0.9.3...v0.9.4
 [0.9.3]: https://github.com/rkaliev/jig/compare/v0.9.2...v0.9.3
