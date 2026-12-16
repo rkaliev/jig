@@ -36,4 +36,4 @@ Dispatch them as subagents. If delegation is unavailable (for example, you are a
    - look for conflicting edits;
    - run the project's check commands (`## Commands` in AGENTS.md) on the combined state and read their output.
 
-Bad prompt: "Fix the failing tests." Good prompt: "Fix the 3 failures in `src/payments/refund.test.ts` (listed below). The cause is likely timing. Change only `src/payments/refund*`. Do not weaken assertions. Report the root cause and the `npm test -- refund` result."
+Bad prompt: "Fix the failing tests." Good prompt: "Fix the 3 failures in `src/payments/refund.test.ts` (listed below). The cause is likely timing, and the user approved fixing them. Change only `src/payments/refund*`. Do not weaken assertions. Report the root cause and the `npm test -- refund` result."

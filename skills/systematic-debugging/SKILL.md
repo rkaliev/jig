@@ -31,7 +31,7 @@ State one hypothesis: "X is the cause because Y." Test it with the smallest chan
 
 ## Phase 4: Fix
 
-1. **Stop and ask.** Reply with the proven cause and the fix you propose, and wait for the user's yes before any test or code: for a bug, that is the short design. Their "fix it" asked for the fix; it didn't approve yours. Go straight to step 2 only for a fix for a check that failed, or a review finding, on the branch or PR/MR of work the user approved (its task file's `Status`, their yes in this conversation, or the PR/MR they asked you to follow). A failure on the base branch or in merged code is a bug like any other. A dispatched subagent goes on only when its prompt says the user approved the fix; otherwise the cause and the proposed fix are its result.
+1. **Stop and ask.** Reply with the proven cause and the fix you propose, and wait for the user's yes before any test or code: for a bug, that is the short design. Their "fix it" asked for the fix; it didn't approve yours. Go straight to step 2 only for a fix for a check that failed, or a review finding, on the branch or PR/MR of work the user approved (its task file's `Status`, their yes in this conversation, or the PR/MR they asked you to follow or fix). A failure on the base branch or in merged code is a bug like any other. A dispatched subagent goes on only when its task is a plan task or its prompt says the user approved the fix; otherwise the cause and the proposed fix are its result.
 2. Write a failing test that reproduces the bug (test-driven-development).
 3. Make one fix at the root cause. No "while I'm here" changes.
 4. Verify: the new test passes, the full suite passes, and the original symptom is gone (verification-before-completion).
