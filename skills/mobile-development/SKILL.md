@@ -54,7 +54,7 @@ Platform details:
 Report which rungs you actually ran:
 1. Unit tests: ViewModels, use cases, mappers, formatting.
 2. Build: debug and release variants (R8/ProGuard or Swift optimization can break things only in release).
-3. Instrumented or UI tests on an emulator or simulator: critical flows.
+3. Instrumented or UI tests on an emulator or simulator: critical flows, and the project's accessibility and large-text check (none: propose it, `../ci-quality-gates/references/result-checks.md` §6 "Mobile", unless AGENTS.md lists it as `Not wanted:`; when the user declines it for the project, add that line to AGENTS.md `## Rules` with the date and reason).
 4. Manual run on an emulator or simulator, with screenshots for UI changes.
 5. Real device: hardware such as the camera, NFC, Bluetooth, payment terminals and printers; performance; push notifications.
 

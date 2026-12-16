@@ -71,7 +71,7 @@ Where the stack has no such rule (skips in pytest, JUnit or XCTest, sleeps in mo
 
 ## 6. UI layout and accessibility
 
-For a project with UI. In order of cost; propose only what the project needs.
+For a project with UI. In order of cost; propose only what the project needs. Steps 2 and 3 are for web UIs; mobile apps take the "Mobile" steps below instead.
 
 1. **The stack's accessibility lint rules** in the code gate (names, labels, roles):
 
@@ -81,6 +81,8 @@ For a project with UI. In order of cost; propose only what the project needs.
    | Vue | `eslint-plugin-vuejs-accessibility` |
    | Angular | angular-eslint template accessibility rules |
    | Android | Android Lint's Accessibility checks |
+   | React Native | `eslint-plugin-react-native-a11y` |
+   | SwiftUI | SwiftLint's opt-in `accessibility_label_for_image` and `accessibility_trait_for_button` |
 
 2. **Layout assertions inside the end-to-end scenarios the project already has**, not a separate suite or a crawler of URLs. One small helper, called at a screen's key states, run once per target viewport in the project's end-to-end runner (a Playwright project per viewport, or the runner's equivalent), always including 320 px wide (reflow, WCAG 1.4.10). A web UI that runs only on a device with a fixed screen and zoom locked (POS, kiosk) runs at that device's viewports instead, and also in its large-text mode, which replaces zoom there (EN 301 549 §5.1.4: a capital H subtends at least 0.7° at the viewing distance the supplier states); where EN 301 549 conformance is required, its §9.1.4.10 still asks for 320 px reflow. It fails when:
    - the page scrolls sideways: `document.documentElement.scrollWidth > document.documentElement.clientWidth`;
@@ -89,7 +91,22 @@ For a project with UI. In order of cost; propose only what the project needs.
    A screen's own geometry rule ("the row doesn't move when edited") is a normal step assertion.
 3. **axe only when the product needs it** (public pages, an accessibility requirement or audit): `@axe-core/playwright` or the runner's own axe integration in the same helper, failing on `serious` and `critical`; disabled rules sit in one list, each with a reason, and the list may only shrink.
 
-As a ratchet: new and touched screens call the helper, old screens join when touched. It runs in the existing end-to-end job under the one required `gate`; no new job. Check rule names and options at the pinned versions, and name any new dev dependency in the proposal.
+**Mobile.** The same two checks, in the UI tests the project already has, called at a screen's key states:
+
+- **Accessibility checks** from the platform's own framework, failing the test on an error:
+
+  | Stack | Check | Limits |
+  |---|---|---|
+  | Compose | `enableAccessibilityChecks()` on the test rule (artifact `ui-test-junit4-accessibility`), then an action or `tryPerformAccessibilityChecks()` | Compose 1.8+; a device or emulator with API 34+, not Robolectric |
+  | Android Views | `AccessibilityChecks.enable().setRunChecksFromRootView(true)` (Espresso) | runs on Espresso view actions |
+  | XCUITest | `XCUIApplication().performAccessibilityAudit()` | Xcode 15+, iOS 17+ |
+  | Flutter | `expectLater(tester, meetsGuideline(…))` with `androidTapTargetGuideline`, `iOSTapTargetGuideline`, `labeledTapTargetGuideline` and `textContrastGuideline` | widget tests |
+
+- **Large text** replaces the 320 px reflow check (WCAG 1.4.4, text at 200%): the screen renders at the largest text size with nothing cut off or overlapping and every control reachable. Compose: `DeviceConfigurationOverride.FontScale(2f)`; Android Views: the emulator's font scale at 2.0; iOS: launch with `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL` and audit `.dynamicType` and `.textClipped`; Flutter: `MediaQuery` with `textScaler: TextScaler.linear(2)`, then no overflow error from `tester.takeException()`.
+
+A vendor scanner (axe DevTools Mobile) only when the product needs it, as axe on the web. Known issues are suppressed in one list (the framework's suppression matcher or audit filter), each with a reason, and the list may only shrink.
+
+As a ratchet: new and touched screens call the helper (on mobile, the two checks), old screens join when touched. It runs in the existing end-to-end or UI test job under the one required `gate`; no new job. Check rule names and options at the pinned versions, and name any new dev dependency in the proposal.
 
 ## 7. Commit messages
 
