@@ -31,12 +31,11 @@ State one hypothesis: "X is the cause because Y." Test it with the smallest chan
 
 ## Phase 4: Fix
 
-Present the proven cause and the fix you propose, and wait for the user's yes: for a bug, that is the short design. Without it: a fix for a check that failed, or a review finding, on the branch or PR/MR of work the user approved (its task file's `Status`, their yes in this conversation, or the PR/MR they asked you to follow). A failure on the base branch or in merged code is a bug like any other. A dispatched subagent fixes only when its prompt says the user approved the fix; otherwise the cause and the proposed fix are its result.
-
-1. Write a failing test that reproduces the bug (test-driven-development).
-2. Make one fix at the root cause. No "while I'm here" changes.
-3. Verify: the new test passes, the full suite passes, and the original symptom is gone (verification-before-completion).
-4. **If three fixes have failed, stop.** When each fix reveals a new problem somewhere else, the architecture is wrong, not the hypothesis. Present what you learned and discuss with the user before a fourth attempt.
+1. **Stop and ask.** Reply with the proven cause and the fix you propose, and wait for the user's yes before any test or code: for a bug, that is the short design. Their "fix it" asked for the fix; it didn't approve yours. Go straight to step 2 only for a fix for a check that failed, or a review finding, on the branch or PR/MR of work the user approved (its task file's `Status`, their yes in this conversation, or the PR/MR they asked you to follow). A failure on the base branch or in merged code is a bug like any other. A dispatched subagent goes on only when its prompt says the user approved the fix; otherwise the cause and the proposed fix are its result.
+2. Write a failing test that reproduces the bug (test-driven-development).
+3. Make one fix at the root cause. No "while I'm here" changes.
+4. Verify: the new test passes, the full suite passes, and the original symptom is gone (verification-before-completion).
+5. **If three fixes have failed, stop.** When each fix reveals a new problem somewhere else, the architecture is wrong, not the hypothesis. Present what you learned and discuss with the user before a fourth attempt.
 
 If the cause really is external (network, vendor, timing), document what you investigated and handle it at the boundary in the product code, on the current version: a timeout, a retry with idempotency or a clear error, with a test for it. Keep a workaround narrow and easy to remove (a pin to the last good release counts when the upstream report proves the regression), link that report, and add logging for next time. Tests themselves never retry (test-standard, "Retries"). Most "no root cause" conclusions are incomplete investigations.
 
@@ -59,5 +58,6 @@ The user asks "is that actually happening?", "stop guessing", or "we're stuck?".
 |---|---|
 | "It's obviously X" | Seeing a symptom isn't understanding the cause. Prove it. |
 | "Several fixes at once saves time" | Then you can't tell which one worked, and they cause new bugs. |
+| "They said fix it, so I'll fix it" | That asked for a fix, not for yours. Show the cause and the fix, then wait (Phase 4, step 1). |
 | "One more attempt" (after 2+) | That's an architecture question. Stop. |
 | "Flaky, just rerun it" | Flaky means there's a race or shared state. Find it, and fix it by test-standard's "Flaky tests" criteria. |
