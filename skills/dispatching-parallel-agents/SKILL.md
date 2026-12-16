@@ -27,7 +27,7 @@ Dispatch them as subagents. If delegation is unavailable (for example, you are a
 2. **Write one focused prompt per agent**, self-contained, since it has none of your context:
    - **Scope:** exact files, tests, or the question.
    - **Goal:** what "done" means, with the verification command.
-   - **Constraints:** read-only, or which files it may change; don't touch anything else; what it writes is in English (using-skills).
+   - **Constraints:** read-only, or which files it may change; don't touch anything else; what it writes is in English (using-skills). A writer that fixes bugs is told whether the user approved the fix; without that it returns the cause and the proposed fix (systematic-debugging).
    - **Output:** root cause, changes as a file list, commands run with results, open questions.
 3. **Dispatch all agents at once** (side by side, where your tool can), using the matching agent where it has them: a read-only search agent for recon, a reviewer with a fresh context for review, a general-purpose agent for edits. Writers must have disjoint file sets. Otherwise give each writer its own git worktree or run them sequentially.
 4. **Integrate:**
