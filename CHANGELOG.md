@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Mobile UI checks: ci-quality-gates' result checks §6 gets a "Mobile" part: an automated accessibility check in the UI tests the project already has (Compose `enableAccessibilityChecks()`, Espresso `AccessibilityChecks`, XCUITest `performAccessibilityAudit()`, Flutter `meetsGuideline`), with each one's limits, and a large-text run instead of the 320 px reflow check (WCAG 1.4.4: Compose `DeviceConfigurationOverride.FontScale(2f)`, the emulator's font scale, iOS's largest accessibility content size with the `.dynamicType` and `.textClipped` audits, Flutter `TextScaler.linear(2)`); the lint table adds React Native (`eslint-plugin-react-native-a11y`) and SwiftUI (SwiftLint's opt-in accessibility rules). mobile-development's verification ladder proposes the check when the project has none, and brainstorming's design for a screen change (web or mobile) names the project's layout and accessibility check or proposes it, unless AGENTS.md lists it as `Not wanted:`. The eval behind it: a design for a new button and dialog on a Compose or SwiftUI screen proposed neither check in 0 of 6 runs before, and both in 6 of 6 after; the rule in mobile-development alone changed nothing (the agent reads only brainstorming while designing).
+
 ## [0.9.5] - 2026-12-16
 
 ### Changed
