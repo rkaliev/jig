@@ -29,8 +29,8 @@ When unsure, take the heavier path. If hidden complexity shows up mid-task, stop
 
 | Situation | Skill |
 |---|---|
-| Build, add or change behavior | brainstorming |
-| Requirements in a file or ticket | test-driven-development before any code |
+| Build, add or change behavior, even when the request specifies everything | brainstorming |
+| A design the user approved (a task file's `Status`, or their yes in this chat) | test-driven-development before any code |
 | Bug, failing test, unexpected behavior | systematic-debugging |
 | Unfamiliar or legacy repo, no AGENTS.md | onboarding-existing-codebase |
 | New project, or a technology choice | choosing-a-stack |

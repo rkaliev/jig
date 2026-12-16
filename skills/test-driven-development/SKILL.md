@@ -11,6 +11,8 @@ NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
 
 If you didn't watch the test fail, you don't know that it tests the right thing. Following the letter of this rule is the spirit of it.
 
+**Before the first test, the user has approved this change's design:** a task file whose `Status` is design approved or later, or their yes to a short design in this conversation. A request that spells out every detail is still not that yes. Neither yet: stop, and make the short design your reply (brainstorming). A subagent dispatched for one task skips this check: its dispatcher holds the approval.
+
 Exceptions only with the user's explicit agreement: throwaway spikes, generated code, pure configuration. **Legacy code without tests is not an exception.** Use changing-legacy-code and pin current behavior first.
 
 ## The cycle
