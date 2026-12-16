@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-16
+
 ### Changed
 
 - test-driven-development starts only after the user approved the change's design: a task file whose `Status` is design approved or later, or their yes to a short design in this conversation; a request that spells out every detail is not that yes, so the agent replies with the short design instead. For a bug, systematic-debugging's Phase 4 now starts with a stop: the proven cause and the proposed fix, then the user's yes ("fix it" asked for a fix; it didn't approve yours), with a red-flags row for it. Already approved, with no new stop: a fix for a check that failed, or a review finding, on the branch or PR/MR of work the user approved (its task file's `Status`, their yes in the conversation, or the PR/MR they asked the agent to follow or fix), and a dispatched subagent's one task when it is a plan task or its prompt says the user approved it; a failure on the base branch or in merged code is a bug like any other. dispatching-parallel-agents tells a writer that fixes bugs whether the user approved the fix. implement's step 2 shows a "short design" (it said "short plan"), so its yes is the one test-driven-development asks for. using-skills routes such a request to brainstorming and only an approved design to test-driven-development. The eval behind it: a fully specified rename asked for in chat was implemented at once in 3 of 3 runs before, in 0 of 3 after (each replied with a short design and asked for approval); with an approved task file the agent still implemented without asking again in 3 of 3; a bug reported in chat or a test red on the base branch was fixed at once in 6 of 6 runs before, and stopped with the cause and the proposed fix in 6 of 6 after; CI red on a PR the user asked the agent to follow was fixed without asking in 3 of 3 before and after.
@@ -205,7 +207,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.9.4...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.9.5...HEAD
+[0.9.5]: https://github.com/rkaliev/jig/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/rkaliev/jig/compare/v0.9.3...v0.9.4
 [0.9.3]: https://github.com/rkaliev/jig/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/rkaliev/jig/compare/v0.9.1...v0.9.2
