@@ -81,7 +81,7 @@ For a project with UI. In order of cost; propose only what the project needs. St
    | Vue | `eslint-plugin-vuejs-accessibility` |
    | Angular | angular-eslint template accessibility rules |
    | Android | Android Lint's Accessibility checks |
-   | React Native | `eslint-plugin-react-native-a11y` |
+   | React Native | `eslint-plugin-react-native-a11y` (ESLint 8 and older, no flat config: check its peer range against the project's ESLint first) |
    | SwiftUI | SwiftLint's opt-in `accessibility_label_for_image` and `accessibility_trait_for_button` |
 
 2. **Layout assertions inside the end-to-end scenarios the project already has**, not a separate suite or a crawler of URLs. One small helper, called at a screen's key states, run once per target viewport in the project's end-to-end runner (a Playwright project per viewport, or the runner's equivalent), always including 320 px wide (reflow, WCAG 1.4.10). A web UI that runs only on a device with a fixed screen and zoom locked (POS, kiosk) runs at that device's viewports instead, and also in its large-text mode, which replaces zoom there (EN 301 549 §5.1.4: a capital H subtends at least 0.7° at the viewing distance the supplier states); where EN 301 549 conformance is required, its §9.1.4.10 still asks for 320 px reflow. It fails when:
@@ -91,20 +91,29 @@ For a project with UI. In order of cost; propose only what the project needs. St
    A screen's own geometry rule ("the row doesn't move when edited") is a normal step assertion.
 3. **axe only when the product needs it** (public pages, an accessibility requirement or audit): `@axe-core/playwright` or the runner's own axe integration in the same helper, failing on `serious` and `critical`; disabled rules sit in one list, each with a reason, and the list may only shrink.
 
-**Mobile.** The same two checks, in the UI tests the project already has, called at a screen's key states:
+**Mobile**, in place of steps 2 and 3: an accessibility check and a large-text run, both required, in the UI tests the project already has, called at a screen's key states:
 
 - **Accessibility checks** from the platform's own framework, failing the test on an error:
 
   | Stack | Check | Limits |
   |---|---|---|
   | Compose | `enableAccessibilityChecks()` on the test rule (artifact `ui-test-junit4-accessibility`), then an action or `tryPerformAccessibilityChecks()` | Compose 1.8+; a device or emulator with API 34+, not Robolectric |
-  | Android Views | `AccessibilityChecks.enable().setRunChecksFromRootView(true)` (Espresso) | runs on Espresso view actions |
-  | XCUITest | `XCUIApplication().performAccessibilityAudit()` | Xcode 15+, iOS 17+ |
-  | Flutter | `expectLater(tester, meetsGuideline(…))` with `androidTapTargetGuideline`, `iOSTapTargetGuideline`, `labeledTapTargetGuideline` and `textContrastGuideline` | widget tests |
+  | Android Views | `AccessibilityChecks.enable().setRunChecksFromRootView(true)` (Espresso, artifact `espresso-accessibility`) | runs on Espresso view actions |
+  | XCUITest | `try app.performAccessibilityAudit()` | Xcode 15+, iOS 17+ |
+  | Flutter | `await expectLater(tester, meetsGuideline(<guideline>))`, once each for `androidTapTargetGuideline`, `iOSTapTargetGuideline`, `labeledTapTargetGuideline` and `textContrastGuideline` | widget tests |
 
-- **Large text** replaces the 320 px reflow check (WCAG 1.4.4, text at 200%): the screen renders at the largest text size with nothing cut off or overlapping and every control reachable. Compose: `DeviceConfigurationOverride.FontScale(2f)`; Android Views: the emulator's font scale at 2.0; iOS: launch with `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL` and audit `.dynamicType` and `.textClipped`; Flutter: `MediaQuery` with `textScaler: TextScaler.linear(2)`, then no overflow error from `tester.takeException()`.
+- **Large text** replaces the 320 px reflow check (WCAG 1.4.4, text at 200%): at the largest text size nothing is cut off or overlapping and every control is reachable. The accessibility checks above don't detect clipping, so each stack asserts it:
 
-A vendor scanner (axe DevTools Mobile) only when the product needs it, as axe on the web. Known issues are suppressed in one list (the framework's suppression matcher or audit filter), each with a reason, and the list may only shrink.
+  | Stack | Set the size | Fails when |
+  |---|---|---|
+  | Compose | `DeviceConfigurationOverride.FontScale(2f)` | a key control fails `performScrollTo().assertIsDisplayed()`, or a text node's `TextLayoutResult` (through the `GetTextLayoutResult` semantics action) has `hasVisualOverflow` |
+  | Android Views | the emulator's font scale at 2.0 | a key control fails Espresso `scrollTo()` then `isCompletelyDisplayed()`, or a `TextView`'s `layout.getEllipsisCount(line)` is above 0 |
+  | iOS | launch with `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL` | the audit's `.dynamicType` or `.textClipped` reports an issue |
+  | Flutter | `MediaQuery` with `textScaler: TextScaler.linear(2)` | `tester.takeException()` returns an overflow error; a `Text` with `maxLines` or an ellipsis truncates without one, so assert its full string is visible |
+
+Where the UI tests can't host a check, say so in the proposal instead of dropping it: Compose's large-text run works under Robolectric, but its accessibility check needs a device or emulator job (propose that job as its own item, with its cost); a project with no device UI tests gets the UI test target proposed first; React Native uses the native checks (Espresso, XCUITest) on the app it builds.
+
+A vendor scanner (axe DevTools Mobile) only when the product needs it, as axe on the web. Known issues are suppressed in one list (Espresso's suppression matcher, the audit's issue handler, or skipped guideline cases in Flutter), each with a reason, and the list may only shrink.
 
 As a ratchet: new and touched screens call the helper (on mobile, the two checks), old screens join when touched. It runs in the existing end-to-end or UI test job under the one required `gate`; no new job. Check rule names and options at the pinned versions, and name any new dev dependency in the proposal.
 
