@@ -102,20 +102,20 @@ For a project with UI. In order of cost; propose only what the project needs. St
   | XCUITest | `try app.performAccessibilityAudit()` | Xcode 15+, iOS 17+ |
   | Flutter | `await expectLater(tester, meetsGuideline(<guideline>))`, once each for `androidTapTargetGuideline`, `iOSTapTargetGuideline`, `labeledTapTargetGuideline` and `textContrastGuideline` | widget tests |
 
-- **Large text** replaces the 320 px reflow check (WCAG 1.4.4, text at 200%): at the largest text size nothing is cut off or overlapping and every control is reachable. The accessibility checks above don't detect clipping, so each stack asserts it:
+- **Large text** replaces the 320 px reflow check (WCAG 1.4.4, text at 200%): at the largest text size no text is cut off and every control is reachable. The Android and Flutter checks above don't detect clipping (on iOS the audit does), so each stack asserts it. A key control in a scrolling container is scrolled to first; one outside a scrolling container is checked where it is:
 
   | Stack | Set the size | Fails when |
   |---|---|---|
-  | Compose | `DeviceConfigurationOverride.FontScale(2f)` | a key control fails `performScrollTo().assertIsDisplayed()`, or a text node's `TextLayoutResult` (through the `GetTextLayoutResult` semantics action) has `hasVisualOverflow` |
-  | Android Views | the emulator's font scale at 2.0 | a key control fails Espresso `scrollTo()` then `isCompletelyDisplayed()`, or a `TextView`'s `layout.getEllipsisCount(line)` is above 0 |
+  | Compose | `DeviceConfigurationOverride.FontScale(2f)` | a key control fails `assertIsDisplayed()`, or a text node's `TextLayoutResult` (through the `GetTextLayoutResult` semantics action) has `hasVisualOverflow` |
+  | Android Views | the emulator's font scale at 2.0 | a key control fails Espresso `isCompletelyDisplayed()`, or a `TextView`'s `layout.getEllipsisCount(line)` is above 0, or its laid-out text is taller than its text area (`layout.height > height - compoundPaddingTop - compoundPaddingBottom`) |
   | iOS | launch with `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL` | the audit's `.dynamicType` or `.textClipped` reports an issue |
-  | Flutter | `MediaQuery` with `textScaler: TextScaler.linear(2)` | `tester.takeException()` returns an overflow error; a `Text` with `maxLines` or an ellipsis truncates without one, so assert its full string is visible |
+  | Flutter | `MediaQuery` with `textScaler: TextScaler.linear(2)` | `tester.takeException()` returns an overflow error, or a key text's `RenderParagraph` has `didExceedMaxLines`, or its `size.height` is below `getMaxIntrinsicHeight(size.width)` (clipped by its box without an error) |
 
-Where the UI tests can't host a check, say so in the proposal instead of dropping it: Compose's large-text run works under Robolectric, but its accessibility check needs a device or emulator job (propose that job as its own item, with its cost); a project with no device UI tests gets the UI test target proposed first; React Native uses the native checks (Espresso, XCUITest) on the app it builds.
+Where the UI tests can't host a check, say so in the proposal instead of dropping it: Compose's large-text run works under Robolectric only with native graphics (`@GraphicsMode(GraphicsMode.Mode.NATIVE)`: the default legacy mode measures text the same at every size), and its accessibility check needs a device or emulator job (propose that job as its own item, with its cost); a project with no device UI tests gets the UI test target proposed first; React Native uses the native checks (Espresso, XCUITest) on the app it builds.
 
 A vendor scanner (axe DevTools Mobile) only when the product needs it, as axe on the web. Known issues are suppressed in one list (Espresso's suppression matcher, the audit's issue handler, or skipped guideline cases in Flutter), each with a reason, and the list may only shrink.
 
-As a ratchet: new and touched screens call the helper (on mobile, the two checks), old screens join when touched. It runs in the existing end-to-end or UI test job under the one required `gate`; no new job. Check rule names and options at the pinned versions, and name any new dev dependency in the proposal.
+As a ratchet: new and touched screens call the helper (on mobile, the two checks), old screens join when touched. It runs in the existing end-to-end or UI test job under the one required `gate`; no new job, except a device job proposed as above. Check rule names and options at the pinned versions, and name any new dev dependency in the proposal.
 
 ## 7. Commit messages
 
