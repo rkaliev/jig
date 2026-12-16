@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- test-driven-development starts only after the user approved the change's design: a task file whose `Status` is design approved or later, or their yes to a short design in this conversation; a request that spells out every detail is not that yes, so the agent replies with the short design instead (a subagent dispatched for one task skips the check). using-skills routes such a request to brainstorming and only an approved design to test-driven-development. The eval behind it: a fully specified rename asked for in chat was implemented at once in 3 of 3 runs before, in 0 of 3 after (each replied with a short design and asked for approval); with an approved task file the agent still implemented without asking again in 3 of 3.
+
 ## [0.9.4] - 2026-12-10
 
 ### Changed
