@@ -31,6 +31,8 @@ State one hypothesis: "X is the cause because Y." Test it with the smallest chan
 
 ## Phase 4: Fix
 
+Present the proven cause and the fix you propose, and wait for the user's yes: for a bug, that is the short design. A fix for a failed check or a review finding on work the user already approved goes ahead without it.
+
 1. Write a failing test that reproduces the bug (test-driven-development).
 2. Make one fix at the root cause. No "while I'm here" changes.
 3. Verify: the new test passes, the full suite passes, and the original symptom is gone (verification-before-completion).
