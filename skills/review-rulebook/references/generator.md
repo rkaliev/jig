@@ -26,8 +26,8 @@ What triggered this run never narrows coverage: regenerate from the whole corpus
 When subagents are available and the corpus is large (roughly more than ten sources):
 
 1. Partition the sources into clusters whose rules activate together (service runtime, data and API, tests, interface, each product area). Every source belongs to one cluster.
-2. Give each worker this file, its sources, the existing rules for them, and the instruction to establish mechanical coverage itself. A worker writes only its own scope files and proposes core groups; it never writes `CODE_REVIEW.md`. It reports each file's load predicate, what it left out and why, what it delegated to which check, each clause it defers to another cluster and to which, the validation cases it ran, new and retired IDs, and conflicts. A reference to a rule another worker owns is reported, not guessed.
-3. Assemble yourself: decide the core groups, build the scope index and `CODE_REVIEW_CHECKS.md` from the workers' delegations, resolve cross-file references, confirm each deferred clause landed in a rule or is reported as left out with its reason, merge a scope file of one or two rules into its nearest neighbour, then validate the whole. A worker's report is evidence, not proof.
+2. Give each worker this file, its sources, the existing rules for them, and the instruction to establish mechanical coverage itself. A worker writes only its own scope files and proposes core groups; it never writes `CODE_REVIEW.md`. It reports each file's load predicate, what it left out and why, what it delegated to which check, each clause of its sources it didn't write because another cluster should (a deferral), one line each as `<source §> → <cluster>`, the validation cases it ran, new and retired IDs, and conflicts. A reference to a rule another worker owns is reported, not guessed.
+3. Assemble yourself: decide the core groups, build the scope index and `CODE_REVIEW_CHECKS.md` from the workers' delegations, resolve cross-file references, confirm every deferral from every worker report (a link to a rule another cluster owns is a reference, not a deferral): find the rule in the target cluster's files that states the clause, or report it as left out with its reason. Never confirm a sample: a deferral you didn't check is a run not finished. Then merge a scope file of one or two rules into its nearest neighbour, then validate the whole. A worker's report is evidence, not proof.
 
 Without subagents, take the same clusters one at a time and assemble at the end.
 
@@ -78,13 +78,14 @@ IDs: `REV-<RFC number>-<NN>` for an RFC's rules (`REV-0007-02`) and `REV-P<NN>-<
 The reader is a model. Spend tokens only on what changes a verdict.
 
 - Telegraphic clauses: drop articles and connectives where meaning stays exact. `Webhook: verify signature on raw body before any parse; invalid → 400, no state change.` beats two sentences.
-- Labels where they are shorter than prose: `Scope:`, `Allow:`, `Never:`, `Except:`.
+- Labels where they are shorter than prose: `Scope:`, `Allow:`, `Never:`, `Except:`; none where a direct clause is shorter.
 - Requirement, then exception, then stop. "must", "never", "only when"; no hedging.
 - No rationale, transitions, examples or inspection steps a reviewer would take anyway. State the evidence only when the proof is non-obvious.
 - Familiar words, no invented abbreviations. Keep units, negations, quantifiers, and whether conditions need all or any.
 - A group states its shared scope once; a rule repeats it only to refine it.
+- A table only where it costs fewer tokens than prose.
 
-Each rule pays a fixed envelope: anchor, ID, severity, source. Split a rule only for different severities, different activation, or verdicts a reviewer reports separately. Clauses that share activation and severity and are checked together stay in one rule, even when it is long: one rule per section of a source is usual, one per sentence is too fine. Never split a rule to make it shorter. A group whose sources didn't change must not grow.
+Each rule pays a fixed envelope: anchor, ID, severity, source. A rule answers one review question of its source and gathers every clause of that source that answers it, from any section, citing each section (`[11], [12]`). Questions are coarse, a handful per source: what a reviewer asks of a whole change in that area, not of one property. "Is the webhook handled safely?" is one question covering signature, idempotency, ordering and the response; four rules for those are too fine. Split a rule only for different severities, different activation, or verdicts a reviewer reports separately. Never split a rule to make it shorter, and never one rule per section or per sentence. A group whose sources didn't change must not grow.
 
 ```markdown
 <a id="rev-0007-02"></a> **REV-0007-02** (blocker) Webhook: verify signature on raw body before any parse; invalid → 400, no state change. Except: provider sandbox callbacks. [1].
@@ -125,6 +126,7 @@ Write an example path or link in a rule as plain code (`rfc/0001-x.md`), never a
 
 - Both directions: every admitted decision is explicit in one rule, with its conditions and exceptions, in the file its activation selects; every clause left out is an inventory, a description, mechanically covered, or authoring guidance, and you can say which. Every rule is supported by the current text of its source; a valid link doesn't prove an old paraphrase still holds.
 - Direction and scope survived: "required here" is not "allowed only here".
+- Granularity: per source, name the review question each rule answers; rules of one source that answer the same question with the same activation and severity become one rule.
 - Placement: for each scope file, name one change that must load it and confirm its predicate selects it, including through a consumer of shared code; for each core group, confirm it can apply anywhere.
 - For every rule on authorization, money and data integrity, concurrency, compatibility or terminal states that you wrote or rewrote: test a violating case, a compliant case and each exception against the rule alone, and compare the verdict with the source. Investigate every mismatch. A self-check is not proof; say what you covered.
 - Run the project's check (`node .ci/rulebook-check.mts --base origin/<base>`, or the skill's `scripts/rulebook-check.mts`) and fix every finding. Pass `--base` whenever that ref exists (`git rev-parse --verify origin/<base>`): without it, freshness isn't checked.
@@ -136,7 +138,7 @@ Report in the PR or MR description, under `## Rulebook report`, never in the rul
 - sources added, changed or removed since the last rulebook;
 - per source, what was left out as inventory; what was delegated is in `CODE_REVIEW_CHECKS.md`;
 - the validation cases run, per worker as each reported them;
-- **deferred clauses**, one line each, `<source §> → <cluster> → <rule ID | left out: reason>`, for every clause a worker deferred; "None" only when no worker deferred one;
+- **deferred clauses**, one line each, `<source §> → <cluster> → <rule ID | left out: reason>`, for every deferral in every worker report, never examples or a count; "None" only when no worker deferred one;
 - **mechanizable**: rules a linter rule, a type or a ratchet would enforce more reliably; propose them to the user one at a time, and remove the rule once the check lands;
 - unresolved conflicts and anything you could not read;
 - UTF-8 bytes of the core, each scope file and the total, before and after, and the bytes three representative changes would load; a group that grew names the obligation behind its growth.

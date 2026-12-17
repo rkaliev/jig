@@ -4,6 +4,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- review-rulebook generator: a rule answers one coarse review question of its source and gathers every clause of that source that answers it, from any section, citing each section; questions come a handful per source, and the line that made one rule per section usual is gone. Validation names the question each rule answers and merges rules of one source that answer the same one. Regenerating an existing rulebook merges over-split rules once, so some IDs retire (the Rulebook report lists them). On the fortune-os corpus (45 RFCs, 9 principles): 599 rules → 316–317 (fortune-os's own rulebook has 300), 507 KB → 416–418 KB; on a three-RFC cluster 33–47 rules → 14–19 (fortune-os 12).
+- review-rulebook generator, cluster mode: a deferral is a clause a worker didn't write because another cluster should, reported one line each; a link to another cluster's rule is a reference, not a deferral. Assembly confirms every deferral in the target cluster's rules or reports it as left out with its reason, never a sample, and the report lists every one. On the full corpus the assembler went from four examples ("not confirmed one by one") to 148 deferrals checked, which found and closed five lost clauses.
+- review-rulebook generator: no labels where a direct clause is shorter, and a table only where it costs fewer tokens than prose.
+
+### Fixed
+
+- review-rulebook `audit`: the cursor skips a slice already examined in this pass (taken ahead of it), instead of examining it again when it gets there (eval 2/3 → 5/5).
+- review-rulebook `audit`: resolving a linter config (`eslint --print-config`) runs the project's config code, so it runs only in the user's own checkout; on a branch from someone else's fork the audit reads the config chain and says the result is unverified.
+- review-rulebook `audit`: the Draft check's drift form has no `Source of truth` line, since the code already does what the Draft says is "not yet" (agents dropped it in every run).
+
 ## [0.12.0] - 2026-12-17
 
 ### Added

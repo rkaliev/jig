@@ -16,7 +16,7 @@ Read `CODE_REVIEW_CHECKS.md`. Without it the rulebook predates delegation record
 
 For every row, prove the three conditions again at this revision:
 
-1. **The check exists** for every path in the row's scope. Read a linter's resolved configuration through the tool for a file in each workspace of the scope, never the config source (an override can hide in another file or a spread). Use `eslint --print-config <file>`, `ruff check --show-settings <file>`, `tsc --showConfig -p <project>` or the stack's equivalent. When the tool has no such command or can't run here, read the whole config chain and say the result is unverified.
+1. **The check exists** for every path in the row's scope. Read a linter's resolved configuration through the tool for a file in each workspace of the scope, never the config source (an override can hide in another file or a spread). Use `eslint --print-config <file>`, `ruff check --show-settings <file>`, `tsc --showConfig -p <project>` or the stack's equivalent. Resolving runs the project's config code (an `eslint.config.js`), so do it only in the user's own checkout. On a branch from someone else's fork, or when the tool has no such command or can't run here, read the whole config chain and say the result is unverified.
 2. **It runs on every pull or merge request and blocks the merge**: the CI job runs it over that scope and the gate is required (from the project's docs).
 3. **It covers the whole requirement** on every path in the scope: no exclusion, narrower glob, lowered severity, baseline or disabled rule.
 
@@ -31,7 +31,7 @@ A **living doc** says how the system works now: README, AGENTS.md or CLAUDE.md, 
 First read the whole coverage record at its absolute path (below); only a missing file means no record. Take the user's slice when they name one. Otherwise pick from every slice of the pass. A question about the docs picks among doc slices: rule 2 takes the cursor's slice if a doc, else the next doc slice unexamined in this pass, else the one examined longest ago.
 
 1. A slice of this pass goes first when, since the SHA it was examined at, its RFC or doc changed (check every listed slice: `git log --oneline <SHA>..HEAD -- <file>`) or a workspace change gave it files: the workspace list or globs at HEAD put files in its workspace that were outside it at that SHA (a workspace removed or moved into it). A doc goes first this way once per pass: its line says `out of turn`. A file a commit adds is a code change; a dependency or version bump or a workspace added elsewhere doesn't count either.
-2. Else the cursor's slice.
+2. Else the cursor's slice. A slice already examined in this pass (taken ahead of the cursor) is skipped: move the cursor on past it.
 3. No record: the first slice.
 
 A code change alone waits for the next pass. Taking the cursor's slice, by any rule, moves the cursor on; after the last slice, record the pass's revision, set the cursor to the first slice and start a new list: the new pass revisits every slice. Say which slice and why.
@@ -53,7 +53,7 @@ Missing docs and style aren't findings.
 
 ## 3. Draft check
 
-Per clause, an RFC slice's four steps. A finding takes the code form with `Fix` as what to change before promotion, or, where the RFC's own text lags the code (a "not yet" the code already does), the drift form with `Fix` as the new Draft text, every line of the form filled. A Draft isn't part of the pass: write nothing under the git folder, and never change the status.
+Per clause, an RFC slice's four steps. A finding takes the code form with `Fix` as what to change before promotion, or, where the RFC's own text lags the code (a "not yet" the code already does), the drift form without its `Source of truth` line (the code already does it), with `Fix` as the new Draft text and every other line filled. A Draft isn't part of the pass: write nothing under the git folder, and never change the status.
 
 ## Findings
 
