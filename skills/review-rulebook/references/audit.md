@@ -1,6 +1,6 @@
 # Auditing code, checks and docs
 
-The audit finds what diff review never sees: a requirement the rulebook left to a check that no longer enforces it, existing code that breaks an Accepted RFC, and a living doc that teaches what the code no longer does. It never changes the working tree: its only write is the coverage record under the git folder.
+The audit finds what diff review never sees: a requirement the rulebook left to a check that no longer enforces it, existing code that breaks an Accepted RFC, and a living doc the code no longer matches. It never changes the working tree: its only write is the coverage record under the git folder.
 
 ## Authority
 
@@ -12,27 +12,27 @@ Read every source at the current revision, completely, with its status, exceptio
 
 ## 1. Check audit
 
-Read `CODE_REVIEW_CHECKS.md`. Without it the rulebook predates delegation records: say the check audit can't run, propose regenerating the rulebook (review-rulebook `regenerate`), and go on to the code sweep.
+Read `CODE_REVIEW_CHECKS.md`. Without it the rulebook predates delegation records: say the check audit can't run, propose regenerating the rulebook, and go on to the code sweep.
 
 For every row, prove the three conditions again at this revision:
 
-1. **The check exists** for every path in the row's scope. Read a linter's resolved configuration through the tool for a file in each workspace of the scope, never the config source (an override can hide in another file or a spread). Use `eslint --print-config <file>`, `ruff check --show-settings <file>`, `tsc --showConfig -p <project>`, or the stack's equivalent. When the tool has no such command or can't run here, read the whole config chain and say the result is unverified.
+1. **The check exists** for every path in the row's scope. Read a linter's resolved configuration through the tool for a file in each workspace of the scope, never the config source (an override can hide in another file or a spread). Use `eslint --print-config <file>`, `ruff check --show-settings <file>` or the stack's equivalent. When the tool has no such command or can't run here, read the whole config chain and say the result is unverified.
 2. **It runs on every pull or merge request and blocks the merge**: the CI job runs it over that scope and the gate is required (from the project's docs).
 3. **It covers the whole requirement** on every path in the scope: no exclusion, narrower glob, lowered severity, baseline or disabled rule.
 
-A row that fails one condition is a finding: the row, the failed condition with its evidence (the resolved value, the job, the narrower glob) and the fix: restore the check (with the code fixes it then demands), or regenerate so the requirement returns to the rulebook as a rule.
+A row that fails one condition is a finding: the row, the failed condition with its evidence and the fix: restore the check (with the code fixes it then demands), or regenerate so the requirement returns to the rulebook as a rule.
 
 ## 2. Code sweep
 
-**Pick one slice.** A slice is one workspace × one Accepted RFC or one living doc: in workspace-path order, and inside a workspace its RFCs by number, then its docs by path. Workspaces are what the repository's manifests and workspace globs define, plus the root `.` for every file outside them; with none, the root alone. A file belongs to the deepest workspace that contains it.
+**Pick one slice.** A slice is one workspace × one Accepted RFC or one living doc in it: in workspace-path order, and inside a workspace every Accepted RFC by number, then its docs by path. Workspaces are what the repository's manifests and workspace globs define, plus the root `.` for every file outside them; with none, the root alone. A doc belongs to the deepest workspace that contains it.
 
 A **living doc** says how the system works now: README, AGENTS.md or CLAUDE.md, `docs/**` (not `docs/tasks/`), runbooks, `guide/`. Historical records (CHANGELOG, an RFC's Changelog, decision records) are never drift; a generated file is checked at its source; RFC text is the sweep's or the Draft check's.
 
-First read the coverage record (below). Take the user's slice when they name one. Otherwise pick from every slice of the pass (a question about the docs: doc slices only):
+First open the coverage record at its absolute path (below); only a missing file means no record. Take the user's slice when they name one. Otherwise pick from every slice of the pass; a question about the docs picks among doc slices, rule 2 taking the next one from the cursor unexamined in this pass:
 
-1. A slice of this pass goes first when, since the SHA it was examined at, its RFC or doc changed (check every listed slice: `git log --oneline <SHA>..HEAD -- <file>`) or a workspace change gave it files: the workspace list or globs at HEAD put files in its workspace that were outside it at that SHA (a workspace removed or moved into it). A file a commit adds is a code change; a dependency or version bump or a workspace added elsewhere doesn't count either.
+1. A slice of this pass goes first when, since the SHA it was examined at, its RFC or doc changed (check every listed slice: `git log --oneline <SHA>..HEAD -- <file>`) or a workspace change gave it files: the workspace list or globs at HEAD put files in its workspace that were outside it at that SHA. A file a commit adds is a code change; a dependency or version bump or a workspace added elsewhere doesn't count either.
 2. Else the cursor's slice.
-3. No record at that path: the first slice.
+3. No record: the first slice.
 
 A code change alone waits for the next pass. Taking the cursor's slice, by any rule, moves the cursor on; after the last slice, record the pass's revision, set the cursor to the first slice and start a new list: the new pass revisits every slice. Say which slice and why.
 
@@ -43,9 +43,9 @@ A code change alone waits for the next pass. Taking the cursor's slice, by any r
 3. Before accepting a violation, look for the counterexample: an exception that covers it, a form the framework requires, a guard upstream.
 4. Read the existing checks and their scope: a check that already rejects it means no finding.
 
-**Per claim of a doc slice** (commands, paths, config keys, env vars, branches, endpoints, defaults, described behavior):
+**Per claim of a doc slice** (commands, paths, keys, branches, endpoints, behavior):
 
-1. Trace it to the code, config or command it describes. Confirm with reads and read-only commands only (`git branch -a`, a bare `npm run`, `--help`); never run what the doc tells a reader to run.
+1. Trace it, by reading, to the code, config or command it describes. Run only read-only commands (`git branch -a`, a bare `npm run`, an installed tool's `--help`), never a project or package script, a Makefile target or what the doc says to run; no network but the issue search.
 2. Look for the counterexample: another environment or version, marked as planned, or only in a historical record.
 3. Where the doc agrees with an Accepted RFC and the code doesn't, the code is wrong: a sweep finding, never a doc edit. Otherwise the code is the source of truth.
 
@@ -57,7 +57,7 @@ Per clause, an RFC slice's four steps. A finding takes the code form with `Fix` 
 
 ## Findings
 
-Several failures with one cause are one finding with one regression check. Before reporting, search the open issues and PRs for the same mechanism (read-only `gh issue list --search`, `glab issue list --search`) and link what you find, or say why the search couldn't run.
+Several failures with one cause are one finding with one regression check. Before reporting, search the open issues and PRs for the same mechanism (read-only, such as `gh issue list --search`) and link what you find, or say why the search couldn't run.
 
 **At most three findings per run, all parts together**, lost checks first, then the most severe. A code finding:
 
@@ -101,4 +101,4 @@ A run that can't finish its slice leaves the previous record as it was and says 
 
 ## Hand-off
 
-Show the findings, then stop. On the user's yes only, a task file per finding (new-task) or an issue (`gh issue create` / `glab issue create`) with the finding as its body. Never edit code, RFCs or the rulebook in an audit.
+Show the findings, then stop. On the user's yes only, a task file (new-task) or an issue per finding, with the finding as its body. Never edit code, docs, RFCs or the rulebook in an audit.

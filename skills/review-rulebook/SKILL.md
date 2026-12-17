@@ -1,6 +1,6 @@
 ---
 name: review-rulebook
-description: Use when a project's RFCs (`rfc/`) or principles (`principles/`) change, when setting up review rules or RFCs, when asked to regenerate or check CODE_REVIEW.md, to audit the code or its checks against the RFCs or standards, to check whether the docs still match the code, or whether a Draft RFC can be accepted
+description: Use when a project's RFCs (`rfc/`) or principles (`principles/`) change, when setting up review rules or RFCs, when asked to regenerate or check CODE_REVIEW.md, to audit the code or its checks against the RFCs or standards, to check docs against the code, or whether a Draft RFC can be accepted
 ---
 
 # Review rulebook
