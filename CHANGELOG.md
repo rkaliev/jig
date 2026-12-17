@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- ci-quality-gates' result checks §6, Flutter large-text row: text laid out with `softWrap: false` (Material `Tab` labels, for one) and clipped sideways throws no error and leaves `didExceedMaxLines` false, so the row now also fails when such a text's `size.width` is below `getMaxIntrinsicWidth(double.infinity)` (read from `RenderParagraph`'s layout, which lays such text out at unbounded width and clips it to the constraints).
+- review-rulebook `audit`: a Draft check ("can we accept it?") writes no coverage record, since a Draft isn't part of the pass. A live run on a real repository showed agents already skip it, each with a different reason.
+
 ## [0.11.0] - 2026-12-17
 
 ### Added
