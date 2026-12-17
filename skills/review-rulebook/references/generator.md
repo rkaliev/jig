@@ -103,7 +103,7 @@ Change the RFC or principle it cites, then regenerate.
 -->
 ```
 
-**`CODE_REVIEW.md`**, in this order: the notice; two sentences on purpose, source authority and severity; how to apply it (read this file whole, load the scope files the change activates, apply each rule with its group's conditions, quote the rule and cite evidence); the scope index (`| File | Load when |`, one row per scope file, ending with "When a predicate is uncertain, load the file."); the groups that can apply to a change anywhere; source statuses and one line for each source with no active rule; the link definitions it uses.
+**`CODE_REVIEW.md`**, in this order: the notice; two sentences on purpose, source authority and severity; how to apply it (read this file whole, load the scope files the change activates, apply each rule with its group's conditions, quote the rule and cite evidence); the scope index under the heading `## Scope index` (`| File | Load when |`, one row per scope file, ending with "When a predicate is uncertain, load the file."); the groups that can apply to a change anywhere; source statuses and one line for each source with no active rule; the link definitions it uses.
 
 **`code-review/<scope>.md`**: the notice, a one-line `Scope:` statement, optionally one `Docs:` line linking the topic chapters that describe the area (evidence, never rules), its groups, its link definitions. Name it after its activation (`payments.md`, `database.md`), never after an RFC number. It decides its rules with `CODE_REVIEW.md` alone, never needing another scope file.
 
@@ -119,7 +119,7 @@ Placement:
 - A rule two scopes need lives in the core, or in one file both predicates load; never copy it. A cross-file reference links the file and the rule anchor.
 - Every file under 40,000 bytes, every line under 4,000. Split along activation, never by cutting a rule.
 
-Each rule cites its source with a relative link to the most precise section anchor, written relative to the file that holds it; use reference-style links, one definition per target per file. Cite only RFCs and principles: never templates, indexes, generated files or this objective. No timestamps, hashes or change logs in the rulebook.
+Write an example path or link in a rule as plain code (`rfc/0001-x.md`), never as link syntax inside a code span: a project's check may resolve it. Each rule cites its source with a relative link to the most precise section anchor, written relative to the file that holds it; use reference-style links, one definition per target per file. Cite only RFCs and principles: never templates, indexes, generated files or this objective. No timestamps, hashes or change logs in the rulebook.
 
 ## Validate before delivery
 
@@ -136,6 +136,7 @@ Report in the PR or MR description, under `## Rulebook report`, never in the rul
 - sources added, changed or removed since the last rulebook;
 - per source, what was left out as inventory; what was delegated is in `CODE_REVIEW_CHECKS.md`;
 - the validation cases run, per worker as each reported them;
+- **deferred clauses**: every clause a worker deferred to another cluster, each with the rule ID that now holds it, or why it is left out; an empty list says no worker deferred one;
 - **mechanizable**: rules a linter rule, a type or a ratchet would enforce more reliably; propose them to the user one at a time, and remove the rule once the check lands;
 - unresolved conflicts and anything you could not read;
 - UTF-8 bytes of the core, each scope file and the total, before and after, and the bytes three representative changes would load; a group that grew names the obligation behind its growth.
