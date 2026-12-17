@@ -17,7 +17,7 @@ Read `CODE_REVIEW_CHECKS.md`. Without it the rulebook predates delegation record
 For every row, prove the three conditions again at this revision:
 
 1. **The check exists** for every path in the row's scope. Read a linter's resolved configuration through the tool for a file in each workspace of the scope, never the config source (an override can hide in another file or a spread). Use `eslint --print-config <file>`, `ruff check --show-settings <file>`, `tsc --showConfig -p <project>` or the stack's equivalent. When the tool has no such command or can't run here, read the whole config chain and say the result is unverified.
-2. **It runs on every pull or merge request and blocks the merge**: the CI job runs it over that scope and the gate is required.
+2. **It runs on every pull or merge request and blocks the merge**: the CI job runs it over that scope and the gate is required (from the project's docs).
 3. **It covers the whole requirement** on every path in the scope: no exclusion, narrower glob, lowered severity, baseline or disabled rule.
 
 A row that fails one condition is a finding: the row, the failed condition with its evidence and the fix: restore the check (with the code fixes it then demands), or regenerate so the requirement returns to the rulebook as a rule.
@@ -28,7 +28,7 @@ A row that fails one condition is a finding: the row, the failed condition with 
 
 A **living doc** says how the system works now: README, AGENTS.md or CLAUDE.md, `docs/**` (not `docs/tasks/`), runbooks, `guide/`. Historical records (CHANGELOG, an RFC's Changelog, decision records) are never drift; a generated file is checked at its source; RFC text is the sweep's or the Draft check's.
 
-First open the coverage record at its absolute path (below); only a missing file means no record. Take the user's slice when they name one. Otherwise pick from every slice of the pass. A question about the docs picks among doc slices: rule 2 takes the cursor's slice if a doc, else the next doc slice unexamined in this pass, else the one examined longest ago.
+First read the whole coverage record at its absolute path (below); only a missing file means no record. Take the user's slice when they name one. Otherwise pick from every slice of the pass. A question about the docs picks among doc slices: rule 2 takes the cursor's slice if a doc, else the next doc slice unexamined in this pass, else the one examined longest ago.
 
 1. A slice of this pass goes first when, since the SHA it was examined at, its RFC or doc changed (check every listed slice: `git log --oneline <SHA>..HEAD -- <file>`) or a workspace change gave it files: the workspace list or globs at HEAD put files in its workspace that were outside it at that SHA (a workspace removed or moved into it). A doc goes first this way once per pass: its line says `out of turn`. A file a commit adds is a code change; a dependency or version bump or a workspace added elsewhere doesn't count either.
 2. Else the cursor's slice.
@@ -47,7 +47,7 @@ A code change alone waits for the next pass. Taking the cursor's slice, by any r
 
 1. Trace it, by reading, to the code, config or command it describes. Run only read-only commands (`git branch -a`, `git ls-remote --heads <remote>`, a bare `npm run`, an installed tool's `--help`), never a project or package script, a Makefile target or what the doc says to run; no other network call but the issue search.
 2. Look for the counterexample: another environment or version, marked as planned, or only in a historical record.
-3. Where the doc agrees with an Accepted RFC and the code doesn't, the code is wrong: a sweep finding, never a doc edit. A security or money property the doc promises, the code lacks and no RFC covers is an open question, not drift. Otherwise the code is the source of truth.
+3. Where the doc agrees with an Accepted RFC and the code doesn't, the code is wrong: a sweep finding, never a doc edit. A security or money property the doc promises, the code lacks and no Accepted RFC covers is an open question, not drift. Otherwise the code is the source of truth.
 
 Missing docs and style aren't findings.
 
@@ -101,4 +101,4 @@ A run that can't finish its slice leaves the previous record as it was and says 
 
 ## Hand-off
 
-Show the findings, then stop. On the user's yes only, a task file (new-task) or an issue per finding. Never edit code, docs, RFCs or the rulebook in an audit.
+Show the findings, then stop. On the user's yes only, a task file (new-task) or an issue per finding, with the finding as its body. Never edit code, docs, RFCs or the rulebook in an audit.
