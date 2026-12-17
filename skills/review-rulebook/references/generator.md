@@ -1,6 +1,6 @@
 # Generating the review rulebook
 
-Maintain the project's review rulebook: the root `CODE_REVIEW.md` and the scope files under `code-review/`. Only review agents read them. Optimize the tokens one review loads, not the readability of a narrative.
+Maintain the project's review rulebook: the root `CODE_REVIEW.md` and the scope files under `code-review/`, which only review agents read, and the delegation record `CODE_REVIEW_CHECKS.md` (Layout). Optimize the tokens one review loads, not the readability of a narrative.
 
 The rulebook is generated output; the RFCs and principles stay authoritative. Write the invariants a reviewer needs and cannot derive alone. Don't summarize the sources, and don't restate what the implementation, its types, its tests or a required mechanical check already establish. Keep every decision and every exception; invent no policy. Source links are provenance.
 
@@ -26,8 +26,8 @@ What triggered this run never narrows coverage: regenerate from the whole corpus
 When subagents are available and the corpus is large (roughly more than ten sources):
 
 1. Partition the sources into clusters whose rules activate together (service runtime, data and API, tests, interface, each product area). Every source belongs to one cluster.
-2. Give each worker this file, its sources, the existing rules for them, and the instruction to establish mechanical coverage itself. A worker writes only its own scope files and proposes core groups; it never writes `CODE_REVIEW.md`. It reports each file's load predicate, what it left out and why, what it delegated to which check, new and retired IDs, and conflicts. A reference to a rule another worker owns is reported, not guessed.
-3. Assemble yourself: decide the core groups, build the scope index, resolve cross-file references, merge a scope file of one or two rules into its nearest neighbour, then validate the whole. A worker's report is evidence, not proof.
+2. Give each worker this file, its sources, the existing rules for them, and the instruction to establish mechanical coverage itself. A worker writes only its own scope files and proposes core groups; it never writes `CODE_REVIEW.md`. It reports each file's load predicate, what it left out and why, what it delegated to which check, each clause it defers to another cluster and to which, the validation cases it ran, new and retired IDs, and conflicts. A reference to a rule another worker owns is reported, not guessed.
+3. Assemble yourself: decide the core groups, build the scope index and `CODE_REVIEW_CHECKS.md` from the workers' delegations, resolve cross-file references, confirm each deferred clause landed in a rule or is reported as left out with its reason, merge a scope file of one or two rules into its nearest neighbour, then validate the whole. A worker's report is evidence, not proof.
 
 Without subagents, take the same clusters one at a time and assemble at the end.
 
@@ -43,17 +43,17 @@ Don't admit enumerations of current keys, routes, screens, tables, events, copy,
 
 Keep in full, with exact limits, units and exceptions: security, authorization, money and data integrity, compatibility and versioning, concurrency, accessibility and terminal states. When unsure whether a clause is an invariant, ask whether a violation could ship past a careful reviewer who never read the source. If yes, admit it.
 
-A directive keeps its authority under any heading; classify the clause, not the heading. Resolve conflicts by authority and scope: an Accepted RFC governs over a Draft, a principle and descriptive docs. Report a conflict that authority and scope don't resolve; never invent a resolution.
+A directive keeps its authority under any heading, including "Resolved questions", "Open questions", notes and tables; classify the clause, not the heading. Resolve conflicts by authority and scope: an Accepted RFC governs over a Draft, a principle and descriptive docs. Report a conflict that authority and scope don't resolve; never invent a resolution.
 
 ## Mechanical coverage
 
-Leave a rule out only when you established, at this revision, that a check:
+Leave a rule out only when you established, at this revision, that a check (record each in `CODE_REVIEW_CHECKS.md`, below):
 
 - exists in the repository: a linter rule resolved for the affected files, the compiler, the formatter, a commit or git-hook check, or a job of the merge gate;
 - runs on every pull or merge request and blocks the merge when it fails;
 - covers the whole obligation on every path in the rule's scope.
 
-Prove it from the linter configs, the hook scripts and the CI configuration, never from documentation. Whether the gate is required is a platform setting the repository may not show: take it from the project's documented setup (AGENTS.md, the CI docs) or ask the user, and say which in the report. Local git hooks don't count: they can be skipped. A check that covers part of an obligation leaves the rest as a rule that says what it is. Unknown, skipped, excluded or narrower coverage admits the full rule. A tool's configuration never creates an exemption. The rule that forbids weakening or bypassing a check always stays: that change is the one the check can't catch. When a source itself says what review does where its check doesn't reach ("a lint gap does not authorize a manual audit"), that source governs over this default: list the gap as mechanizable instead.
+Prove it from the linter configs, the hook scripts and the CI configuration, never from documentation. Whether the gate is required is a platform setting the repository may not show: take it from the project's documented setup (AGENTS.md, the CI docs) or ask the user, and say which in the report. Local git hooks don't count: they can be skipped. A check that covers part of an obligation records that part and leaves the rest as a rule that says what it is. Unknown, skipped, excluded or narrower coverage admits the full rule. A tool's configuration never creates an exemption. The rule that forbids weakening or bypassing a check always stays: that change is the one the check can't catch. When a source itself says what review does where its check doesn't reach ("a lint gap does not authorize a manual audit"), that source governs over this default: list the gap as mechanizable instead.
 
 ## Severity
 
@@ -107,6 +107,8 @@ Change the RFC or principle it cites, then regenerate.
 
 **`code-review/<scope>.md`**: the notice, a one-line `Scope:` statement, optionally one `Docs:` line linking the topic chapters that describe the area (evidence, never rules), its groups, its link definitions. Name it after its activation (`payments.md`, `database.md`), never after an RFC number. It decides its rules with `CODE_REVIEW.md` alone, never needing another scope file.
 
+**`CODE_REVIEW_CHECKS.md`**, at the repository root: the notice; "Requirements this rulebook leaves to a check; review-rulebook `audit` re-proves each."; the table `| Requirement | Check | Scope |`, one row per requirement left out as mechanically covered: the requirement with its source link, the check (the linter rule ID and the config file that resolves it, the compiler option, or the CI job and its workflow file), the paths it covers; its link definitions. With nothing delegated, one row "None.". It holds no rule IDs, is never in `code-review/` or the scope index, and reviewers don't load it.
+
 Placement:
 
 - A group goes in the core only when it can apply to a change anywhere in the repository.
@@ -125,14 +127,15 @@ Each rule cites its source with a relative link to the most precise section anch
 - Direction and scope survived: "required here" is not "allowed only here".
 - Placement: for each scope file, name one change that must load it and confirm its predicate selects it, including through a consumer of shared code; for each core group, confirm it can apply anywhere.
 - For every rule on authorization, money and data integrity, concurrency, compatibility or terminal states that you wrote or rewrote: test a violating case, a compliant case and each exception against the rule alone, and compare the verdict with the source. Investigate every mismatch. A self-check is not proof; say what you covered.
-- Run the project's check (`node .ci/rulebook-check.mts --base origin/<base>`, or the skill's `scripts/rulebook-check.mts`) and fix every finding.
+- Run the project's check (`node .ci/rulebook-check.mts --base origin/<base>`, or the skill's `scripts/rulebook-check.mts`) and fix every finding. Pass `--base` whenever that ref exists (`git rev-parse --verify origin/<base>`): without it, freshness isn't checked.
 
 ## The Rulebook report
 
 Report in the PR or MR description, under `## Rulebook report`, never in the rulebook:
 
 - sources added, changed or removed since the last rulebook;
-- per source, what was left out as inventory and what was delegated to which mechanical check;
+- per source, what was left out as inventory; what was delegated is in `CODE_REVIEW_CHECKS.md`;
+- the validation cases run, per worker as each reported them;
 - **mechanizable**: rules a linter rule, a type or a ratchet would enforce more reliably; propose them to the user one at a time, and remove the rule once the check lands;
 - unresolved conflicts and anything you could not read;
 - UTF-8 bytes of the core, each scope file and the total, before and after, and the bytes three representative changes would load; a group that grew names the obligation behind its growth.
@@ -141,6 +144,6 @@ Never claim the rulebook improves review accuracy or cost without a comparable m
 
 ## Delivery
 
-Write only `CODE_REVIEW.md` and `code-review/`. Commit the regenerated rulebook in the branch that changed its sources. If regeneration changes nothing, commit nothing new and add the trailer `Rulebook-Unchanged: <reason>` to the commit that changed the sources (or to an empty commit). Never manufacture a change, and never merge: a person does.
+Write only `CODE_REVIEW.md`, `code-review/` and `CODE_REVIEW_CHECKS.md`. Commit the regenerated rulebook in the branch that changed its sources. If regeneration changes nothing, commit nothing new and add the trailer `Rulebook-Unchanged: <reason>` to the commit that changed the sources (or to an empty commit). Never manufacture a change, and never merge: a person does.
 
 A run with an unresolved conflict or an unreadable source (a file of the inventory) is not complete: say so instead of delivering.

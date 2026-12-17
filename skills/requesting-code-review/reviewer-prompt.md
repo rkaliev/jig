@@ -36,7 +36,7 @@ Also read in full any new file the diff introduces.
   every path in `git diff --name-only --no-renames {BASE}..{HEAD}` (a renamed or deleted file
   counts by its old path too) is prose: a task file, README*, CHANGELOG*, or Markdown under docs/
   that isn't a record of rules (docs/decisions/, docs/adr/ or wherever a project not yet moved to rfc/ keeps them).
-  Never prose: CLAUDE.md, AGENTS.md, SKILL.md, CODE_REVIEW.md, anything under rfc/, principles/,
+  Never prose: CLAUDE.md, AGENTS.md, SKILL.md, CODE_REVIEW.md, CODE_REVIEW_CHECKS.md, anything under rfc/, principles/,
   code-review/, .claude/, .pi/, rules/, skills/, agents/, prompts/ or templates/, a file the agent manifest (on {RULES_BASE} or {HEAD}) or a
   path rule imports or names as rules or standards, a file the code, build or tests read (rendered
   in the product, bundled, loaded at runtime, run as doc tests: grep for each path), and code files, comments included. Check that the changed text is true of the code at
@@ -95,7 +95,7 @@ Repeat round).
   can't approve itself: edits to the rules (the agent manifest, linter or type config, review or
   coding standards) anywhere on the branch are judged against the rules on {RULES_BASE} and apply
   only once merged.
-- When the diff changes rfc/, principles/, CODE_REVIEW.md or code-review/, check the rulebook
+- When the diff changes rfc/, principles/, CODE_REVIEW.md, CODE_REVIEW_CHECKS.md or code-review/, check the rulebook
   separately, against the sources at {HEAD}: every new or changed rule is supported by the section
   it cites, its severity matches that source's status (blocker only from an Accepted RFC), no
   obligation of a changed source was lost, a hand edit of the rulebook is a finding, and the PR's
