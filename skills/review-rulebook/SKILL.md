@@ -1,6 +1,6 @@
 ---
 name: review-rulebook
-description: Use when a project's RFCs (`rfc/`) or principles (`principles/`) change, when setting up review rules or RFCs, when asked to regenerate or check CODE_REVIEW.md, or to audit the code or its checks against the RFCs or standards
+description: Use when a project's RFCs (`rfc/`) or principles (`principles/`) change, when setting up review rules or RFCs, when asked to regenerate or check CODE_REVIEW.md, to audit the code or its checks against the RFCs or standards, to check whether the docs still match the code, or whether a Draft RFC can be accepted
 ---
 
 # Review rulebook
@@ -12,7 +12,7 @@ The user's request names `setup`, `regenerate`, `check`, `audit`, or nothing.
 - **`setup`, or nothing when the project has no `CODE_REVIEW.md`:** follow `references/setup.md`. It brings the project's existing rules into Draft RFCs, generates the first rulebook and wires the check, in one PR or MR.
 - **`regenerate`, or nothing when it exists:** follow `references/generator.md`, then run the check. Do it in the same branch whenever that branch changes `rfc/` or `principles/`.
 - **`check`:** run the check and report its lines.
-- **`audit`** ("audit the code against our RFCs", "are the rules we left to checks still enforced", "can we accept this Draft"): follow `references/audit.md`. It never changes the working tree (its only write is the coverage record under the git folder); findings are proposed, never filed.
+- **`audit`** ("audit the code against our RFCs", "are the rules we left to checks still enforced", "do our docs still match the code", "can we accept this Draft"): follow `references/audit.md`. It never changes the working tree (its only write is the coverage record under the git folder); findings are proposed, never filed.
 
 ## The check
 
