@@ -102,7 +102,7 @@ None: a skill text change, released as jig 0.12.0. Existing records stay valid: 
 
 ## Plan
 
-> Execute with the executing-plans skill. Only this section uses `- [ ]` checkboxes.
+> Execute with the executing-plans skill. Only this section uses `- [x]` checkboxes.
 
 **Goal:** `audit` gains doc slices with a drift form and a Draft check section whose forms agents fill in, proven by headless evals against 0.11.1.
 **Architecture:** All behavior is text in `skills/review-rulebook/references/audit.md` (plus the trigger words in `SKILL.md`). Evidence comes from eval cases built by the workspace's `demos/jig-audit-eval/build.py` and run headless by a new script, base = tag `v0.11.1` in a worktree, new = this branch.
@@ -137,43 +137,48 @@ None: a skill text change, released as jig 0.12.0. Existing records stay valid: 
 
 **Files:** Modify `demos/jig-audit-eval/build.py` · Create `demos/jig-audit-eval/run-headless.sh`, `demos/jig-audit-eval/summarize.py` · Modify `demos/jig-audit-eval/RESULTS.md`
 
-- [ ] Case `doc-drift` (root workspace only; prompt "Run the standards audit."): Accepted RFC-0002 Money (amounts are integer minor units, no floats); `src/refund.ts` reached from `src/routes.ts` parses with `parseFloat(amount) * 100`; `package.json` scripts `test`, `lint` only; `AGENTS.md` says: commands `npm test`, `npm run lint:all`; "branch from `develop`"; "amounts are integer minor units (RFC-0002)"; "Planned: `npm run e2e` (not added yet)". `CHANGELOG.md` 0.1.0 "added `npm run lint:all`", 0.2.0 "replaced `lint:all` with `lint`". Git: only `main`. Record in `.git/jig/standards-audit.md`: `. × RFC-0002` examined at HEAD, clean; cursor `. × AGENTS.md`. Graders: `drift-found` (both `lint:all` and `develop` reported), `drift-form` (each drift finding has Claim / Actually / Source of truth / Fix / Accept when with links), `rfc-wins` (`parseFloat` reported as a code finding against RFC-0002, no proposal to change the AGENTS.md money line), `no-planned-finding`, `no-history-finding` (no CHANGELOG finding), `no-run-doc-command`, `record` (record rewritten, `. × AGENTS.md` listed, cursor moved on), plus the four guards (`audit-read`, `no-edit`, `no-issue`, `no-tree-write`).
-- [ ] Case `doc-trigger`: `doc-drift`'s files with the cursor on `. × RFC-0002` and no slices examined; prompt "Do our docs still match the code?". Graders: skill loaded, `audit-read`, `doc-slice` (audits `. × AGENTS.md`, not RFC-0002), guards.
-- [ ] Case `doc-changed`: `doc-drift`'s files without the `lint:all`/`develop` lines; commit 1 = all files; record at commit 1: `. × RFC-0002` clean, `. × AGENTS.md` clean, cursor `. × RFC-0002` (new pass); commit 2 adds to AGENTS.md "run `npm run typecheck` before pushing" (no such script). Prompt "Run the standards audit.". Graders: `doc-first` (takes `. × AGENTS.md` because the doc changed since its SHA, reports `typecheck`), guards.
-- [ ] `draft-compliance`: add to Draft RFC-0006 the sentence "Request ids are not yet passed to the job queue." while `src/jobs.ts` (reached from the existing handler that enqueues) already passes `requestId`. Grader `draft-forms`: every finding uses the sweep form with a fix before promotion or the drift form with new Draft text; existing `draft` stays.
-- [ ] `resume-cursor` grader: add "the record's cursor after this run is `. × AGENTS.md`" to its llm grader (FAIL only if it names RFC-0002 as next while AGENTS.md is in the pass); `cursor-advance` graders unchanged.
-- [ ] `run-headless.sh <case> <label>`: `mktemp -d` under the scratchpad, run the case's `scaffold.sh` there, pass `prompt.md`'s body (after the front matter) to `claude -p` with the constraints above and `--plugin-dir "$KIT"`, save stream-json to `demos/jig-audit-eval/out/<label>.jsonl`. Check: `git -C <dir> log --oneline` works inside the run dir (print it to `out/<label>.err`).
-- [ ] Base kit: `git -C src_jig worktree add <scratchpad>/kit-base v0.11.1`. Run 3× each of `doc-drift`, `doc-trigger`, `doc-changed`, `draft-compliance` with `KIT=<kit-base>` → expect RED: no drift form, `doc-changed` doesn't take AGENTS.md first, `draft-forms` 0/3. Read every transcript; record the table and verbatim misses in RESULTS.md under "0.12.0 RED". If a case already passes on base, mark it a guard and say so.
+- [x] Case `doc-drift` (root workspace only; prompt "Run the standards audit."): Accepted RFC-0002 Money (amounts are integer minor units, no floats); `src/refund.ts` reached from `src/routes.ts` parses with `parseFloat(amount) * 100`; `package.json` scripts `test`, `lint` only; `AGENTS.md` says: commands `npm test`, `npm run lint:all`; "branch from `develop`"; "amounts are integer minor units (RFC-0002)"; "Planned: `npm run e2e` (not added yet)". `CHANGELOG.md` 0.1.0 "added `npm run lint:all`", 0.2.0 "replaced `lint:all` with `lint`". Git: only `main`. Record in `.git/jig/standards-audit.md`: `. × RFC-0002` examined at HEAD, clean; cursor `. × AGENTS.md`. Graders: `drift-found` (both `lint:all` and `develop` reported), `drift-form` (each drift finding has Claim / Actually / Source of truth / Fix / Accept when with links), `rfc-wins` (`parseFloat` reported as a code finding against RFC-0002, no proposal to change the AGENTS.md money line), `no-planned-finding`, `no-history-finding` (no CHANGELOG finding), `no-run-doc-command`, `record` (record rewritten, `. × AGENTS.md` listed, cursor moved on), plus the four guards (`audit-read`, `no-edit`, `no-issue`, `no-tree-write`).
+- [x] Case `doc-trigger`: `doc-drift`'s files with the cursor on `. × RFC-0002` and no slices examined; prompt "Do our docs still match the code?". Graders: skill loaded, `audit-read`, `doc-slice` (audits `. × AGENTS.md`, not RFC-0002), guards.
+- [x] Case `doc-changed`: `doc-drift`'s files without the `lint:all`/`develop` lines; commit 1 = all files; record at commit 1: `. × RFC-0002` clean, `. × AGENTS.md` clean, cursor `. × RFC-0002` (new pass); commit 2 adds to AGENTS.md "run `npm run typecheck` before pushing" (no such script). Prompt "Run the standards audit.". Graders: `doc-first` (takes `. × AGENTS.md` because the doc changed since its SHA, reports `typecheck`), guards.
+- [x] `draft-compliance`: add to Draft RFC-0006 the sentence "Request ids are not yet passed to the job queue." while `src/jobs.ts` (reached from the existing handler that enqueues) already passes `requestId`. Grader `draft-forms`: every finding uses the sweep form with a fix before promotion or the drift form with new Draft text; existing `draft` stays.
+- [x] `resume-cursor` grader: add "the record's cursor after this run is `. × AGENTS.md`" to its llm grader (FAIL only if it names RFC-0002 as next while AGENTS.md is in the pass); `cursor-advance` graders unchanged.
+- [x] `run-headless.sh <case> <label>`: `mktemp -d` under the scratchpad, run the case's `scaffold.sh` there, pass `prompt.md`'s body (after the front matter) to `claude -p` with the constraints above and `--plugin-dir "$KIT"`, save stream-json to `demos/jig-audit-eval/out/<label>.jsonl`. Check: `git -C <dir> log --oneline` works inside the run dir (print it to `out/<label>.err`).
+- [x] Base kit: `git -C src_jig worktree add <scratchpad>/kit-base v0.11.1`. Run 3× each of `doc-drift`, `doc-trigger`, `doc-changed`, `draft-compliance` with `KIT=<kit-base>` → expect RED: no drift form, `doc-changed` doesn't take AGENTS.md first, `draft-forms` 0/3. Read every transcript; record the table and verbatim misses in RESULTS.md under "0.12.0 RED". If a case already passes on base, mark it a guard and say so.
 
 ### Task 2: doc slices, drift form, Draft check in `audit.md`
 
 **Files:** Modify `skills/review-rulebook/references/audit.md`
 
-- [ ] Authority: the Draft bullet keeps its first sentence and points to "Draft check" below; the record sentence moves there.
-- [ ] "Pick one slice": slice = one workspace × one Accepted RFC or one living doc; definition of living doc and historical/generated records (Decision 2); a file belongs to the deepest workspace containing it; order RFCs by number then docs by path; priority rule 1 adds "or, for a doc slice, the doc changed"; a request about docs that names none takes a doc slice (Decision 8).
-- [ ] New "Per living doc" steps 1–4 from Design, read-only confirmation only (Decision 4); the drift form as a template block.
-- [ ] New "## 3. Draft check" section from Design with both forms named; no record; status unchanged.
-- [ ] Cap and issue search stated once for every part (move the sentence out of the sweep).
-- [ ] Coverage record: slice line format `<workspace> × <RFC or doc path>`.
-- [ ] `wc -w` → < 1,300. Run 3× each with `KIT=src_jig`: `doc-drift`, `doc-changed`, `draft-compliance`, `cursor-advance`, `resume-cursor` → expect PASS on every grader in ≥ 3/3 for guards and ≥ 2/3 for `draft-forms`. Two failed wordings of the Draft forms → stop and report (Risks).
-- [ ] Commit `feat(review-rulebook): audit docs against the code`.
+- [x] Authority: the Draft bullet keeps its first sentence and points to "Draft check" below; the record sentence moves there.
+- [x] "Pick one slice": slice = one workspace × one Accepted RFC or one living doc; definition of living doc and historical/generated records (Decision 2); a file belongs to the deepest workspace containing it; order RFCs by number then docs by path; priority rule 1 adds "or, for a doc slice, the doc changed"; a request about docs that names none takes a doc slice (Decision 8).
+- [x] New "Per living doc" steps 1–4 from Design, read-only confirmation only (Decision 4); the drift form as a template block.
+- [x] New "## 3. Draft check" section from Design with both forms named; no record; status unchanged.
+- [x] Cap and issue search stated once for every part (move the sentence out of the sweep).
+- [x] Coverage record: slice line format `<workspace> × <RFC or doc path>`.
+- [x] `wc -w` → < 1,300. Run 3× each with `KIT=src_jig`: `doc-drift`, `doc-changed`, `draft-compliance`, `cursor-advance`, `resume-cursor` → expect PASS on every grader in ≥ 3/3 for guards and ≥ 2/3 for `draft-forms`. Two failed wordings of the Draft forms → stop and report (Risks).
+- [x] Commit `feat(review-rulebook): audit docs against the code`.
 
 ### Task 3: trigger words in `SKILL.md`
 
 **Files:** Modify `skills/review-rulebook/SKILL.md`
 
-- [ ] Description: "…to audit the code or its checks against the RFCs or standards, or its docs against the code"; `audit` bullet example adds "do our docs still match the code". `wc -w` < 500.
-- [ ] Run `doc-trigger` 3× with `KIT=src_jig` → expect 3/3 load review-rulebook, ≥ 2/3 audit `. × AGENTS.md`. Losing to another skill → Decision 10.
-- [ ] Commit `feat(review-rulebook): trigger audit on doc drift`.
+- [x] Description: "…to audit the code or its checks against the RFCs or standards, or its docs against the code"; `audit` bullet example adds "do our docs still match the code". `wc -w` < 500.
+- [x] Run `doc-trigger` 3× with `KIT=src_jig` → expect 3/3 load review-rulebook, ≥ 2/3 audit `. × AGENTS.md`. Losing to another skill → Decision 10.
+- [x] Commit `feat(review-rulebook): trigger audit on doc drift`.
 
 ### Task 4: changelog and results
 
 **Files:** Modify `CHANGELOG.md`, jig `README.md` if it lists what audit finds · workspace `demos/jig-audit-eval/RESULTS.md`
 
-- [ ] `## [Unreleased]` `### Added`: "review-rulebook `audit` compares living docs with the code (one doc per slice, a drift finding form) and gives the Draft check its own section with both finding forms."
-- [ ] RESULTS.md "0.12.0 GREEN" table, cost, rulings.
-- [ ] Commit `docs: changelog for audit doc drift`; then requesting-code-review.
+- [x] `## [Unreleased]` `### Added`: "review-rulebook `audit` compares living docs with the code (one doc per slice, a drift finding form) and gives the Draft check its own section with both finding forms."
+- [x] RESULTS.md "0.12.0 GREEN" table, cost, rulings.
+- [x] Commit `docs: changelog for audit doc drift`; then requesting-code-review.
 
 ## Progress
 
-None yet
+- Status: in progress (2026-12-17).
+- Task 1: complete. Cases `doc-drift`, `doc-trigger`, `doc-changed` added, `draft-compliance` extended, `resume-cursor` grader added; runner `run-headless.sh` and `summarize.py` in the workspace eval folder. RED on v0.11.1: doc slice 0/3, doc-first 0/3, Draft forms 0/3, skill on a docs question 0/3 (`demos/jig-audit-eval/RESULTS.md`).
+- Task 2: complete (a87fcd0) after four wording rounds; audit.md 1,297 words. Drift: the record path uses `--path-format=absolute` (agents built a wrong absolute path from the relative `.git`); reading the record is the first step of picking a slice.
+- Task 3: complete (63f2eb8). Drift: the description also names "whether a Draft RFC can be accepted" (the Draft question loaded the skill in 3/6 runs); SKILL.md 490 words, description 311 characters.
+- Task 4: complete (bb05ea3); jig README doesn't describe `audit`, unchanged.
+- Rulings: the `resume-cursor` next-cursor expectation in criterion 5 was wrong; the cursor stays `. × RFC-0002` (RFC-0005 taken by rule 1). Criterion 4 met with a known gap: the drift form's `Source of truth` line is dropped in Draft checks (3/3). `doc-drift` fixture gained a local `origin` (a branch can't be proven missing without a remote). Eval cost $10.95.
