@@ -215,11 +215,11 @@ Copy `case.yaml` and `scaffold.sh` from `demos/jig-mobile-ui-eval/compose-screen
 
 **Files:** Modify `CHANGELOG.md`, the six manifests, README/ARCHITECTURE if they list modes; workspace `docs/FRAMEWORK-SOURCES.ru.md`, `docs/JIG-BACKLOG.md`
 
-- [ ] CHANGELOG 0.11.0 (format of 0.10.0): `audit` mode; `CODE_REVIEW_CHECKS.md` and its check; generator fixes; evidence lines from RESULTS.md and REPORT.md.
-- [ ] Six manifests to `0.11.0`; `grep -rn '0\.10\.0' --include=*.json .` (excluding `node_modules`) → only CHANGELOG history left.
-- [ ] `grep -n 'regenerate.*check\|setup.*regenerate' README.md docs/ARCHITECTURE*.md` → add `audit` where modes are listed.
-- [ ] Workspace docs: FRAMEWORK-SOURCES §15 gains the audit mode (source: fortune Standards and `25-lint-rule-coverage`; what was taken, what not: schedule, doc drift) and item 18's result, in Russian; JIG-BACKLOG item 18 and A marked done with dates.
-- [ ] Run the Verification list → all pass.
+- [x] CHANGELOG 0.11.0 (format of 0.10.0): `audit` mode; `CODE_REVIEW_CHECKS.md` and its check; generator fixes; evidence lines from RESULTS.md and REPORT.md.
+- [x] Six manifests to `0.11.0`; `grep -rn '0\.10\.0' --include=*.json .` (excluding `node_modules`) → only CHANGELOG history left.
+- [x] `grep -n 'regenerate.*check\|setup.*regenerate' README.md docs/ARCHITECTURE*.md` → add `audit` where modes are listed.
+- [x] Workspace docs: FRAMEWORK-SOURCES §15 gains the audit mode (source: fortune Standards and `25-lint-rule-coverage`; what was taken, what not: schedule, doc drift) and item 18's result, in Russian; JIG-BACKLOG item 18 and A marked done with dates.
+- [x] Run the Verification list → all pass.
 - [ ] Commit `chore(release): 0.11.0`; then requesting-code-review on the branch (Full round from `baa023b`).
 
 ## Progress
@@ -239,3 +239,6 @@ Copy `case.yaml` and `scaffold.sh` from `demos/jig-mobile-ui-eval/compose-screen
 - Task 5: complete (b4d323b..28725f0 plus RESULTS.md: GREEN lost-check 3/3 + `print-config` 3/3, sweep-violation 3/3 + `record` 1/3, resume-cursor 3/3, draft-compliance 3/3, $1.70; `wc -w` audit.md 818, SKILL.md 451).
   Seen red: as Task 4.
   Ruling: `record` 1/3 accepted — all three runs wrote the record; the eval harness denies the Write tool under `.git/`, runs 0 and 1 reported it without working around it, run 2 wrote it with the shell and passed — cost if wrong: an interactive user gets a permission prompt for `.git/jig/`, as for review reports.
+- Task 6: complete except the review (5a61bd2..356c240: CHANGELOG 0.11.0, six manifests, ARCHITECTURE.md/.ru.md; workspace FRAMEWORK-SOURCES §15, JIG-BACKLOG items 18, 19 and the auditor lines; verification: 49 tests pass, `wc -w` SKILL.md 451, audit.md 818, generator.md 2580, four fixtures pass `rulebook-check`). README lists no review-rulebook modes: unchanged.
+  Ruling: README and GETTING-STARTED unchanged; ARCHITECTURE gets one paragraph, where the rulebook is described — cost if wrong: one sentence.
+- Follow-ups moved to workspace `docs/JIG-BACKLOG.md` item 19 (doc-drift audit, live audit on a real repo, shared coverage record, the full blocker re-match) and item 18 (granularity, RFC-0019 "owned Postgres never skips").
