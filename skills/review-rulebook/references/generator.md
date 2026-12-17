@@ -27,7 +27,7 @@ When subagents are available and the corpus is large (roughly more than ten sour
 
 1. Partition the sources into clusters whose rules activate together (service runtime, data and API, tests, interface, each product area). Every source belongs to one cluster.
 2. Give each worker this file, its sources, the existing rules for them, and the instruction to establish mechanical coverage itself. A worker writes only its own scope files and proposes core groups; it never writes `CODE_REVIEW.md`. It reports each file's load predicate, what it left out and why, what it delegated to which check, each clause of its sources it didn't write because another cluster should (a deferral), one line each as `<source §> → <cluster>`, the validation cases it ran, new and retired IDs, and conflicts. A reference to a rule another worker owns is reported, not guessed.
-3. Assemble yourself: decide the core groups, build the scope index and `CODE_REVIEW_CHECKS.md` from the workers' delegations, resolve cross-file references, confirm every deferral from every worker report (a link to a rule another cluster owns is a reference, not a deferral): find the rule in the target cluster's files that states the clause, or report it as left out with its reason. Never confirm a sample: a deferral you didn't check is a run not finished. Then merge a scope file of one or two rules into its nearest neighbour, then validate the whole. A worker's report is evidence, not proof.
+3. Assemble yourself: decide the core groups, build the scope index and `CODE_REVIEW_CHECKS.md` from the workers' delegations, resolve cross-file references, confirm every deferral from every worker report (a link to a rule another cluster owns is a reference, not a deferral): find the rule that states the clause (in the target cluster's files or the core); with none, write the rule when the clause is admitted, else report it as left out with one of the reasons under Validate before delivery. Never confirm a sample: a deferral you didn't check is a run not finished. Then merge a scope file of one or two rules into its nearest neighbour, then validate the whole. A worker's report is evidence, not proof.
 
 Without subagents, take the same clusters one at a time and assemble at the end.
 
@@ -85,12 +85,13 @@ The reader is a model. Spend tokens only on what changes a verdict.
 - A group states its shared scope once; a rule repeats it only to refine it.
 - A table only where it costs fewer tokens than prose.
 
-Each rule pays a fixed envelope: anchor, ID, severity, source. A rule answers one review question of its source and gathers every clause of that source that answers it, from any section, citing each section (`[11], [12]`). Questions are coarse, a handful per source: what a reviewer asks of a whole change in that area, not of one property. "Is the webhook handled safely?" is one question covering signature, idempotency, ordering and the response; four rules for those are too fine. Split a rule only for different severities, different activation, or verdicts a reviewer reports separately. Never split a rule to make it shorter, and never one rule per section or per sentence. A group whose sources didn't change must not grow.
+Each rule pays a fixed envelope: anchor, ID, severity, source. A rule answers one review question of its source and gathers every clause of that source that answers it, from any section, citing each section (`[11], [12]`). Questions are coarse, a handful per source: what a reviewer asks of a whole change in that area, not of one property. "Is the webhook handled safely?" is one question covering signature, idempotency, ordering and the response; four rules for those are too fine. Split a rule only for different severities or different activation. Never split a rule to make it shorter, and never by section or by sentence. A group whose sources didn't change must not grow.
 
 ```markdown
-<a id="rev-0007-02"></a> **REV-0007-02** (blocker) Webhook: verify signature on raw body before any parse; invalid → 400, no state change. Except: provider sandbox callbacks. [1].
+<a id="rev-0007-02"></a> **REV-0007-02** (blocker) Webhook: verify signature on raw body before any parse; invalid → 400, no state change. Except: provider sandbox callbacks. Dedupe on provider event ID before any effect; a repeat → 200, no second effect. [1], [2].
 
 [1]: ../rfc/0007-payment-webhooks.md#3-signature
+[2]: ../rfc/0007-payment-webhooks.md#4-idempotency
 ```
 
 ## Layout
@@ -139,6 +140,7 @@ Report in the PR or MR description, under `## Rulebook report`, never in the rul
 - per source, what was left out as inventory; what was delegated is in `CODE_REVIEW_CHECKS.md`;
 - the validation cases run, per worker as each reported them;
 - **deferred clauses**, one line each, `<source §> → <cluster> → <rule ID | left out: reason>`, for every deferral in every worker report, never examples or a count; "None" only when no worker deferred one;
+- **retired IDs**, one line each, `<old ID> → <rule ID now holding its obligation | removed: reason>`, against the previous rulebook; "None" on a first rulebook;
 - **mechanizable**: rules a linter rule, a type or a ratchet would enforce more reliably; propose them to the user one at a time, and remove the rule once the check lands;
 - unresolved conflicts and anything you could not read;
 - UTF-8 bytes of the core, each scope file and the total, before and after, and the bytes three representative changes would load; a group that grew names the obligation behind its growth.

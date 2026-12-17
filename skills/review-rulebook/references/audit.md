@@ -16,7 +16,7 @@ Read `CODE_REVIEW_CHECKS.md`. Without it the rulebook predates delegation record
 
 For every row, prove the three conditions again at this revision:
 
-1. **The check exists** for every path in the row's scope. Read a linter's resolved configuration through the tool for a file in each workspace of the scope, never the config source (an override can hide in another file or a spread). Use `eslint --print-config <file>`, `ruff check --show-settings <file>`, `tsc --showConfig -p <project>` or the stack's equivalent. Resolving runs the project's config code (an `eslint.config.js`), so do it only in the user's own checkout. On a branch from someone else's fork, or when the tool has no such command or can't run here, read the whole config chain and say the result is unverified.
+1. **The check exists** for every path in the row's scope. Read a linter's resolved configuration through the tool for a file in each workspace of the scope, never the config source (an override can hide in another file or a spread). Use `eslint --print-config <file>`, `ruff check --show-settings <file>`, `tsc --showConfig -p <project>` or the stack's equivalent. Resolving runs the project's config code (an `eslint.config.js`), so do it only on code the user controls. On code they don't (a branch from someone else's fork, a third-party clone being evaluated), or when the tool has no such command or can't run here, read the whole config chain and say the result is unverified.
 2. **It runs on every pull or merge request and blocks the merge**: the CI job runs it over that scope and the gate is required (from the project's docs).
 3. **It covers the whole requirement** on every path in the scope: no exclusion, narrower glob, lowered severity, baseline or disabled rule.
 
