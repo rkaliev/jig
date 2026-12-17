@@ -4,6 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-17
+
+### Added
+
+- review-rulebook `audit`: an on-demand, read-only audit of what diff review never sees. Part 1 re-proves each requirement the rulebook left to a check: the check exists for every path in its scope (a linter's resolved config read through the tool, `eslint --print-config` and the like, never the config source), runs on every PR/MR and blocks the merge, and covers the whole requirement; a lost or narrowed check is a finding (restore it, or regenerate so the rule returns). Part 2 sweeps existing code against the Accepted RFCs one slice (workspace × RFC) per run: each clause with its exceptions, the live caller, a counterexample before accepting, at most three findings with the clause, the exception checked, the caller, the evidence, the smallest fix and an acceptance check. A coverage record in `<git-common-dir>/jig/standards-audit.md` keeps the place: the next slice, and a slice whose RFC or code changed since it was examined is revisited. A Draft is audited only when asked, as what to fix before promotion; setup's step 7 points to it. Findings are shown, never filed without the user's yes. Modeled on fortune-os's Standards research rotation and its lint-coverage method. The eval behind it (3 runs per case, base v0.10.0 → this release): the config resolved with the tool 0/3 → 3/3; a money sweep that also says the check audit needs a regenerated rulebook and writes the record 0/3 → 3/3; resuming from the record at the changed slice 1/3 → 3/3; a Draft's gaps as promotion prerequisites 3/3 → 3/3.
+- The generator records each requirement it leaves to a check in `CODE_REVIEW_CHECKS.md` at the repository root (requirement with its source link, the check with its config file or CI job, the paths it covers), outside `code-review/` and the scope index, so reviewers never load it and the audit can re-prove it. `rulebook-check` checks the file when present (generated notice, source links and anchors, no rules) and counts it as rulebook output for freshness.
+
+### Changed
+
+- review-rulebook's generator, after a full-corpus run on fortune-os lost clauses: a directive keeps its authority under "Resolved questions", "Open questions", notes and tables too; in cluster mode a worker lists each clause it defers to another cluster, and the report lists every deferred clause with the rule that holds it or why it is left out; the report carries each worker's validation cases as reported; the check runs with `--base origin/<base>` whenever that ref exists; the core's scope index sits under `## Scope index`; example paths in rules are plain code, never link syntax. On the rerun (Sonnet, 45 RFCs and 9 principles) the dropped dunning rule returned, the deferred docs clause was accounted for, and both jig's check and fortune-os's own rulebook check passed.
+
 ## [0.10.0] - 2026-12-16
 
 ### Added
