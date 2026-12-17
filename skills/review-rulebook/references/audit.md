@@ -1,6 +1,6 @@
 # Auditing code and checks against the RFCs
 
-Diff review sees only new changes. The audit finds what it never sees: a requirement the rulebook left to a check that no longer enforces it, and existing code that breaks an Accepted RFC. It is read-only, and it proposes findings; it never files them.
+The audit finds what diff review never sees: a requirement the rulebook left to a check that no longer enforces it, and existing code that breaks an Accepted RFC. It never changes the working tree: its only write is the coverage record under the git folder. It proposes findings; it never files them.
 
 ## Authority
 
@@ -16,15 +16,22 @@ Read `CODE_REVIEW_CHECKS.md`. Without it the rulebook predates delegation record
 
 For every row, prove the three conditions again at this revision:
 
-1. **The check exists** for every path in the row's scope. Read a linter's resolved configuration through the tool itself, for a file in each workspace the scope covers, never the config source: an override can live in another file, a package's own config or a spread. Use `eslint --print-config <file>`, `ruff check --show-settings <file>`, `tsc --showConfig -p <project>`, or the stack's equivalent. When the tool has no such command or can't run here, read the whole config chain and say the result is unverified.
-2. **It runs on every pull or merge request and blocks the merge**: the CI job runs the check over that scope, on every PR or MR, and the gate is required (from the project's docs, as the generator takes it).
+1. **The check exists** for every path in the row's scope. Read a linter's resolved configuration through the tool, for a file in each workspace the scope covers, never the config source: an override can hide in another file or a spread. Use `eslint --print-config <file>`, `ruff check --show-settings <file>`, `tsc --showConfig -p <project>`, or the stack's equivalent. When the tool has no such command or can't run here, read the whole config chain and say the result is unverified.
+2. **It runs on every pull or merge request and blocks the merge**: the CI job runs it over that scope and the gate is required (from the project's docs).
 3. **It covers the whole requirement** on every path in the scope: no exclusion, narrower glob, lowered severity, baseline or disabled rule.
 
-A row that fails one condition is a finding: the requirement is no longer enforced where it fails. Fix: restore the check (with the code fixes it then demands), or regenerate so the requirement returns to the rulebook as a rule.
+A row that fails one condition is a finding: the requirement is no longer enforced where it fails. Report the row, the condition that failed with its evidence (the resolved value, the job, the narrower glob) and the fix: restore the check (with the code fixes it then demands), or regenerate so the requirement returns to the rulebook as a rule.
 
 ## 2. Code sweep
 
-**Pick one slice.** A slice is one workspace × one Accepted RFC (a workspace is what the repository's manifests and workspace globs define; with none, the repository root `.`). Take the user's slice when they name one. Otherwise read the coverage record (below) and take, in workspace-path then RFC-number order, the first slice that is not recorded, or whose recorded SHA is older than a change to its RFC, its scope or its code (`git log <recorded SHA>..HEAD -- <RFC> <workspace>`). Say which slice and why.
+**Pick one slice.** A slice is one workspace × one Accepted RFC, in workspace-path then RFC-number order. Workspaces are what the repository's manifests and workspace globs define, plus the root `.` for every file outside them; with none, the root alone. Take the user's slice when they name one. Otherwise read the coverage record (below):
+
+1. A slice of this pass whose RFC changed after the SHA it was examined at (`git log <SHA>..HEAD -- <RFC file>`) goes first.
+2. Else the slice after the cursor.
+3. Past the last slice the pass is complete: record its revision and start a new pass at the first slice: every slice is revisited against the current code.
+4. No record: start a pass at the first slice.
+
+A code change alone waits for the next pass. Say which slice and why.
 
 **Per clause of that RFC:**
 
@@ -35,7 +42,7 @@ A row that fails one condition is a finding: the requirement is no longer enforc
 
 Several failures with one cause are one finding with one regression check. Before reporting, search the open issues and PRs for the same mechanism (read-only `gh issue list --search`, `glab issue list --search`) and link what you find.
 
-**At most three findings per run**, most severe first, in this form:
+**At most three findings per run, both parts together**, lost checks first, then the sweep's most severe, in this form:
 
 ```markdown
 ### <title: the mechanism, not the symptom>
@@ -57,9 +64,10 @@ Write `<git-common-dir>/jig/standards-audit.md` (the folder `git rev-parse --git
 - paths examined and ruled out;
 - findings proposed (titles);
 - open questions;
+- check audit: rows proven, rows failed, or why it couldn't run;
 - cursor: the next slice;
 - revision of the last full pass (every slice examined);
-- up to ten earlier slices, each with the SHA it was examined at and its result.
+- every slice examined in this pass, one line each: the slice, the SHA it was examined at, its result.
 
 A run that can't finish its slice leaves the previous record as it was and says why.
 

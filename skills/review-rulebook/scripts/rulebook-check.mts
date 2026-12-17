@@ -172,7 +172,8 @@ function checkFile(doc: Doc): Finding[] {
     findings.push({ path: doc.path, message: "missing the generated-file notice" });
   }
   const bytes = Buffer.byteLength(doc.text);
-  if (bytes > MAX_FILE_BYTES) findings.push({ path: doc.path, message: `file is ${bytes} bytes (limit ${MAX_FILE_BYTES})` });
+  // The file limit bounds what a review loads; reviewers never load the delegation record.
+  if (bytes > MAX_FILE_BYTES && doc.path !== CHECKS) findings.push({ path: doc.path, message: `file is ${bytes} bytes (limit ${MAX_FILE_BYTES})` });
   doc.text.split("\n").forEach((line, i) => {
     const size = Buffer.byteLength(line);
     if (size > MAX_LINE_BYTES) findings.push({ path: doc.path, message: `line ${i + 1} is ${size} bytes (limit ${MAX_LINE_BYTES})` });

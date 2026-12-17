@@ -107,7 +107,7 @@ Change the RFC or principle it cites, then regenerate.
 
 **`code-review/<scope>.md`**: the notice, a one-line `Scope:` statement, optionally one `Docs:` line linking the topic chapters that describe the area (evidence, never rules), its groups, its link definitions. Name it after its activation (`payments.md`, `database.md`), never after an RFC number. It decides its rules with `CODE_REVIEW.md` alone, never needing another scope file.
 
-**`CODE_REVIEW_CHECKS.md`**, at the repository root: the notice; "Requirements this rulebook leaves to a check; review-rulebook `audit` re-proves each."; the table `| Requirement | Check | Scope |`, one row per requirement left out as mechanically covered: the requirement with its source link, the check (the linter rule ID and the config file that resolves it, the compiler option, or the CI job and its workflow file), the paths it covers; its link definitions. With nothing delegated, one row "None.". It holds no rule IDs, is never in `code-review/` or the scope index, and reviewers don't load it.
+**`CODE_REVIEW_CHECKS.md`**, at the repository root: the notice; "Requirements this rulebook leaves to a check; review-rulebook `audit` re-proves each."; the table `| Requirement | Check | Scope |`, one row per requirement left out as mechanically covered: the requirement with its source link, the check (the linter rule ID and the config file that resolves it, the compiler option, or the CI job and its workflow file), the paths it covers; its link definitions. With nothing delegated, one row "None.". It defines no rules (a row may name the rule that keeps the uncovered part), is never in `code-review/` or the scope index, and reviewers don't load it; the file-size limit doesn't apply to it.
 
 Placement:
 
@@ -136,7 +136,7 @@ Report in the PR or MR description, under `## Rulebook report`, never in the rul
 - sources added, changed or removed since the last rulebook;
 - per source, what was left out as inventory; what was delegated is in `CODE_REVIEW_CHECKS.md`;
 - the validation cases run, per worker as each reported them;
-- **deferred clauses**: every clause a worker deferred to another cluster, each with the rule ID that now holds it, or why it is left out; an empty list says no worker deferred one;
+- **deferred clauses**, one line each, `<source §> → <cluster> → <rule ID | left out: reason>`, for every clause a worker deferred; "None" only when no worker deferred one;
 - **mechanizable**: rules a linter rule, a type or a ratchet would enforce more reliably; propose them to the user one at a time, and remove the rule once the check lands;
 - unresolved conflicts and anything you could not read;
 - UTF-8 bytes of the core, each scope file and the total, before and after, and the bytes three representative changes would load; a group that grew names the obligation behind its growth.
