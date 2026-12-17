@@ -1,6 +1,6 @@
 # Audit existing code and delegated checks against the project's RFCs
 
-Status: design approved (2026-12-17)
+Status: plan approved (2026-12-17)
 <!-- draft → design approved (YYYY-MM-DD) → plan approved (YYYY-MM-DD) → in progress. Lives only on its work branch at docs/tasks/YYYY-MM-DD-<slug>.md: when the work is finished, what lasts moves to docs/ and rfc/ and this file is deleted. -->
 Base: 258ca24ac909f246bdc6f5d89726eeeaedc0ad83
 Links: fortune-os `agents/packages/agent-catalog/prompts/fortune-standards.md`, `agents/docs/02-journeys-and-state.md` ("Research rotation", "Fortune Standards"), `docs/25-lint-rule-coverage.md` (at 8d29788ee4); workspace `docs/JIG-BACKLOG.md` items 5 and 18; workspace `demos/review-rulebook/REPORT.md` ("Full corpus run")
