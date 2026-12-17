@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-17
+
 ### Changed
 
 - review-rulebook generator: a rule answers one coarse review question of its source and gathers every clause of that source that answers it, from any section, citing each section; questions come a handful per source, and the line that made one rule per section usual is gone. Validation names the question each rule answers and merges rules of one source that answer the same one. Regenerating an existing rulebook merges over-split rules once, so some IDs retire: the Rulebook report now lists each retired ID with the rule that holds its obligation. On the fortune-os corpus (45 RFCs, 9 principles): 599 rules → 316–317 (fortune-os's own rulebook has 300), 507 KB → 416–419 KB; on a three-RFC cluster 33–47 rules → 14–17 (fortune-os 12).
@@ -257,7 +259,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/rkaliev/jig/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/rkaliev/jig/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/rkaliev/jig/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/rkaliev/jig/compare/v0.10.0...v0.11.0
