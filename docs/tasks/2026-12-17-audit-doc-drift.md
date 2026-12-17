@@ -1,6 +1,6 @@
 # Audit finds docs that teach behavior the code no longer has
 
-Status: design approved (2026-12-17)
+Status: plan approved (2026-12-17)
 <!-- draft → design approved (YYYY-MM-DD) → plan approved (YYYY-MM-DD) → in progress. Lives only on its work branch at docs/tasks/YYYY-MM-DD-<slug>.md: when the work is finished, what lasts moves to docs/ and rfc/ and this file is deleted. -->
 Base: d13e590
 Links: workspace backlog item 19 (`docs/JIG-BACKLOG.md`); live run `demos/jig-audit-live/REPORT.md`; fortune-os `agents/packages/agent-catalog/prompts/fortune-standards.md`
