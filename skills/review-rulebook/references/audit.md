@@ -26,12 +26,12 @@ A row that fails one condition is a finding: the requirement is no longer enforc
 
 **Pick one slice.** A slice is one workspace × one Accepted RFC, in workspace-path then RFC-number order. Workspaces are what the repository's manifests and workspace globs define, plus the root `.` for every file outside them; with none, the root alone. Take the user's slice when they name one. Otherwise read the coverage record (below):
 
-1. A slice of this pass whose RFC changed after the SHA it was examined at (`git log <SHA>..HEAD -- <RFC file>`) goes first.
-2. Else the slice after the cursor.
+1. A slice of this pass that changed after the SHA it was examined at goes first: its RFC changed (`git log <SHA>..HEAD -- <RFC file>`), or its workspace's boundaries did (a manifest or workspace glob changed, a workspace was added, moved or removed), so it now covers other files.
+2. Else the slice the cursor names.
 3. Past the last slice the pass is complete: record its revision and start a new pass at the first slice: every slice is revisited against the current code.
 4. No record: start a pass at the first slice.
 
-A code change alone waits for the next pass. Say which slice and why.
+A code change alone waits for the next pass. The cursor moves on only when the run took the cursor's slice; a slice taken out of turn leaves it in place. Say which slice and why.
 
 **Per clause of that RFC:**
 
@@ -65,7 +65,7 @@ Write `<git-common-dir>/jig/standards-audit.md` (the folder `git rev-parse --git
 - findings proposed (titles);
 - open questions;
 - check audit: rows proven, rows failed, or why it couldn't run;
-- cursor: the next slice;
+- cursor: the slice the next run takes in turn;
 - revision of the last full pass (every slice examined);
 - every slice examined in this pass, one line each: the slice, the SHA it was examined at, its result.
 
