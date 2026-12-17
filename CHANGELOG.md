@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-17
+
 ### Fixed
 
 - ci-quality-gates' result checks §6, Flutter large-text row: text laid out with `softWrap: false` (Material `Tab` labels, for one) and clipped sideways throws no error and leaves `didExceedMaxLines` false, so the row now also fails when the text's `size.width` is below its `textSize.width`, the comparison `RenderParagraph` itself uses to decide to clip (such text is laid out at unbounded width and clipped to the constraints).
@@ -229,7 +231,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/rkaliev/jig/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/rkaliev/jig/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/rkaliev/jig/compare/v0.9.5...v0.10.0
 [0.9.5]: https://github.com/rkaliev/jig/compare/v0.9.4...v0.9.5
