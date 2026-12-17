@@ -1,6 +1,6 @@
 # Audit existing code and delegated checks against the project's RFCs
 
-Status: plan approved (2026-12-17)
+Status: in progress
 <!-- draft → design approved (YYYY-MM-DD) → plan approved (YYYY-MM-DD) → in progress. Lives only on its work branch at docs/tasks/YYYY-MM-DD-<slug>.md: when the work is finished, what lasts moves to docs/ and rfc/ and this file is deleted. -->
 Base: 258ca24ac909f246bdc6f5d89726eeeaedc0ad83
 Links: fortune-os `agents/packages/agent-catalog/prompts/fortune-standards.md`, `agents/docs/02-journeys-and-state.md` ("Research rotation", "Fortune Standards"), `docs/25-lint-rule-coverage.md` (at 8d29788ee4); workspace `docs/JIG-BACKLOG.md` items 5 and 18; workspace `demos/review-rulebook/REPORT.md` ("Full corpus run")
@@ -143,7 +143,7 @@ None: text and one check script; projects pick it up when they update jig. `CODE
 
 A valid fixture for the tests, `checksFile()`: `NOTICE` + `# Requirements left to checks` + a table `| Requirement | Check | Scope |` with one row `| Every reference is a link [1] | markdownlint MD042 (.markdownlint.jsonc), CI job lint | **/*.md |` + `[1]: rfc/0001-links.md#3-signature`.
 
-- [ ] Write the tests, with the existing `expectFinding` helper:
+- [x] Write the tests, with the existing `expectFinding` helper:
   - `passes a complete rulebook with a checks file`: `{ "CODE_REVIEW_CHECKS.md": checksFile() }` → exit 0, no lines.
   - `a checks file without the notice` → `CODE_REVIEW_CHECKS.md: missing the generated-file notice`.
   - `a checks file whose source does not resolve` (link to `rfc/0009-missing.md`) → `CODE_REVIEW_CHECKS.md: source rfc/0009-missing.md does not resolve`.
@@ -151,10 +151,10 @@ A valid fixture for the tests, `checksFile()`: `NOTICE` + `# Requirements left t
   - `a rule in the checks file` (a valid `<a id="rev-0003-01"></a> **REV-0003-01** (blocker) …` line) → `CODE_REVIEW_CHECKS.md: REV-0003-01 is a rule: rules live in CODE_REVIEW.md or code-review/`.
   - `a checks file inside code-review/ is still a scope file`: `{ "code-review/checks.md": checksFile() }` → `code-review/checks.md: not in the scope index of CODE_REVIEW.md`.
   - `a source change with only the checks file regenerated is fresh` (git fixture as the existing freshness tests build it: change `rfc/0001-links.md` and `CODE_REVIEW_CHECKS.md` in the branch, `--base` the base commit) → exit 0.
-- [ ] Run the suite → expect FAIL on the four checks-file lines (no output for that file yet) and on the freshness test (`sources changed … but the rulebook did not`); `a checks file inside code-review/` and `passes … with a checks file` already pass (say so in Progress).
-- [ ] Implement: `const CHECKS = "CODE_REVIEW_CHECKS.md"`; `isRulebookPath` includes it; in `check()`, when it exists, read it into a separate `Doc` and run `checkFile` and `checkSourceLinks` on it, but keep it out of `rules`, `checkDuplicates`, `checkScopeIndex` and `checkRuleSources`; add `checkNoRules(doc)` that reports each `rulesOf(doc)` entry with the message above. Update the header comment and `USAGE` only if they list the files checked.
-- [ ] Run the suite → expect PASS, all tests.
-- [ ] Commit `feat(review-rulebook): check CODE_REVIEW_CHECKS.md`
+- [x] Run the suite → expect FAIL on the four checks-file lines (no output for that file yet) and on the freshness test (`sources changed … but the rulebook did not`); `a checks file inside code-review/` and `passes … with a checks file` already pass (say so in Progress).
+- [x] Implement: `const CHECKS = "CODE_REVIEW_CHECKS.md"`; `isRulebookPath` includes it; in `check()`, when it exists, read it into a separate `Doc` and run `checkFile` and `checkSourceLinks` on it, but keep it out of `rules`, `checkDuplicates`, `checkScopeIndex` and `checkRuleSources`; add `checkNoRules(doc)` that reports each `rulesOf(doc)` entry with the message above. Update the header comment and `USAGE` only if they list the files checked.
+- [x] Run the suite → expect PASS, all tests.
+- [x] Commit `feat(review-rulebook): check CODE_REVIEW_CHECKS.md`
 
 ### Task 2: generator writes `CODE_REVIEW_CHECKS.md`; item 18 fixes
 
@@ -224,4 +224,6 @@ Copy `case.yaml` and `scaffold.sh` from `demos/jig-mobile-ui-eval/compose-screen
 
 ## Progress
 
-None yet
+- Baseline: `node --test demos/review-rulebook/check-tests/rulebook-check.test.mts` → 42 pass, 0 fail.
+- Task 1: complete (06d1d05..HEAD, `node --test demos/review-rulebook/check-tests/rulebook-check.test.mts` → 49 pass, 0 fail).
+  Seen red: the four checks-file lines (expected exit 1, got 0 with no output) and `a source change with only the checks file regenerated is fresh` (stale finding); `passes a complete rulebook with a checks file` and `a checks file inside code-review/ is still a scope file` passed before the change, as the plan expected (they guard existing behavior).
