@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-17
+
 ### Added
 
 - review-rulebook `audit` compares living docs with the code. A slice is now one workspace × one Accepted RFC or one living doc (README, AGENTS.md, `docs/**`, runbooks, `guide/`; historical records such as a CHANGELOG are never drift), in the same pass and coverage record. Each claim a doc makes (commands, paths, keys, branches, behavior) is traced to the code and confirmed with reads and read-only commands only; a claim that no longer holds is reported in a new drift form (Claim / Actually / Source of truth / Fix / Accept when). Where a doc agrees with an Accepted RFC and the code doesn't, the code is wrong; a security or money property a doc promises, the code lacks and no Accepted RFC covers is an open question, not drift. A changed doc's slice goes first once per pass; "do our docs still match the code?" triggers the audit and takes a doc slice.
@@ -240,7 +242,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/rkaliev/jig/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/rkaliev/jig/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/rkaliev/jig/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/rkaliev/jig/compare/v0.9.5...v0.10.0
