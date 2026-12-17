@@ -26,7 +26,7 @@ A row that fails one condition is a finding. Report the row, the condition that 
 
 **Pick one slice.** A slice is one workspace × one Accepted RFC, in workspace-path then RFC-number order. Workspaces are what the repository's manifests and workspace globs define, plus the root `.` for every file outside them; with none, the root alone. Take the user's slice when they name one. Otherwise read the coverage record (below):
 
-1. A slice of this pass goes first when, since the SHA it was examined at, its RFC changed (`git log <SHA>..HEAD -- <RFC file>`) or it gained files: the workspace list or globs at HEAD put files in its workspace that were outside it at that SHA (a workspace removed or moved into it). A change that adds no file to it, like a dependency or version bump or a workspace added elsewhere, doesn't count.
+1. A slice of this pass goes first when, since the SHA it was examined at, its RFC changed (`git log <SHA>..HEAD -- <RFC file>`) or a workspace change gave it files: the workspace list or globs at HEAD put files in its workspace that were outside it at that SHA (a workspace removed or moved into it). A file a commit adds is a code change; a dependency or version bump or a workspace added elsewhere doesn't count either.
 2. Else the cursor's slice.
 3. No record: the first slice.
 
