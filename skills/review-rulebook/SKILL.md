@@ -1,21 +1,22 @@
 ---
 name: review-rulebook
-description: Use when a project's RFCs (`rfc/`) or principles (`principles/`) change, when setting up review rules or RFCs in a project, or when asked to regenerate or check CODE_REVIEW.md
+description: Use when a project's RFCs (`rfc/`) or principles (`principles/`) change, when setting up review rules or RFCs, when asked to regenerate or check CODE_REVIEW.md, or to audit the code or its checks against the RFCs or standards
 ---
 
 # Review rulebook
 
 A project's binding standards live in versioned RFCs (`rfc/`) and its values in `principles/` (writing-documentation). Reviews don't read that whole corpus: they read `CODE_REVIEW.md`, a compact core every review loads, and the scope files in `code-review/` that a change activates. Both are **generated** from the RFCs and principles and never edited by hand. Every reviewer (the reviewer agent, the author's own check, a review bot in CI) applies the same rules, from the base revision.
 
-The user's request names `setup`, `regenerate`, `check`, or nothing.
+The user's request names `setup`, `regenerate`, `check`, `audit`, or nothing.
 
 - **`setup`, or nothing when the project has no `CODE_REVIEW.md`:** follow `references/setup.md`. It brings the project's existing rules into Draft RFCs, generates the first rulebook and wires the check, in one PR or MR.
 - **`regenerate`, or nothing when it exists:** follow `references/generator.md`, then run the check. Do it in the same branch whenever that branch changes `rfc/` or `principles/`.
 - **`check`:** run the check and report its lines.
+- **`audit`** ("audit the code against our RFCs", "are the rules we left to checks still enforced", "can we accept this Draft"): follow `references/audit.md`. Read-only; findings are proposed, never filed.
 
 ## The check
 
-`scripts/rulebook-check.mts` checks integrity (IDs, anchors, links, the scope index, sizes, the generated notice), sources (each rule's source exists, a blocker cites an Accepted RFC, RFC frontmatter and the `rfc/README.md` index) and, with `--base`, freshness (sources changed in the branch, the rulebook didn't). Setup copies it to `.ci/rulebook-check.mts`; run it as the project does:
+`scripts/rulebook-check.mts` checks integrity (IDs, anchors, links, the scope index, sizes, the generated notice, and `CODE_REVIEW_CHECKS.md` when present), sources (each rule's source exists, a blocker cites an Accepted RFC, RFC frontmatter and the `rfc/README.md` index) and, with `--base`, freshness (sources changed in the branch, the rulebook didn't). Setup copies it to `.ci/rulebook-check.mts`; run it as the project does:
 
 ```sh
 node .ci/rulebook-check.mts --base origin/<base-branch>

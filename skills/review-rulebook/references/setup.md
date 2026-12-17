@@ -40,7 +40,7 @@ Run `regenerate` (`generator.md`). Every rule comes out as a suggestion until RF
 
 ## 7. Then, one RFC at a time
 
-Promote a Draft to Accepted in a PR of its own, once its rules survived real use, its open questions (in the RFC or raised in an earlier PR's report) are settled in the RFC, and the code complies. Promotion keeps the `version` and adds a Changelog line. That PR carries the code fixes (test-first), the status change in the RFC and its index row, and the regenerated rulebook: from then on its rules block.
+Promote a Draft to Accepted in a PR of its own, once its rules survived real use, its open questions (in the RFC or raised in an earlier PR's report) are settled in the RFC, and the code complies (run `audit` for that RFC to find what doesn't). Promotion keeps the `version` and adds a Changelog line. That PR carries the code fixes (test-first), the status change in the RFC and its index row, and the regenerated rulebook: from then on its rules block.
 
 ## A new project
 
