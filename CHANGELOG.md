@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- review-rulebook generator: regenerating rebuilds every rule by the current generator, its sources changed or not. 0.13.0 said regenerating merges over-split rules once, but over an unchanged corpus 2 of 3 runs kept a 0.12.0 rulebook's 33 rules as they were; now 3 of 3 merged them (to 18–23), each merge under a new ID and every absorbed ID listed as retired to it.
+- review-rulebook generator: an exception to one clause sits inside that clause (`(except …)`), and `Except:` only ends a rule and covers all of it. Before, 8 of 14 rules with `Except:` went on to another requirement, leaving open which one the exception covered; now 0 in 6 runs.
+- review-rulebook `audit`: a docs question audits one doc per run and names the others as not examined yet (4 of 6 runs folded several docs into one slice; now 5 of 5), and the coverage record is read with one exact command (agents built the path from the relative `.git`, missed the record and overwrote it) and written for a docs question too.
+- review-rulebook `audit`: a doc slice never runs a command that loads the project's code or config, a project's tool (`npx vitest list`) included, and counts tests by reading (seen in a live run).
+
 ## [0.13.0] - 2026-12-17
 
 ### Changed

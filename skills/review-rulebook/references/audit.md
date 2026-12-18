@@ -28,7 +28,7 @@ A row that fails one condition is a finding: the row, the failed condition with 
 
 A **living doc** says how the system works now: README, AGENTS.md or CLAUDE.md, `docs/**` (not `docs/tasks/`), runbooks, `guide/`. Historical records (CHANGELOG, an RFC's Changelog, decision records) are never drift; a generated file is checked at its source; RFC text is the sweep's or the Draft check's.
 
-First read the whole coverage record at its absolute path (below); only a missing file means no record. Take the user's slice when they name one. Otherwise pick from every slice of the pass. A question about the docs picks among doc slices: rule 2 takes the cursor's slice if a doc, else the next doc slice unexamined in this pass, else the one examined longest ago.
+First read the whole coverage record: `cat "$(git rev-parse --path-format=absolute --git-common-dir)/jig/standards-audit.md"`; only that command finding no file means no record. Take the user's slice when they name one. Otherwise pick from every slice of the pass. A question about the docs picks among doc slices: rule 2 takes the cursor's slice if a doc, else the next doc slice unexamined in this pass, else the one examined longest ago. Still one doc per run: name the other docs as not examined yet, never fold them into the slice.
 
 1. A slice of this pass goes first when, since the SHA it was examined at, its RFC or doc changed (check every listed slice: `git log --oneline <SHA>..HEAD -- <file>`) or a workspace change gave it files: the workspace list or globs at HEAD put files in its workspace that were outside it at that SHA (a workspace removed or moved into it). A doc goes first this way once per pass: its line says `out of turn`. A file a commit adds is a code change; a dependency or version bump or a workspace added elsewhere doesn't count either.
 2. Else the cursor's slice. A slice already examined in this pass (taken ahead of the cursor) is skipped: move the cursor on past it.
@@ -45,7 +45,7 @@ A code change alone waits for the next pass. Taking the cursor's slice, by any r
 
 **Per claim of a doc slice** (commands, paths, keys, env vars, defaults, branches, endpoints, behavior):
 
-1. Trace it, by reading, to the code, config or command it describes. Run only read-only commands (`git branch -a`, `git ls-remote --heads <remote>`, a bare `npm run`, an installed tool's `--help`), never a project or package script, a Makefile target or what the doc says to run; no other network call but the issue search.
+1. Trace it, by reading, to the code, config or command it describes. Run only read-only commands (`git branch -a`, `git ls-remote --heads <remote>`, a bare `npm run`, an installed tool's `--help`), never one that loads the project's code or config: a project or package script, a project's tool (`npx vitest list`), a Makefile target or what the doc says to run. Count tests or files by reading; no other network call but the issue search.
 2. Look for the counterexample: another environment or version, marked as planned, or only in a historical record.
 3. Where the doc agrees with an Accepted RFC and the code doesn't, the code is wrong: a sweep finding, never a doc edit. A security or money property the doc promises, the code lacks and no Accepted RFC covers is an open question, not drift. Otherwise the code is the source of truth.
 
@@ -85,7 +85,7 @@ A clean slice says what was examined and ruled out.
 
 ## Coverage record
 
-Overwrite `<git-common-dir>/jig/standards-audit.md` (`git rev-parse --path-format=absolute --git-common-dir`) when the run completes:
+Overwrite `<git-common-dir>/jig/standards-audit.md` (`git rev-parse --path-format=absolute --git-common-dir`) when the run completes, a docs question included:
 
 - SHA audited;
 - slice and why it was chosen;
