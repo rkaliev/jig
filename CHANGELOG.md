@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- using-skills, always true: a test seen failing counts only when an assertion fails; a missing module or symbol is an error, so it gets a stub that returns a wrong value first. Agents implementing a task file whose plan has no stub step often load no skill at all (they name test-driven-development without loading it), so its stub rule never reached them: in 10 runs only 2 saw an assertion fail before the implementation, and each recorded `ERR_MODULE_NOT_FOUND` as its `Seen red:`. With the rule in the session-start bootstrap, 5 of 5; a task file with a writing-plans plan (which already has the stub step) stays at 5 of 5. test-standard's `Seen red:` line now asks for the assertion failure.
+- using-skills, always true: a test seen failing counts only when an assertion fails; a missing module or symbol is an error, so it gets a stub that returns a wrong value first. Agents implementing a task file whose plan has no stub step often never load test-driven-development (on 0.13.1, 4 of 5 loaded only implement or executing-plans and 1 loaded nothing), so its stub rule never reached them: in 10 runs only 2 saw an assertion fail before the implementation, and the 5 kept traces all took the missing module as their red. With the rule in the session-start bootstrap, 5 of 5; a task file with a writing-plans plan (which already has the stub step) stays at 5 of 5.
 
 ## [0.13.1] - 2026-12-18
 
