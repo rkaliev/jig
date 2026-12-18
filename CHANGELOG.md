@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-18
+
 ### Fixed
 
 - using-skills, always true: a test seen failing counts only when an assertion fails; a missing module or symbol is an error, so it gets a stub that returns a wrong value first. Agents implementing a task file whose plan has no stub step often never load test-driven-development (on 0.13.1, 4 of 5 loaded only implement or executing-plans and 1 loaded nothing), so its stub rule never reached them: in 10 runs only 2 saw an assertion fail before the implementation, and the 5 kept traces all took the missing module as their red. With the rule in the session-start bootstrap, 5 of 5; a task file with a writing-plans plan (which already has the stub step) stays at 5 of 5.
@@ -272,7 +274,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.13.2...HEAD
+[0.13.2]: https://github.com/rkaliev/jig/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/rkaliev/jig/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/rkaliev/jig/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/rkaliev/jig/compare/v0.11.1...v0.12.0
