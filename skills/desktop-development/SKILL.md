@@ -39,7 +39,7 @@ Platform details:
 1. Unit tests for view models and logic; integration tests for file and database adapters against a real local instance, and for device adapters against a fake (`../test-driven-development/references/test-standard.md`).
 2. A build of the release configuration, and the package itself (installer, MSIX, AppImage, deb…).
 3. Install the package into a clean VM or container. Run first-launch, upgrade from the previous version, and uninstall.
-4. For a changed window: the project's accessibility check and large-text run in its UI tests, or a proposal of them (`../ci-quality-gates/references/result-checks.md` §6, "Desktop").
+4. For a changed window: the project's accessibility check and large-text run in its UI tests (none: propose it, `../ci-quality-gates/references/result-checks.md` §6: "Desktop" for native UIs, steps 2 and 3 for Electron and Tauri, unless AGENTS.md lists it as `Not wanted:`; when the user declines it for the project, add that line to AGENTS.md `## Rules` with the date and reason).
 5. Manual smoke test of the changed flows, with screenshots. State which OS versions and architectures (x64/arm64) were actually tested.
 
 ## Updates and release
