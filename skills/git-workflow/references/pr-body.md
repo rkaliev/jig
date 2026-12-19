@@ -5,7 +5,7 @@ git-workflow's option 2 (push and open a PR) writes the body in this order:
 - one or two sentences on what changed and why;
 - at most seven bullets for the decisions a reviewer needs;
 - `Out of scope:` bullets for what was deliberately left out;
-- how it was verified: the commands run, and test-standard's `Seen red:` or `Characterization:` line for each new test;
+- how it was verified: the commands run, and the `Seen red:` and `Characterization:` lines copied verbatim from the task file's Progress (or the session's own runs), one per new test, never a summary;
 - risks and rollback;
 - screenshots for UI;
 - for a change that regenerates `CODE_REVIEW.md`, the `## Rulebook report` (review-rulebook);
