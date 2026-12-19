@@ -79,7 +79,7 @@ The reader is a model. Spend tokens only on what changes a verdict.
 
 - Telegraphic clauses: drop articles and connectives where meaning stays exact. `Webhook: verify signature on raw body before any parse; invalid → 400, no state change.` beats two sentences.
 - Labels where they are shorter than prose: `Scope:`, `Allow:`, `Never:`, `Except:`; none where a direct clause is shorter.
-- Requirement, then exception, then stop. "must", "never", "only when"; no hedging. An exception to one clause sits inside that clause (`(except …)`), also where a previous rule put it last; `Except:` only ends a rule whose every clause it covers.
+- Requirement, then exception, then stop. "must", "never", "only when"; no hedging. An exception to one clause sits inside that clause (`(except …)`); `Except:` only ends a rule whose every clause it covers. A previous rule that put it last is rewritten: `Must A. Never B. Except: C.`, where C exempts only A, becomes `Must A (except C). Never B.`
 - No rationale, transitions, examples or inspection steps a reviewer would take anyway. State the evidence only when the proof is non-obvious.
 - Familiar words, no invented abbreviations. Keep units, negations, quantifiers, and whether conditions need all or any.
 - A group states its shared scope once; a rule repeats it only to refine it.
