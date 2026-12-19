@@ -4,6 +4,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-19
+
+### Added
+
+- ci-quality-gates result-checks §6, Desktop: native Windows and Linux UIs get an accessibility check and a large-text run in their UI tests, as web and mobile do. Windows: Axe.Windows over UI Automation (FlaUI or Appium's WinCore driver), failing on any window's `ErrorCount`, and Windows text size at 200%. GTK 4 and Qt, which have no maintained auditor: role and name assertions, and `gtk-xft-dpi` or the application font at twice the size. The run asserts the size took effect and fails when a key control, scrolled into view, leaves its window or the screen's work area at the smallest supported screen. The rows come from the frameworks' documentation and haven't been run on a Windows, GTK or Qt runner; the text says so. brainstorming's screen line and desktop-development's verification name them, with Electron and Tauri on the web steps. On a WPF and a GTK window change, designs proposing both checks went from 0 of 6 to 6 of 6.
+
+### Fixed
+
+- ci-quality-gates result-checks §6, iOS large text: a key control that is not `isHittable` fails the run. The audit sees only the elements on screen, so a control pushed off screen by large text passed.
+- review-rulebook generator: a regenerated rule that ended with an `Except:` covering one clause now gets the exception moved inside that clause, shown as a before and after example. Regenerating over a 0.12.0 rulebook left it last in 2 of 6 cases on 0.13.1, 0 of 6 now.
+- executing-plans: Progress takes one `Seen red:` or `Characterization:` line per new test, copied verbatim from the implementer's report, and the PR body copies them from Progress at the task file's last commit. On a two-task plan run through implementer subagents, every implementer reported one line per test, but Progress merged them into one line per task (3 of 3) and the PR body summarized them; now 4 of 5 runs keep one line per test in Progress and 5 of 5 in the PR body.
+
 ## [0.13.2] - 2026-12-18
 
 ### Fixed
@@ -274,7 +286,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Packaging: a Claude Code plugin and marketplace (with a session-start bootstrap that loads using-skills), a Codex plugin and marketplace, a Gemini CLI extension, a Cursor plugin and marketplace.
 - Docs: ARCHITECTURE and GETTING-STARTED, in English and Russian.
 
-[Unreleased]: https://github.com/rkaliev/jig/compare/v0.13.2...HEAD
+[Unreleased]: https://github.com/rkaliev/jig/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/rkaliev/jig/compare/v0.13.2...v0.14.0
 [0.13.2]: https://github.com/rkaliev/jig/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/rkaliev/jig/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/rkaliev/jig/compare/v0.12.0...v0.13.0
