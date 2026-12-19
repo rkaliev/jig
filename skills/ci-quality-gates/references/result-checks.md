@@ -71,7 +71,7 @@ Where the stack has no such rule (skips in pytest, JUnit or XCTest, sleeps in mo
 
 ## 6. UI layout and accessibility
 
-For a project with UI. In order of cost; propose only what the project needs. Steps 2 and 3 are for web UIs; mobile apps take the "Mobile" steps below instead.
+For a project with UI. In order of cost; propose only what the project needs. Steps 2 and 3 are for web UIs (Electron and Tauri included); mobile apps take the "Mobile" steps below instead, native desktop apps the "Desktop" steps.
 
 1. **The stack's accessibility lint rules** in the code gate (names, labels, roles):
 
@@ -102,20 +102,30 @@ For a project with UI. In order of cost; propose only what the project needs. St
   | XCUITest | `try app.performAccessibilityAudit()` | Xcode 15+, iOS 17+ |
   | Flutter | `await expectLater(tester, meetsGuideline(<guideline>))`, once each for `androidTapTargetGuideline`, `iOSTapTargetGuideline`, `labeledTapTargetGuideline` and `textContrastGuideline` | widget tests |
 
-- **Large text** replaces the 320 px reflow check (WCAG 1.4.4, text at 200%): at the largest text size no text is cut off and every control is reachable. The Android and Flutter checks above don't detect clipping (on iOS the audit does), so each stack asserts it. A key control in a scrolling container is scrolled to first; one outside a scrolling container is checked where it is:
+- **Large text** replaces the 320 px reflow check (WCAG 1.4.4, text at 200%): at the largest text size no text is cut off and every control is reachable. The Android and Flutter checks above don't detect clipping (on iOS the audit does), and no audit checks reachability, so each stack asserts them. A key control in a scrolling container is scrolled to first; one outside a scrolling container is checked where it is:
 
   | Stack | Set the size | Fails when |
   |---|---|---|
   | Compose | `DeviceConfigurationOverride.FontScale(2f)` | a key control fails `assertIsDisplayed()`, or a text node's `TextLayoutResult` (through the `GetTextLayoutResult` semantics action) has `hasVisualOverflow` |
   | Android Views | the emulator's font scale at 2.0 | a key control fails Espresso `isCompletelyDisplayed()`, or a `TextView`'s `layout.getEllipsisCount(line)` is above 0, or its laid-out text is taller than its text area (`layout.height > height - compoundPaddingTop - compoundPaddingBottom`) |
-  | iOS | launch with `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL` | the audit's `.dynamicType` or `.textClipped` reports an issue |
+  | iOS | launch with `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL` | the audit's `.dynamicType` or `.textClipped` reports an issue, or a key control is not `isHittable` (the audit sees only the elements on screen) |
   | Flutter | `MediaQuery` with `textScaler: TextScaler.linear(2)` | `tester.takeException()` returns an overflow error, or a key text's `RenderParagraph` has `didExceedMaxLines`, or its `size.height` is below `getMaxIntrinsicHeight(size.width)`, or its `size.width` is below `textSize.width` (clipped by its box without an error) |
 
 Where the UI tests can't host a check, say so in the proposal instead of dropping it: Compose's large-text run works under Robolectric only with native graphics (`@GraphicsMode(GraphicsMode.Mode.NATIVE)`: the default legacy mode measures text the same at every size), and its accessibility check needs a device or emulator job (propose that job as its own item, with its cost); a project with no device UI tests gets the UI test target proposed first; React Native uses the native checks (Espresso, XCUITest) on the app it builds.
 
 A vendor scanner (axe DevTools Mobile) only when the product needs it, as axe on the web. Known issues are suppressed in one list (Espresso's suppression matcher, the audit's issue handler, or skipped guideline cases in Flutter), each with a reason, and the list may only shrink.
 
-As a ratchet: new and touched screens call the helper (on mobile, the two checks), old screens join when touched. It runs in the existing end-to-end or UI test job under the one required `gate`; no new job, except a device job proposed as above. Check rule names and options at the pinned versions, and name any new dev dependency in the proposal.
+**Desktop** (native Windows and Linux UIs), in place of steps 2 and 3: the same two checks in the UI tests the project already has, at a window's key states. Linux has no maintained accessibility auditor, so there the tests assert what an auditor would.
+
+| Stack | Accessibility check | Large text: set the size | Fails when |
+|---|---|---|---|
+| WPF, WinUI, WinForms (UI Automation, driven by FlaUI or Appium's WinCore driver; WinAppDriver is unmaintained) | Axe.Windows (`Axe.Windows.Automation`): `ScannerFactory.CreateScanner(Config.Builder.ForProcessId(pid).Build()).Scan(…)`; it reports and never throws, so assert every window's `ErrorCount` is 0 | Windows text size at 200% for the test user (`TextScaleFactor` 200 under `HKCU\Software\Microsoft\Accessibility`, set before the app starts). WinForms (.NET 6+, `Application.SetDefaultFont`) reads it at start; WinUI follows the setting, and whether it picks up a registry write without a new sign-in is unverified, so check it on the runner; WPF scales only text without an explicit `FontSize`: say so in the proposal | a key control's `IsOffscreen` is true, its `BoundingRectangle` leaves the window's, or it has no clickable point |
+| GTK 4 | each key control's accessible role and name, asserted over AT-SPI (dogtail) or with `gtk_test_accessible_assert_role` and `gtk_test_accessible_has_property` in-process (`GTK_A11Y=test`) | `Gtk.Settings` `gtk-xft-dpi` at twice the default (the value is 1024 × dpi) | a key control has no name, or its extents leave the window's |
+| Qt (Widgets, QML) | each key control's `QAccessible::queryAccessibleInterface(…)` has a role and a non-empty `text(QAccessible::Name)` | `QT_SCALE_FACTOR=2` for the test process | a key control has no name, or its geometry, mapped to the window, leaves the window's |
+
+No desktop check above detects text clipped inside its control: where the product needs it, a framework-side test compares the text's measured size with its box's, as the Android row does. Hosted CI runners have no documented way to set display scaling to 200%; text size and the scale factor stand in for it. Axe.Windows has no suppression file: known issues are filtered in one list in the test, each with a reason, and the list may only shrink.
+
+As a ratchet: new and touched screens call the helper (on mobile and desktop, the two checks), old screens join when touched. It runs in the existing end-to-end or UI test job under the one required `gate`; no new job, except a device job proposed as above. Check rule names and options at the pinned versions, and name any new dev dependency in the proposal.
 
 ## 7. Commit messages
 
